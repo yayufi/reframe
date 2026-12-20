@@ -1,10 +1,12 @@
 # <img src="icon.png" alt="" width="40" height="40"> Reframe
 
-**Keep the fixed-mode view and move RuneLite overlays outside the game screen.** Reframe centers the game in **Resizable - Classic Layout**, leaving room in the margins for timers, infoboxes and an optional world map.
+Reframe uses **Resizable - Classic Layout** to give you a fixed-mode view with room in the margins for your RuneLite overlays and an optional world map.
+
+Choose from preset scales, set your own custom percentage, or automatically fit the game to your window. Position the game frame anywhere within the RuneLite window to suit your setup.
 
 ![Reframe at 100% native scale. Quest Helper sits to the left, combat overlays above and infoboxes to the right.](docs/Native.webp)
 
-*100% native scale. The quest step, target health and boosted stats sit outside the game frame.*
+*100% native scale. Quest Helper, target health, infoboxes, latency and other RuneLite overlays can all sit outside the game frame. The entire black space is your canvas.*
 
 [User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Large bank](#large-bank) · [World map](#world-map) · [Build and test](#development)
 
@@ -21,9 +23,9 @@
 
 ## Large bank
 
-**Large bank** extends the bank down to the chat buttons so you can see more rows at once. Chat returns for prompts and when you close the bank. You can keep **Allow chat minimization** off.
+Automatically minimizes chat while banking so you can see more rows at once. Chat reopens when you search, enter an amount, or close the bank.
 
-![The bank fills the chat area down to the channel buttons, with RuneLite overlays in the surrounding margins](docs/Large-bank.webp)
+![Large bank shows extra rows with chat minimized and RuneLite overlays in the margins](docs/Large-bank.webp)
 
 ## World map
 
