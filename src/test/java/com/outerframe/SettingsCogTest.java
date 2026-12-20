@@ -1,0 +1,586 @@
+package com.outerframe;
+
+import com.google.gson.Gson;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.EventQueue;
+import java.awt.Graphics2D;
+import java.awt.event.FocusEvent;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import javax.inject.Provider;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
+import javax.swing.JLabel;
+import javax.swing.JSpinner;
+import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.Keybind;
+import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.plugins.PluginManager;
+import net.runelite.client.ui.MultiplexingPluginPanel;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
+import static org.junit.Assert.*;
+import static org.mockito.Mockito.*;
+
+/**
+ * Exercise the actual RuneLite button, list and ConfigPanel on the Swing thread.
+ * Only this test accesses package-private RuneLite UI classes. The plugin uses public APIs.
+ */
+public class SettingsCogTest
+{
+    @Rule public TemporaryFolder scratch = new TemporaryFolder();
+    private final EventBus bus = new EventBus();
+    private static final String GROUP = "outerframe";
+
+    private ConfigManager newProfile() throws Exception
+    {
+        return newProfile(scratch.newFile(), bus);
+    }
+
+    static ConfigManager newProfile(File file, EventBus bus) throws Exception
+    {
+        Constructor<?> ctor = ConfigManager.class.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        ConfigManager manager = (ConfigManager) ctor.newInstance(null, mock(ScheduledExecutorService.class),
+            bus, null, new Gson(), null, null, null);
+        Field profile = ConfigManager.class.getDeclaredField("configProfile");
+        Constructor<?> data = profile.getType().getDeclaredConstructor(File.class);
+        data.setAccessible(true);
+        profile.setAccessible(true);
+        profile.set(manager, data.newInstance(file));
+        return manager;
+    }
+
+    private static Stream<Component> children(Component root)
+    {
+        return root instanceof Container ? Stream.concat(Stream.of(root),
+            Arrays.stream(((Container) root).getComponents()).flatMap(SettingsCogTest::children))
+            : Stream.of(root);
+    }
+
+    private static <T> Stream<T> controls(Component root, Class<T> type)
+    {
+        return children(root).filter(type::isInstance).map(type::cast);
+    }
+
+    private static JCheckBox checkbox(Component panel, String name)
+    {
+        JLabel label = controls(panel, JLabel.class).filter(l -> name.equals(l.getText())).findFirst().orElseThrow();
+        return controls(label.getParent(), JCheckBox.class).findFirst().orElseThrow();
+    }
+
+    private static List<JButton> openMapSections(Component settings)
+    {
+        List<JButton> sections = controls(settings, JButton.class)
+            .filter(b -> "Expand".equals(b.getToolTipText())).collect(Collectors.toList());
+        assertEquals(2, sections.size());
+        List<String> titles = List.of("Map Options", "Map Panel Layout");
+        List<Container> groups = List.of(
+            checkbox(settings, "Show map panel").getParent().getParent(),
+            checkbox(settings, "Vertical layout").getParent().getParent());
+        for (int i = 0; i < sections.size(); i++)
+        {
+            String title = titles.get(i);
+            JButton toggle = sections.get(i);
+            assertTrue(controls(toggle.getParent(), JLabel.class).anyMatch(l -> title.equals(l.getText())));
+            // The headless cog has no enclosing window. Check visibility on the groups themselves.
+            toggle.doClick(0);
+            for (int j = 0; j < groups.size(); j++)
+            {
+                assertEquals(title, i == j, groups.get(j).isVisible());
+            }
+            toggle.doClick(0);
+        }
+        sections.get(0).doClick(0);
+        return sections;
+    }
+
+    private static void assertTooltip(JLabel label, String... expected)
+    {
+        String html = label.getToolTipText();
+        assertNotNull(label.getText(), html);
+        String plain = html.toLowerCase(Locale.ROOT).replaceAll("<[^>]+>", " ")
+            .replace("&nbsp;", " ").replace('\u00a0', ' ').replaceAll("\\s+", " ").trim();
+        for (String phrase : expected)
+        {
+            assertTrue("Missing '" + phrase + "' in " + html, plain.contains(phrase.toLowerCase(Locale.ROOT)));
+        }
+    }
+
+    private static int[] labelPixels(JLabel label)
+    {
+        int w = label.getWidth();
+        int h = label.getHeight();
+        BufferedImage buffer = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = buffer.createGraphics();
+        try
+        {
+            label.paint(graphics);
+        }
+        finally
+        {
+            graphics.dispose();
+        }
+        return buffer.getRGB(0, 0, w, h, null, 0, w);
+    }
+
+    private static void checkSetupHover(JLabel setup)
+    {
+        // Exercise RuneLite's own hover handler. It changes the JLabel foreground,
+        // so compare the rendered text, including the last line of instructions.
+        setup.setSize(setup.getPreferredSize());
+        int[] idle = labelPixels(setup);
+        assertTrue(Arrays.stream(idle).anyMatch(pixel -> (pixel >>> 24) != 0));
+        setup.dispatchEvent(new MouseEvent(setup, MouseEvent.MOUSE_ENTERED, 0L, 0, 1, 1, 0, false));
+        int[] hovered = labelPixels(setup);
+        setup.dispatchEvent(new MouseEvent(setup, MouseEvent.MOUSE_EXITED, 0L, 0, -1, -1, 0, false));
+        assertArrayEquals("Setup text changed on hover", idle, hovered);
+        assertArrayEquals("Setup text changed on exit", idle, labelPixels(setup));
+    }
+
+    private void checkPanel(ConfigManager manager, OuterFrameConfig config) throws Exception
+    {
+        OuterFramePlugin plugin = new OuterFramePlugin();
+        assertEquals("Reframe",
+            OuterFramePlugin.class.getAnnotation(net.runelite.client.plugins.PluginDescriptor.class).name());
+        PluginManager plugins = mock(PluginManager.class);
+        when(plugins.getPlugins()).thenReturn(Collections.singletonList(plugin));
+        when(plugins.getPluginConfigProxy(plugin)).thenReturn(config);
+        String prefix = "net.runelite.client.plugins.config.";
+        Class<?> listClass = Class.forName(prefix + "PluginListPanel");
+        Class<?> panelClass = Class.forName(prefix + "ConfigPanel");
+        Constructor<?> makePanel = panelClass.getDeclaredConstructors()[0];
+        Constructor<?> makeList = listClass.getDeclaredConstructors()[0];
+        makePanel.setAccessible(true);
+        makeList.setAccessible(true);
+        Container[] list = new Container[1];
+        Provider<Object> panels = () -> {
+            try
+            {
+                return makePanel.newInstance(list[0], manager, plugins, null, null, null, null);
+            }
+            catch (ReflectiveOperationException e)
+            {
+                throw new AssertionError(e);
+            }
+        };
+        list[0] = (Container) makeList.newInstance(manager, plugins, null, bus, panels);
+        Method populate = listClass.getDeclaredMethod("rebuildPluginList");
+        populate.setAccessible(true);
+        populate.invoke(list[0]);
+        MultiplexingPluginPanel muxer = (MultiplexingPluginPanel) list[0].getParent();
+        JLabel pluginName = controls(list[0], JLabel.class)
+            .filter(label -> "Reframe".equals(label.getText())).findFirst().orElseThrow();
+        assertTooltip(pluginName, "classic fixed view", "RuneLite overlays", "outside the game screen");
+        OuterFrameConfig.Preset initialPreset = config.preset();
+        JButton cog = controls(list[0], JButton.class)
+            .filter(b -> "Edit plugin configuration".equals(b.getToolTipText())).findFirst().orElseThrow();
+        for (int n = 0; n < 2; n++)
+        {
+            cog.doClick(0);
+            assertEquals(2, muxer.getComponentCount());
+            Component settings = muxer.getComponent(1);
+            assertTrue(panelClass.isInstance(settings));
+            List<String> selected = controls(settings, JComboBox.class)
+                .map(b -> ((Enum<?>) b.getSelectedItem()).name()).collect(Collectors.toList());
+            assertEquals(2, selected.size());
+            assertTrue(selected.contains(config.preset().name()));
+            assertTrue(selected.contains(config.mapSizing().name()));
+            JComboBox<?> scale = controls(settings, JComboBox.class)
+                .filter(box -> box.getSelectedItem() instanceof OuterFrameConfig.Preset).findFirst().orElseThrow();
+            String scaleTitle = OuterFrameConfig.class.getMethod("preset").getAnnotation(ConfigItem.class).name();
+            JLabel scaleLabel = controls(scale.getParent(), JLabel.class)
+                .filter(label -> scaleTitle.equals(label.getText())).findFirst().orElseThrow();
+            Container rows = scale.getParent().getParent();
+            Container first = (Container) rows.getComponent(0);
+            assertSame(scale.getParent(), rows.getComponent(1));
+            assertEquals(1, first.getComponentCount());
+            JLabel setup = (JLabel) first.getComponent(0);
+            assertTrue(first.isVisible() && setup.isVisible());
+            assertTrue(setup.getText().contains("In-game setup"));
+            assertTrue(setup.getText().contains("Select Resizable - Classic Layout"));
+            assertTrue(setup.getText().contains("Turn off Transparent Chatbox"));
+            assertTrue(setup.getText().contains("optional click-through"));
+            assertNull(setup.getToolTipText());
+            checkSetupHover(setup);
+            assertNull(manager.getConfiguration(GROUP, "setupNote"));
+            assertTooltip(scaleLabel, "game frame", "Auto", "largest preset", "map panel");
+            String scaleTip = scaleLabel.getToolTipText().toLowerCase(Locale.ROOT);
+            assertFalse(scaleTip.contains("resizable") || scaleTip.contains("chatbox") || scaleTip.contains("click-through") || scaleTip.contains("setup"));
+            int last = scale.getItemCount() - 1;
+            assertEquals(OuterFrameConfig.Preset.CUSTOM, scale.getItemAt(last - 1));
+            assertEquals(OuterFrameConfig.Preset.AUTO, scale.getItemAt(last));
+            assertEquals("Auto (fit window)", scale.getItemAt(last).toString());
+            if (n == 0)
+            {
+                assertEquals(initialPreset, scale.getSelectedItem());
+            }
+            else
+            {
+                // Reopening the settings panel restores the saved enum key.
+                assertEquals("AUTO", manager.getConfiguration(GROUP, "preset"));
+                assertEquals(OuterFrameConfig.Preset.AUTO, scale.getSelectedItem());
+                assertEquals(OuterFrameConfig.Preset.AUTO, config.preset());
+                scale.setSelectedItem(initialPreset);
+                assertEquals(initialPreset, config.preset());
+                assertEquals(initialPreset.name(), manager.getConfiguration(GROUP, "preset"));
+            }
+            List<JButton> sections = openMapSections(settings);
+            JCheckBox panelToggle = checkbox(settings, "Show map panel");
+            JLabel panelLabel = controls(panelToggle.getParent(), JLabel.class)
+                .filter(l -> "Show map panel".equals(l.getText())).findFirst().orElseThrow();
+            assertTooltip(panelLabel, "margin beside the game", "active Classic scale");
+            String panelTip = panelLabel.getToolTipText().toLowerCase(Locale.ROOT);
+            assertFalse(panelTip.contains("hotkey") || panelTip.contains("globe") || panelTip.contains("when off"));
+            JLabel keyLabel = controls(settings, JLabel.class)
+                .filter(l -> "Toggle map hotkey".equals(l.getText())).findFirst().orElseThrow();
+            assertTooltip(keyLabel, "default view", "close either view");
+            JButton key = controls(keyLabel.getParent(), JButton.class).findFirst().orElseThrow();
+            Keybind ctrlM = new Keybind(KeyEvent.VK_M, KeyEvent.CTRL_DOWN_MASK);
+            assertEquals(n == 0 ? Keybind.NOT_SET : ctrlM, config.mapHotkey());
+            assertEquals(config.mapHotkey().toString(), key.getText());
+            assertEquals(n == 0, panelToggle.isSelected());
+            if (n == 0)
+            {
+                // Exercise the real key editor and its save-on-blur listener.
+                KeyEvent press = new KeyEvent(key, KeyEvent.KEY_PRESSED, 1L,
+                    KeyEvent.CTRL_DOWN_MASK, KeyEvent.VK_M, 'M')
+                {
+                    // Headless events lack the extended code supplied by the window system.
+                    @Override public int getExtendedKeyCode() { return KeyEvent.VK_M; }
+                };
+                Arrays.stream(key.getKeyListeners()).forEach(l -> l.keyPressed(press));
+                FocusEvent blur = new FocusEvent(key, FocusEvent.FOCUS_LOST);
+                Arrays.stream(key.getFocusListeners()).forEach(l -> l.focusLost(blur));
+                assertEquals(ctrlM, config.mapHotkey());
+                assertEquals(ctrlM.toString(), key.getText());
+
+                OuterFrameConfig.Preset original = config.preset();
+                assertTrue(OuterFrameConfig.panelEnabled(config));
+                scale.setSelectedItem(OuterFrameConfig.Preset.OFF);
+                assertEquals(OuterFrameConfig.Preset.OFF, config.preset());
+                assertEquals("Off (map only)", scale.getSelectedItem().toString());
+                assertTrue(config.showMapPanel());
+                assertFalse(OuterFrameConfig.panelEnabled(config));
+                scale.setSelectedItem(original);
+                assertTrue(OuterFrameConfig.panelEnabled(config));
+            }
+            panelToggle.doClick(0);
+            assertEquals(n == 1, config.showMapPanel());
+            assertEquals(Boolean.toString(n == 1), manager.getConfiguration(GROUP, "pinMapStrip"));
+            assertNull(manager.getConfiguration(GROUP, "showMapPanel"));
+            assertEquals(n == 1, OuterFrameConfig.panelEnabled(config));
+            assertEquals(n == 1, config.pinnedMap());
+            assertFalse(checkbox(settings, "Vertical layout").getParent().getParent().isVisible());
+            assertFalse(controls(settings, JLabel.class).anyMatch(l -> "Show in game".equals(l.getText())));
+            sections.get(1).doClick(0);
+            JCheckBox vertical = checkbox(settings, "Vertical layout");
+            JCheckBox invert = checkbox(settings, "Invert default side");
+            JCheckBox lock = checkbox(settings, "Lock position and size");
+            assertFalse(controls(settings, JLabel.class).anyMatch(label ->
+                "Guard black margins".equals(label.getText()) || "Snap map now".equals(label.getText())
+                    || "Lock map position".equals(label.getText()) || "Lock custom size".equals(label.getText())
+                    || "Map position".equals(label.getText()) || "Custom width".equals(label.getText())
+                    || "Custom height".equals(label.getText())));
+            JLabel padding = controls(settings, JLabel.class)
+                .filter(l -> "Panel padding".equals(l.getText())).findFirst().orElseThrow();
+            JSpinner gap = controls(padding.getParent(), JSpinner.class).findFirst().orElseThrow();
+            assertEquals(n == 0 ? 18 : 52, config.mapGap());
+            gap.setValue(n == 0 ? 52 : 0);
+            assertEquals(n == 0 ? 52 : 0, config.mapGap());
+            assertEquals(n == 1, vertical.isSelected());
+            assertEquals(n == 1, invert.isSelected());
+            assertEquals(n == 0 ? OuterFrameConfig.Snap.BOTTOM : OuterFrameConfig.Snap.RIGHT,
+                OuterFrameConfig.Snap.from(config));
+            if (n == 0)
+            {
+                invert.doClick(0);
+                assertEquals(OuterFrameConfig.Snap.TOP, OuterFrameConfig.Snap.from(config));
+                invert.doClick(0);
+                vertical.doClick(0);
+                assertEquals(OuterFrameConfig.Snap.LEFT, OuterFrameConfig.Snap.from(config));
+                invert.doClick(0);
+                assertEquals(OuterFrameConfig.Snap.RIGHT, OuterFrameConfig.Snap.from(config));
+            }
+            JComboBox<?> sizing = controls(settings, JComboBox.class)
+                .filter(box -> box.getSelectedItem() instanceof OuterFrameConfig.MapSizing).findFirst().orElseThrow();
+            assertEquals(3, sizing.getItemCount());
+            assertEquals(n == 0 ? OuterFrameConfig.MapSizing.FIT : OuterFrameConfig.MapSizing.CUSTOM, sizing.getSelectedItem());
+            assertEquals("Resizable", OuterFrameConfig.MapSizing.CUSTOM.toString());
+            for (OuterFrameConfig.MapSizing mode : OuterFrameConfig.MapSizing.values())
+            {
+                sizing.setSelectedItem(mode);
+                assertEquals(mode, config.mapSizing());
+            }
+            boolean wasLocked = config.lockMapSize();
+            assertEquals(wasLocked, lock.isSelected());
+            lock.doClick(0);
+            assertEquals(!wasLocked, config.lockMapSize());
+            lock.doClick(0);
+            assertEquals(wasLocked, config.lockMapSize());
+            var generalPanel = keyLabel.getParent().getParent();
+            assertTrue(generalPanel.isVisible());
+            assertEquals(5, generalPanel.getComponentCount());
+            var layoutSection = padding.getParent().getParent();
+            assertNotSame(generalPanel, layoutSection);
+            assertEquals(5, layoutSection.getComponentCount());
+            assertSame(layoutSection, vertical.getParent().getParent());
+            assertSame(layoutSection, invert.getParent().getParent());
+            assertSame(layoutSection, sizing.getParent().getParent());
+            assertTrue(controls(sizing.getParent(), JLabel.class)
+                .anyMatch(l -> "Panel size".equals(l.getText())));
+            assertSame(layoutSection, lock.getParent().getParent());
+            assertNull(manager.getConfiguration(GROUP, "routeHeading"));
+            JLabel chat = controls(settings, JLabel.class)
+                .filter(l -> "Allow chat minimization".equals(l.getText())).findFirst().orElseThrow();
+            JCheckBox minimize = controls(chat.getParent(), JCheckBox.class).findFirst().orElseThrow();
+            assertEquals(n == 1, minimize.isSelected());
+            minimize.doClick(0);
+            assertEquals(n == 0, config.allowChatMinimization());
+            JLabel globe = controls(settings, JLabel.class)
+                .filter(l -> "Replace globe shortcuts".equals(l.getText())).findFirst().orElseThrow();
+            JCheckBox shortcut = controls(globe.getParent(), JCheckBox.class).findFirst().orElseThrow();
+            assertSame(generalPanel, panelToggle.getParent().getParent());
+            assertSame(generalPanel, globe.getParent().getParent());
+            assertEquals(0, generalPanel.getComponentZOrder(panelToggle.getParent()));
+            assertEquals(1, generalPanel.getComponentZOrder(keyLabel.getParent()));
+            assertEquals(2, generalPanel.getComponentZOrder(globe.getParent()));
+            JLabel zoom = controls(generalPanel, JLabel.class)
+                .filter(l -> "Default zoom".equals(l.getText())).findFirst().orElseThrow();
+            assertEquals(4, generalPanel.getComponentZOrder(zoom.getParent()));
+            assertTooltip(globe, "Left-click the OSRS globe", "Right-click", "Floating World Map",
+                "Fullscreen World Map", "Other globe actions stay unchanged");
+            JLabel fullScreenLabel = controls(generalPanel, JLabel.class)
+                .filter(l -> "Open full screen by default".equals(l.getText())).findFirst().orElseThrow();
+            assertTooltip(fullScreenLabel, "entire RuneLite window", "black margins",
+                "sidebar stays visible", "panel button", "hotkey", "OSRS globe shortcut");
+            JCheckBox fullScreen = checkbox(generalPanel, "Open full screen by default");
+            assertEquals(3, generalPanel.getComponentZOrder(fullScreen.getParent()));
+            assertEquals(n == 1, fullScreen.isSelected());
+            assertEquals(n == 1, config.fullScreenDefault());
+            fullScreen.doClick(0);
+            assertEquals(n == 0, config.fullScreenDefault());
+            assertEquals(n == 0, shortcut.isSelected());
+            shortcut.doClick(0);
+            assertEquals(n == 1, config.globeExpands());
+            JLabel map = controls(settings, JLabel.class)
+                .filter(l -> "Enable Reframe's Map".equals(l.getText())).findFirst().orElseThrow();
+            JCheckBox toggle = controls(map.getParent(), JCheckBox.class).findFirst().orElseThrow();
+            assertEquals(n == 1, toggle.isSelected());
+            // Exercise both directions through the actual cog with the plugin stopped.
+            toggle.doClick(0);
+            assertEquals(n == 0, config.pinnedMap());
+            assertNull(manager.getConfiguration(GROUP, "pinnedMapConsentV1"));
+            assertNull(manager.getConfiguration(GROUP, "pinnedMapRequested"));
+            if (n == 0)
+            {
+                scale.setSelectedIndex(last);
+                assertEquals(OuterFrameConfig.Preset.AUTO, config.preset());
+                assertEquals("AUTO", manager.getConfiguration(GROUP, "preset"));
+            }
+            sections.forEach(b -> b.doClick(0));
+            muxer.popState();
+        }
+    }
+
+    private void open(boolean existing) throws Exception
+    {
+        ConfigManager manager = newProfile();
+        if (existing)
+        {
+            manager.setConfiguration(GROUP, "pinnedMap", "true");
+            manager.setConfiguration(GROUP, "preset", "SMALL");
+            manager.setConfiguration(GROUP, "dx", "302");
+            manager.setConfiguration(GROUP, "dy", "-150");
+            manager.setConfiguration(GROUP, "largeBank", "false");
+            manager.setConfiguration(GROUP, "routeStyle", "ARROWS");
+            manager.setConfiguration(GROUP, "mapParty", "true");
+            manager.setConfiguration(GROUP, "turnWithCamera", "true");
+            manager.setConfiguration(GROUP, "routeShiftClick", "false");
+            manager.setConfiguration(GROUP, "mapSnap", "AUTO");
+            manager.setConfiguration(GROUP, "mapLocked", "true");
+            manager.setConfiguration(GROUP, "mapBottomSize", "923x357");
+            manager.setConfiguration(GROUP, "lockMapSize", "true");
+            manager.setConfiguration(GROUP, "customMapWidth", "583");
+            manager.setConfiguration(GROUP, "customMapHeight", "503");
+            manager.setConfiguration(GROUP, "guard", "false");
+            manager.setConfiguration(GROUP, "resetMap", "true");
+            manager.setConfiguration(GROUP, "fullMapBounds", "0.123,0.345,0.555,0.444");
+        }
+        OuterFrameConfig config = manager.getConfig(OuterFrameConfig.class);
+        manager.setDefaultConfiguration(config, false);
+        if (!existing)
+        {
+            assertEquals(OuterFrameConfig.Preset.CLASSIC, config.preset());
+            assertEquals(100, config.preset().percent);
+        }
+        assertEquals(existing ? OuterFrameConfig.RouteStyle.ARROWS : OuterFrameConfig.RouteStyle.TILES, config.routeStyle());
+        EventQueue.invokeAndWait(() -> {
+            try
+            {
+                checkPanel(manager, config);
+            }
+            catch (Exception e)
+            {
+                throw new AssertionError(e);
+            }
+        });
+        assertNull(manager.getConfiguration(GROUP, "routePlanner"));
+        assertEquals(existing ? "ARROWS" : "TILES", manager.getConfiguration(GROUP, "routeStyle"));
+        assertEquals(existing ? "SMALL" : "CLASSIC", config.preset().name());
+        assertEquals(existing ? 302 : 0, config.dx());
+        assertEquals(existing ? -150 : 0, config.dy());
+        assertEquals(!existing, config.largeBank());
+        assertEquals(existing ? "0.123,0.345,0.555,0.444" : null, manager.getConfiguration(GROUP, "fullMapBounds"));
+        assertEquals(existing ? "true" : null, manager.getConfiguration(GROUP, "mapLocked"));
+        assertEquals(existing ? "923x357" : null, manager.getConfiguration(GROUP, "mapBottomSize"));
+        assertEquals(existing, config.lockMapSize());
+        assertEquals(existing ? "583" : null, manager.getConfiguration(GROUP, "customMapWidth"));
+        assertEquals(existing ? "503" : null, manager.getConfiguration(GROUP, "customMapHeight"));
+        assertEquals(0, config.mapGap());
+        assertFalse(config.pinnedMap());
+        assertEquals(OuterFrameConfig.Snap.RIGHT, OuterFrameConfig.Snap.from(config));
+        manager.setDefaultConfiguration(config, true);
+        OuterFrameConfig defaults = new OuterFrameConfig() {};
+        for (Method method : OuterFrameConfig.class.getMethods())
+        {
+            ConfigItem item = method.getAnnotation(ConfigItem.class);
+            if (item == null)
+            {
+                continue;
+            }
+            if ("setupNote".equals(item.keyName()))
+            {
+                assertEquals(Void.class, method.getReturnType());
+                assertNull(method.invoke(config));
+                assertNull(manager.getConfiguration(GROUP, item.keyName()));
+                continue;
+            }
+            assertNotEquals(void.class, method.getReturnType());
+            assertEquals(item.keyName(), method.invoke(defaults), method.invoke(config));
+            if (!"".equals(method.invoke(defaults)))
+            {
+                assertNotNull(item.keyName(), manager.getConfiguration(GROUP, item.keyName()));
+            }
+        }
+    }
+
+    @Test
+    public void previousDockMigratesOnceAndNewPreferencesWinOverLegacyValues() throws Exception
+    {
+        OuterFramePlugin plugin = new OuterFramePlugin();
+        for (OuterFrameConfig.Snap side : OuterFrameConfig.Snap.values())
+        {
+            ConfigManager manager = newProfile();
+            manager.setConfiguration(GROUP, "mapSnap", side.name());
+            manager.setConfiguration(GROUP, "mapGap", "7");
+            manager.setConfiguration(GROUP, "mapSizing", "FILL");
+            OuterFrameConfig config = plugin.provideConfig(manager);
+            manager.setDefaultConfiguration(config, false);
+            assertEquals(side, OuterFrameConfig.Snap.from(config));
+            assertEquals(OuterFrameConfig.MapSizing.FIT, config.mapSizing());
+            assertEquals(18, config.mapGap());
+            assertEquals(side.name(), manager.getConfiguration(GROUP, "mapSnap"));
+
+            manager.setConfiguration(GROUP, "verticalMap", "false");
+            manager.setConfiguration(GROUP, "invertMapSide", "true");
+            manager.setConfiguration(GROUP, "mapGap", "7");
+            manager.setConfiguration(GROUP, "mapSizing", "FILL");
+            config = plugin.provideConfig(manager);
+            assertEquals(OuterFrameConfig.Snap.TOP, OuterFrameConfig.Snap.from(config));
+            assertEquals(OuterFrameConfig.MapSizing.FILL, config.mapSizing());
+            assertEquals(7, config.mapGap());
+
+            manager.setDefaultConfiguration(config, true);
+            assertEquals(OuterFrameConfig.Snap.BOTTOM, OuterFrameConfig.Snap.from(plugin.provideConfig(manager)));
+            assertEquals(18, config.mapGap());
+            assertEquals(OuterFrameConfig.MapSizing.FIT, config.mapSizing());
+        }
+    }
+
+    @Test
+    public void userPaddingAndLockSurviveUpgradeAndOrientationBoundsResetIndependently() throws Exception
+    {
+        ConfigManager manager = newProfile();
+        manager.setConfiguration(GROUP, "mapSnap", "LEFT");
+        manager.setConfiguration(GROUP, "mapGap", "48");
+        manager.setConfiguration(GROUP, "mapSizing", "CUSTOM");
+        manager.setConfiguration(GROUP, "lockMapSize", "true");
+        OuterFrameConfig config = new OuterFramePlugin().provideConfig(manager);
+        manager.setDefaultConfiguration(config, false);
+        assertTrue(config.verticalMap());
+        assertFalse(config.invertMapSide());
+        assertEquals(48, config.mapGap());
+        assertEquals(OuterFrameConfig.MapSizing.CUSTOM, config.mapSizing());
+        assertTrue(config.lockMapSize());
+        manager.setConfiguration(GROUP, "mapVerticalBounds", "14:37:400:330");
+        manager.setConfiguration(GROUP, "mapHorizontalBounds", "30:41:800:320");
+        assertEquals("14:37:400:330", config.mapVerticalBounds());
+        assertEquals("30:41:800:320", config.mapHorizontalBounds());
+        manager.setConfiguration(GROUP, "mapHorizontalBounds", "");
+        assertEquals("14:37:400:330", config.mapVerticalBounds());
+        assertEquals("", config.mapHorizontalBounds());
+        manager.setDefaultConfiguration(config, true);
+        assertFalse(config.lockMapSize());
+        assertEquals("", config.mapVerticalBounds());
+    }
+
+    @Test
+    public void localMapHasOneVisibleSwitchAndNoExternalServiceWarning() throws Exception
+    {
+        ConfigManager manager = newProfile();
+        manager.setConfiguration(GROUP, "pinnedMap", "true");
+        OuterFrameConfig config = manager.getConfig(OuterFrameConfig.class);
+        manager.setDefaultConfiguration(config, false);
+        assertFalse(config.pinnedMap());
+        assertEquals("true", manager.getConfiguration(GROUP, "pinnedMap"));
+        ConfigItem item = OuterFrameConfig.class.getMethod("pinnedMap").getAnnotation(ConfigItem.class);
+        assertFalse(item.hidden());
+        assertEquals(OuterFrameConfig.MAP_OPT_IN, item.keyName());
+        assertEquals("Enable Reframe's Map", item.name());
+        assertTrue(item.warning().isEmpty());
+        assertTrue(item.description().contains("game data on this client"));
+    }
+
+    @Test public void cogOpensOnFreshProfile() throws Exception { open(false); }
+    @Test public void cogPreservesExistingPreferencesAndRepairsMissingDefaults() throws Exception { open(true); }
+
+    @Test
+    public void oldChatPreferenceMigratesOnceAndResetStaysOff() throws Exception
+    {
+        OuterFramePlugin plugin = new OuterFramePlugin();
+        for (String old : new String[]{null, "true", "false"})
+        {
+            ConfigManager manager = newProfile();
+            if (old != null)
+            {
+                manager.setConfiguration(GROUP, "keepChatOpen", old);
+            }
+            OuterFrameConfig config = plugin.provideConfig(manager);
+            manager.setDefaultConfiguration(config, false);
+            assertEquals("false".equals(old), config.allowChatMinimization());
+            assertEquals(old, manager.getConfiguration(GROUP, "keepChatOpen"));
+            manager.setConfiguration(GROUP, OuterFrameConfig.ALLOW_CHAT_MINIMIZATION, "false");
+            assertFalse(plugin.provideConfig(manager).allowChatMinimization());
+            manager.setConfiguration(GROUP, OuterFrameConfig.ALLOW_CHAT_MINIMIZATION, "true");
+            manager.setDefaultConfiguration(config, true);
+            assertFalse(plugin.provideConfig(manager).allowChatMinimization());
+        }
+    }
+}

@@ -1,0 +1,48 @@
+plugins {
+    id 'java'
+}
+
+repositories {
+    maven {
+        url = 'https://repo.runelite.net'
+        content { includeGroupByRegex('net\\.runelite.*') }
+    }
+    mavenCentral()
+}
+
+group = 'com.outerframe'
+version = '0.6.10'
+def runeLiteVersion = findProperty('runeLiteVersion') ?: 'latest.release'
+
+dependencies {
+    compileOnly 'org.projectlombok:lombok:1.18.36'
+    annotationProcessor 'org.projectlombok:lombok:1.18.36'
+    compileOnly "net.runelite:client:$runeLiteVersion"
+    testImplementation "net.runelite:client:$runeLiteVersion"
+    testRuntimeOnly "net.runelite:jshell:$runeLiteVersion"
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.mockito:mockito-core:4.11.0'
+    testImplementation 'net.bytebuddy:byte-buddy:1.14.12'
+    testImplementation 'net.bytebuddy:byte-buddy-agent:1.14.12'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release.set(11)
+}
+
+tasks.withType(Jar).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+test {
+    systemProperty 'java.awt.headless', 'true'
+}
+
+tasks.register('run', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.outerframe.OuterFrameLauncher'
+    jvmArgs '-ea'
+    args '--developer-mode', '--debug'
+}

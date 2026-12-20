@@ -1,0 +1,124 @@
+package com.outerframe;
+
+import net.runelite.api.Client;
+import net.runelite.api.ScriptID;
+import net.runelite.api.gameval.InterfaceID.Bankmain;
+import net.runelite.api.gameval.InterfaceID.Chatbox;
+import net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch;
+import net.runelite.api.gameval.VarClientID;
+import net.runelite.api.widgets.Widget;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/** Size only the standard bank's parents. OSRS owns its item grid and scrollbars. */
+final class BankLayout
+{
+    private static final Logger LOG = LoggerFactory.getLogger(BankLayout.class);
+    private static final Integer BANK_INIT = ScriptID.BANKMAIN_INIT;
+    // Revision 243. This clientscript forwards six arguments to BANKMAIN_SIZE_CHECK
+    // as a nested call, which also makes them visible to RuneLite Bank Tags.
+    private static final int BANK_RESIZE_TIMER = 839;
+    private final Client client;
+    private final PanelSlot modal = new PanelSlot(ToplevelOsrsStretch.MAINMODAL);
+    private final PanelSlot layer = new PanelSlot(Bankmain.INFINITE);
+    private Widget current;
+    private boolean unavailable;
+
+    BankLayout(Client client)
+    {
+        this.client = client;
+    }
+
+    boolean expanded()
+    {
+        return current != null;
+    }
+
+    private boolean standardBank(Widget bank)
+    {
+        if (bank == null || bank.isHidden() || bank.getParentId() != Bankmain.INFINITE)
+        {
+            return false;
+        }
+        Object[] init = bank.getOnLoadListener();
+        return init != null && init.length > 0 && BANK_INIT.equals(init[0])
+            && client.getWidget(Bankmain.INFINITE) != null
+            && client.getWidget(ToplevelOsrsStretch.MAINMODAL) != null
+            && client.getWidget(Bankmain.ITEMS) != null && client.getWidget(Bankmain.SCROLLBAR) != null;
+    }
+
+    boolean canExpand()
+    {
+        if (unavailable || !standardBank(client.getWidget(Bankmain.UNIVERSE))
+            || client.getWidget(ToplevelOsrsStretch.VIEWPORT_TRACKER_FRONT) == null
+            || client.getWidget(ToplevelOsrsStretch.HUD_CONTAINER_FRONT) == null
+            || client.getVarcIntValue(VarClientID.MESLAYERMODE) != 0)
+        {
+            return false;
+        }
+        Widget prompt = client.getWidget(Chatbox.MES_LAYER);
+        return prompt != null && prompt.isSelfHidden() && client.getWidget(Chatbox.CHATAREA) != null
+            && client.getWidget(Chatbox.CONTROLS) != null && client.getWidget(ToplevelOsrsStretch.CHAT_CONTAINER) != null;
+    }
+
+    boolean apply(boolean grow)
+    {
+        if (!grow)
+        {
+            restore(true, true);
+            return false;
+        }
+        Widget bank = client.getWidget(Bankmain.UNIVERSE);
+        boolean entering = bank != current;
+        current = bank;
+        boolean modalChanged = modal.fit(client, 0, 0, FixedPanels.SCENE_WIDTH, FixedPanels.LARGE_HEIGHT);
+        boolean resized = layer.fit(client, 0, 0, FixedPanels.SCENE_WIDTH, FixedPanels.LARGE_HEIGHT);
+        if ((entering || modalChanged || resized) && !refresh())
+        {
+            restore(true, false);
+            return false;
+        }
+        return true;
+    }
+
+    void release(boolean attached)
+    {
+        // The native size timer picks up the restored parent on the next game cycle.
+        // Avoid running any scripts during logout or while replacing a widget tree.
+        restore(attached, false);
+    }
+
+    private void restore(boolean attached, boolean refreshNow)
+    {
+        if (current == null)
+        {
+            return;
+        }
+        Widget previous = current;
+        current = null;
+        layer.restore(client, attached);
+        modal.restore(client, attached);
+        if (refreshNow && attached && previous == client.getWidget(Bankmain.UNIVERSE) && standardBank(previous))
+        {
+            refresh();
+        }
+    }
+
+    private boolean refresh()
+    {
+        // These sentinels are the game's initial previous-width and previous-height values.
+        // Do not re-run BANKMAIN_INIT here, as that would reset search and other input.
+        try
+        {
+            client.runScript(BANK_RESIZE_TIMER, Bankmain.UNIVERSE, Bankmain.INFINITE,
+                Integer.MIN_VALUE, Integer.MIN_VALUE, Bankmain.SCROLLBAR, Bankmain.ITEMS);
+            return true;
+        }
+        catch (RuntimeException e)
+        {
+            unavailable = true;
+            LOG.warn("Large bank paused after a resize error. Toggle Reframe to retry.", e);
+            return false;
+        }
+    }
+}
