@@ -58,6 +58,12 @@ Click **Expand Map** to cover the game while keeping the margins visible. The pi
 | Open the map on demand | Turn off **Show map panel**. Enable **Replace globe shortcuts** or set **Toggle map hotkey**. |
 | Use only the map | Choose **Off (map only)** under **Classic scale** to keep your current game layout. |
 
+### Icon filters
+
+Open **Map Icons** (**Icons** in the vertical layout). Click a category name to choose individual icons, or use the checkbox beside the category to show or hide the whole group.
+
+![The Services category with all 29 icons checked, including Bank and Grand Exchange, and category controls on the right](docs/Icon-filters.webp)
+
 ## Development
 
 <details>
