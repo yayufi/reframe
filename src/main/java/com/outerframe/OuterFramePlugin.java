@@ -36,8 +36,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
         "fixed", "mode", "classic", "hybrid", "ui", "hud", "viewport", "view", "center", "centre",
         "margins", "overlay", "overlays", "infobox", "letterbox", "layout", "compact", "resize",
         "resizable", "worldmap", "outerframe"
-    },
-    enabledByDefault = false
+    }
 )
 public class OuterFramePlugin extends Plugin
 {

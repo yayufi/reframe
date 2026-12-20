@@ -9,10 +9,12 @@ The plugin uses the Hub ID `reframe` and keeps the `outerframe` configuration gr
 | Check | Result |
 | --- | --- |
 | Gradle 8.10, JDK 17, RuneLite 1.13.10 | 262 tests passed across 46 suites, with no failures, errors or skips |
-| Development JAR | 8,598,993 bytes, Java 11 bytecode |
-| Local Plugin Hub build | 8,595,959 bytes, above the 80% size warning threshold and below the 10 MiB limit |
+| Development JAR | 8,598,970 bytes, Java 11 bytecode |
+| Local Plugin Hub build | 8,595,936 bytes, above the 80% size warning threshold and below the 10 MiB limit |
 | Packaged resources | All 204 matched the source files |
-| Local API scanner | 562 references checked, none rejected |
+| Local API scanner | 561 references checked, none rejected |
+
+Reframe follows the Hub default and starts when installed. The map remains off until enabled on a fresh profile.
 
 The standard package contains 205 classes. The legacy route planner and house cache helpers are confined to test sources for regression coverage. Runtime routing uses the optional Shortest Path integration. The Windows launchers and Gradle stop helper are development tools and stay outside the plugin JAR.
 

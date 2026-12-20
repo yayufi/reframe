@@ -24,6 +24,7 @@ public class PluginSearchMetadataTest
             hub.load(reader);
         }
         PluginDescriptor installed = OuterFramePlugin.class.getAnnotation(PluginDescriptor.class);
+        assertTrue("Reframe should be enabled when installed from the Hub", installed.enabledByDefault());
         assertEquals(installed.name(), hub.getProperty("displayName"));
         assertEquals("reframe", installed.internalName());
         assertEquals("outerframe", OuterFrameConfig.GROUP);
