@@ -2,9 +2,11 @@
 
 **Keep the fixed-mode view and move RuneLite overlays outside the game screen.** Reframe centers the game in **Resizable - Classic Layout**, leaving room in the margins for timers, infoboxes and an optional world map.
 
-![Example layout diagram with the map on the left, the game in the center and movable RuneLite overlays on the right](docs/Layout.png)
+![Reframe at 100% native scale. Quest Helper sits to the left, combat overlays above and infoboxes to the right.](docs/Native.webp)
 
-[User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Map examples](#world-map) · [Build and test](#development)
+*100% native scale. The quest step, target health and boosted stats sit outside the game frame.*
+
+[User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Large bank](#large-bank) · [World map](#world-map) · [Build and test](#development)
 
 **Availability** · Reframe is not yet available on the Plugin Hub. The classic layout currently targets OSRS revision 243.
 
@@ -17,22 +19,43 @@
 
 > **Prefer transparent chat?** Enable **click-through** in game so you can click the ground behind your messages.
 
+## Large bank
+
+**Large bank** extends the bank down to the chat buttons so you can see more rows at once. Chat returns for prompts and when you close the bank. You can keep **Allow chat minimization** off.
+
+<img src="docs/Large-bank.webp" alt="The bank extends down to the chat buttons while the pinned map stays visible underneath" width="640">
+
 ## World map
 
-Turn on **Enable Reframe's Map** to pin the map below the game. For the layout shown above, turn on **Vertical layout** under **Map Panel Layout**. The map uses bundled images and local game data.
+Turn on **Enable Reframe's Map** and leave **Show map panel** checked. The map docks below the game by default. You can search for places, switch floors and choose which icons to show. The map uses bundled images and local game data.
 
-![Pinned map with a route near Lumbridge, search, floor controls and Expand Map](docs/Expand-map.png)
+![Reframe at 100% native scale with the map pinned directly below the game and overlays in the margins](docs/Map-enabled.webp)
+
+*The same 100% scale with the map enabled. This layout uses the default 18 px gap.*
+
+<details>
+<summary>Prefer the map beside the game?</summary>
+
+Open **Map Panel Layout** and enable **Vertical layout** to dock the map on the left. Check **Invert default side** to move it to the right.
+
+![Layout diagram with the map to the left, the game centered and overlays on the right](docs/Layout.png)
+
+</details>
+
+### Map controls
 
 Click **Expand Map** to cover the game while keeping the margins visible. The pinned map becomes a compass pad you can drag to pan. Click **Exit Map** in the same spot or press **Esc** to return to the pinned panel.
 
-![Expanded map with the compass pad in the left margin and a route through Lumbridge](docs/Floating-side.png)
+<img src="docs/Expanded-map.webp" alt="An expanded map of Lumbridge with a yellow route to the toll gate, a red destination marker and a compass pad below" width="640">
+
+*The yellow line shows a route from the optional [Shortest Path](https://github.com/Skretzo/shortest-path) plugin. The red flag marks the destination.*
 
 | To | Use |
 | --- | --- |
 | Return to your character | Click **Center Map** or the yellow **You** arrow, even with the controls folded. |
 | View a dungeon entrance | Right-click inside the dungeon map to go up one level. |
-| Set or clear a route | With the optional [Shortest Path](https://github.com/Skretzo/shortest-path) plugin enabled, **Shift + left-click** a destination. Repeat on the map to clear it. |
-| Open the map on demand | Turn off **Show map panel** under **Map Options** and use the globe or **Toggle map hotkey**. |
+| Set or clear a route | If using **Shortest Path Plugin**, Shift + left-click to set or clear a route. |
+| Open the map on demand | Turn off **Show map panel**. Enable **Replace globe shortcuts** or set **Toggle map hotkey**. |
 | Use only the map | Choose **Off (map only)** under **Classic scale** to keep your current game layout. |
 
 ## Development
