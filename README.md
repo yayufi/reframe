@@ -4,7 +4,7 @@ Reframe uses **Resizable - Classic Layout** to give you a fixed-mode view with r
 
 Choose from preset scales, set your own custom percentage, or automatically fit the game to your window. Position the game frame anywhere within the RuneLite window to suit your setup.
 
-![Reframe at 100% native scale. Quest Helper sits to the left, combat overlays above and infoboxes to the right.](docs/Native.webp)
+<img src="docs/Native.webp" alt="Reframe at 100% native scale. Quest Helper sits to the left, combat overlays above and infoboxes to the right." width="760">
 
 *100% native scale. Quest Helper, target health, infoboxes, latency and other RuneLite overlays can all sit outside the game frame. The entire black space is your canvas.*
 
@@ -25,13 +25,13 @@ Choose from preset scales, set your own custom percentage, or automatically fit 
 
 Automatically minimizes chat while banking so you can see more rows at once. Chat reopens when you search, enter an amount, or close the bank.
 
-![Large bank shows extra rows with chat minimized and RuneLite overlays in the margins](docs/Large-bank.webp)
+<img src="docs/Large-bank.webp" alt="Large bank shows extra rows with chat minimized and RuneLite overlays in the margins" width="760">
 
 ## World map
 
 Turn on **Enable Reframe's Map** and leave **Show map panel** checked. The map docks below the game by default. You can search for places, switch floors and choose which icons to show. The map uses bundled images and local game data.
 
-![Reframe at 100% native scale with the map pinned directly below the game and overlays in the margins](docs/Map-enabled.webp)
+<img src="docs/Map-enabled.webp" alt="Reframe at 100% native scale with the map pinned directly below the game and overlays in the margins" width="760">
 
 *The same 100% scale with the map enabled. This layout uses the default 18 px gap.*
 
@@ -48,7 +48,7 @@ Open **Map Panel Layout** and enable **Vertical layout** to dock the map on the 
 
 Click **Expand Map** to cover the game while keeping the margins visible. The pinned map becomes a compass pad you can drag to pan. Click **Exit Map** in the same spot or press **Esc** to return to the pinned panel.
 
-<img src="docs/Expanded-map.webp" alt="An expanded map of Lumbridge with a yellow route to the toll gate, a red destination marker and a compass pad below" width="640">
+<img src="docs/Expanded-map.webp" alt="An expanded map of Lumbridge with a yellow route to the toll gate, a red destination marker and a compass pad below" width="760">
 
 *The yellow line shows a route from the optional [Shortest Path](https://github.com/Skretzo/shortest-path) plugin. The red flag marks the destination. Shown with panel padding set to 0 px.*
 
@@ -64,7 +64,7 @@ Click **Expand Map** to cover the game while keeping the margins visible. The pi
 
 Open **Map Icons** (**Icons** in the vertical layout). Click a category name to choose individual icons, or use the checkbox beside the category to show or hide the whole group.
 
-![The Services category with all 29 icons checked, including Bank and Grand Exchange, and category controls on the right](docs/Icon-filters.webp)
+<img src="docs/Icon-filters.webp" alt="The Services category with all 29 icons checked, including Bank and Grand Exchange, and category controls on the right" width="760">
 
 ## Development
 
