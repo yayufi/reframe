@@ -1,6 +1,6 @@
 # <img src="icon.png" alt="" width="40" height="40"> Reframe
 
-Reframe uses **Resizable - Classic Layout** to give you a fixed-mode view with room in the margins for your RuneLite overlays and an optional world map. It preserves the gold standard of **765 × 503** at every scale, keeping precise clicks, gear switches and prayer flicks feeling second nature.
+Reframe uses **Resizable - Classic Layout** to give you a fixed-mode view with room in the margins for your RuneLite overlays and an optional world map. It preserves the gold standard of **765 × 503** at every scale, so precise clicks, gear swaps and prayer flicks feel second nature.
 
 Choose from preset scales, set your own custom percentage, or automatically fit the game to your window. Position the game frame anywhere within the RuneLite window to suit your setup.
 
