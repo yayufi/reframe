@@ -23,7 +23,7 @@
 
 **Large bank** extends the bank down to the chat buttons so you can see more rows at once. Chat returns for prompts and when you close the bank. You can keep **Allow chat minimization** off.
 
-<img src="docs/Large-bank.webp" alt="The bank extends down to the chat buttons while the pinned map stays visible underneath" width="640">
+![The bank fills the chat area down to the channel buttons, with RuneLite overlays in the surrounding margins](docs/Large-bank.webp)
 
 ## World map
 
