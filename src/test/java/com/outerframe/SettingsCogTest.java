@@ -147,6 +147,9 @@ public class SettingsCogTest
         setup.setSize(setup.getPreferredSize());
         int[] idle = labelPixels(setup);
         assertTrue(Arrays.stream(idle).anyMatch(pixel -> (pixel >>> 24) != 0));
+        int lastLine = idle.length - setup.getWidth() * setup.getFontMetrics(setup.getFont()).getHeight();
+        assertFalse("Leave a blank line above Classic scale",
+            Arrays.stream(idle, lastLine, idle.length).anyMatch(pixel -> (pixel >>> 24) != 0));
         setup.dispatchEvent(new MouseEvent(setup, MouseEvent.MOUSE_ENTERED, 0L, 0, 1, 1, 0, false));
         int[] hovered = labelPixels(setup);
         setup.dispatchEvent(new MouseEvent(setup, MouseEvent.MOUSE_EXITED, 0L, 0, -1, -1, 0, false));
@@ -216,7 +219,7 @@ public class SettingsCogTest
             assertTrue(setup.getText().contains("In-game setup"));
             assertTrue(setup.getText().contains("Select Resizable - Classic Layout"));
             assertTrue(setup.getText().contains("Turn off Transparent Chatbox"));
-            assertTrue(setup.getText().contains("optional click-through"));
+            assertTrue(setup.getText().contains("with click-through."));
             assertNull(setup.getToolTipText());
             checkSetupHover(setup);
             assertNull(manager.getConfiguration(GROUP, "setupNote"));

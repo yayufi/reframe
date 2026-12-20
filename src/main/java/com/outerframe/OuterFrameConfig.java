@@ -224,7 +224,7 @@ public interface OuterFrameConfig extends Config
             + "<font color='#FFFFFF'>Select Resizable - Classic Layout.<br>"
             + "Turn off Transparent Chatbox<br>"
             + "for the classic look, or leave it on<br>"
-            + "with optional click-through.</font></html>")
+            + "with click-through.</font><br>&nbsp;</html>")
     default Void setupNote()
     {
         return null;

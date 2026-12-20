@@ -1,24 +1,24 @@
-# Reframe 0.6.10 • Development checks
+# Reframe 0.6.11 verification notes
 
-## Plugin Hub candidate
+[Back to the project](../README.md)
 
-The source for review uses the Hub ID `reframe` and keeps the existing `outerframe` configuration group. It updates the listing description and includes both the Reframe and Letterbox notices alongside the other credits.
+## Local build
 
-A clean Gradle 8.10 build using JDK 17, RuneLite 1.13.10 and Java 11 bytecode passed all 254 tests across 45 suites. There were no failures, errors or skipped tests. The development JAR measured 8,764,553 bytes. It is excluded from Git.
+The plugin uses the Hub ID `reframe` and keeps the `outerframe` configuration group for existing profiles. These checks use simulated client state. RuneLite review and live in-game testing are separate.
 
-The local Plugin Hub standard build produced an 8,760,780-byte JAR, below the 10 MiB limit but above the 80% size warning threshold. All 204 resources matched. The local scanner found no disallowed references among 744 API entries. These are local checks using Hub tooling, separate from GitHub CI or approval.
+| Check | Result |
+| --- | --- |
+| Gradle 8.10, JDK 17, RuneLite 1.13.10 | 254 tests passed across 45 suites, with no failures, errors or skips |
+| Development JAR | 8,764,556 bytes, Java 11 bytecode |
+| Local Plugin Hub build | 8,760,783 bytes, above the 80% size warning threshold and below the 10 MiB limit |
+| Packaged resources | All 204 matched the source files |
+| Local API scanner | 744 references checked, none rejected |
 
-### Setup note
+## Settings panel
 
-In 0.6.10 the heading stays gold and the instructions stay white. The settings tests open the built-in RuneLite panel on fresh and existing profiles. They compare the label pixels before pointer entry, on hover and after the pointer leaves. The original build failed the hover comparison on both profiles. The updated build passed both. RuneLite still manages its usual label menu.
+The [setup note](Setup.png) recommends click-through with transparent chat. A blank line separates the instructions from **Classic scale**. The settings tests open RuneLite’s configuration panel on fresh and existing profiles, check the spacing and compare the rendered pixels before, during and after hover. The heading stays gold and the instructions stay white.
 
-### Ultrawide coverage
-
-Three tests cover 364 combinations of monitor size, scaling, map edge, sidebar width and desktop origin. They check Auto's use of space, physical panel alignment and restoring a panel from full screen. Simulated monitor sizes are 2560 × 1080, 3440 × 1440, 3840 × 1600, 5120 × 1440 and 5120 × 2160. On a 1706 × 688 canvas, a native 503 px game leaves only 185 px of height. The map needs 200 px and therefore uses an available side.
-
-These tests use synthetic geometry. A [manual display check](ULTRAWIDE-TEST.md) is still needed for real Windows scaling, mixed monitors, paint behavior and pointer alignment.
-
-## Original 0.6.9 development build
+## Earlier development build (0.6.9)
 
 JDK 17, Java 11 bytecode, Gradle 8.10, RuneLite 1.13.10. This is a development build. No game account, live client session or Windows desktop was used. These earlier checks predate the submission candidate.
 
@@ -47,7 +47,7 @@ The current build tests that the two tag lists agree, that the search terms are 
 ## Settings and chat
 
 - The new display name **Reframe** uses 48 px. With a scrollbar visible, RuneLite allowed 138 px for the plugin name in a 242 px sidebar and 128 px at 225 px. Both the descriptor and manifest use the same title. The current Hub identifier is `reframe`. Profile keys remain in the `outerframe` group.
-- The [settings preview](docs/Setup.png) shows the normal 242 px sidebar. Headless Swing renders at widths of 242 and 225 px, including a short window with a scrollbar, showed the title and full setup note without clipping. The note explains that transparent chat supports optional click-through. It created no profile value after opening or resetting settings.
+- The [settings preview](Setup.png) shows the normal 242 px sidebar. Headless Swing renders at widths of 242 and 225 px, including a short window with a scrollbar, showed the title and full setup note without clipping. Opening or resetting settings created no profile value for the note.
 - The tooltip test checks that Classic scale describes sizing and Auto without repeating the setup steps.
 - Mocked client widgets exercised a switch from opaque to transparent chat and back without changing frame size. The logical scene center moved from (260, 171) to (260, 242), matching the minimized position. Chat stayed open. The test checked both click-through values, the channel tabs, private messages, status icons and restoration on disable.
 - Tests also covered dialogue and input layers, missing chat widgets, bank expansion, a quantity prompt and a normal-sized bank. The transparent view keeps the ordinary modal area above the chat.
