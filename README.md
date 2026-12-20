@@ -50,7 +50,7 @@ Click **Expand Map** to cover the game while keeping the margins visible. The pi
 
 <img src="docs/Expanded-map.webp" alt="An expanded map of Lumbridge with a yellow route to the toll gate, a red destination marker and a compass pad below" width="640">
 
-*The yellow line shows a route from the optional [Shortest Path](https://github.com/Skretzo/shortest-path) plugin. The red flag marks the destination.*
+*The yellow line shows a route from the optional [Shortest Path](https://github.com/Skretzo/shortest-path) plugin. The red flag marks the destination. Shown with panel padding set to 0 px.*
 
 | To | Use |
 | --- | --- |
