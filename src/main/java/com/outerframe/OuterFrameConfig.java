@@ -164,6 +164,13 @@ public interface OuterFrameConfig extends Config
         return false;
     }
 
+    @ConfigItem(position = 5, keyName = "includeMapInScreenshots", name = "Include in screenshots", section = mapPanelLayout,
+        description = "Include the pinned map panel in RuneLite screenshots.<br>Turn this off to reduce rendering work.")
+    default boolean includeMapInScreenshots()
+    {
+        return true;
+    }
+
     @ConfigItem(keyName = "mapHorizontalBounds", name = "", description = "", hidden = true)
     default String mapHorizontalBounds()
     {

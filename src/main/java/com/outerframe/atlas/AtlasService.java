@@ -28,6 +28,7 @@ import net.runelite.client.events.*;
 import net.runelite.client.game.*;
 import net.runelite.client.input.KeyManager;
 import net.runelite.client.input.MouseManager;
+import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.ui.overlay.worldmap.WorldMapPointManager;
 
 /** Local world map. Cache snapshots belong to the client thread and Swing owns the map panel. */
@@ -39,6 +40,7 @@ public final class AtlasService implements PinnedMapHost.Window {
     private final RoutePreview preview = new RoutePreview();
     @Inject KeyManager keys;
     @Inject MouseManager mouse;
+    @Inject OverlayManager overlays;
     private MapShortcuts shortcuts;
     private boolean registered;
 
@@ -105,6 +107,7 @@ public final class AtlasService implements PinnedMapHost.Window {
         tiles = new TileCache(client, clientThread, io, this::tileLoaded, gson);
         screen = new MapScreen(tiles, config, () -> WorldData.NONE);
         fullMap = new BigWindow(client, screen);
+        overlays.add(fullMap.panelOverlay);
         fullMap.resize.save = (key, value) -> configManager.setConfiguration(GROUP, key, value);
         routes = new ShortestPathBridge(plugins, bus, clientThread, () -> {
             if (started == life.get() && screen != null) refreshRoute();
@@ -299,6 +302,7 @@ public final class AtlasService implements PinnedMapHost.Window {
         PoiIcons.load = (id, done) -> { };
         PoiIcons.loaded = () -> { };
         if (fullMap != null) {
+            overlays.remove(fullMap.panelOverlay);
             fullMap.dispose();
         }
         if (screen != null) {
@@ -588,6 +592,7 @@ public final class AtlasService implements PinnedMapHost.Window {
             case "invertMapSide":
             case "mapGap":
             case "lockMapSize":
+            case "includeMapInScreenshots":
             case "mapHorizontalBounds":
             case "mapVerticalBounds":
                 screens(s -> {

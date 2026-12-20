@@ -1,4 +1,4 @@
-# Reframe 0.6.11 verification notes
+# Reframe 0.6.12 verification notes
 
 [Back to the project](../README.md)
 
@@ -8,11 +8,19 @@ The plugin uses the Hub ID `reframe` and keeps the `outerframe` configuration gr
 
 | Check | Result |
 | --- | --- |
-| Gradle 8.10, JDK 17, RuneLite 1.13.10 | 254 tests passed across 45 suites, with no failures, errors or skips |
-| Development JAR | 8,764,556 bytes, Java 11 bytecode |
-| Local Plugin Hub build | 8,760,783 bytes, above the 80% size warning threshold and below the 10 MiB limit |
+| Gradle 8.10, JDK 17, RuneLite 1.13.10 | 257 tests passed across 46 suites, with no failures, errors or skips |
+| Development JAR | 8,768,203 bytes, Java 11 bytecode |
+| Local Plugin Hub build | 8,764,430 bytes, above the 80% size warning threshold and below the 10 MiB limit |
 | Packaged resources | All 204 matched the source files |
-| Local API scanner | 744 references checked, none rejected |
+| Local API scanner | 746 references checked, none rejected |
+
+## Pinned map screenshots
+
+**Include in screenshots** defaults to on. The automated suite checks the setting, panel placement at fractional scales, partial repaints, moving without repainting and removal when the panel is hidden or expanded.
+
+A separate offline check passed 96 cases using RuneLite’s overlay renderer and [Dink’s screenshot code](https://github.com/pajlads/DinkPlugin/blob/eb8394f9dd34c5c5144e39dee1828400eef8232c/src/main/java/dinkplugin/util/Utils.java). The checks covered all four sides at 100% and 129% game scale, including changes in size, visibility and player location. Across three panel sizes and five simulated display scales from 100% to 200%, the panel looked identical pixel for pixel with capture enabled and disabled.
+
+These checks used simulated windows and game state. They did not measure live frame rates or send any images to Discord.
 
 ## Settings panel
 

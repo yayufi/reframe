@@ -78,6 +78,9 @@ In Reframe’s settings, turn on **Map Options → Show map panel** and select a
 | Panel padding | Gap between the game and the docked map, from 0 to 256 px. The default is 18 px. A previously saved value takes priority. Try 48 px at 110% game scale for a row of infoboxes. |
 | Panel size | **Compact** (default) follows the game width or height. **Fill to edge** extends the panel to the edge of the game canvas. **Resizable** lets you position and size the map yourself. |
 | Lock position and size | Keeps the Resizable window in place and prevents edge and corner resizing. Panning, zooming and the controls still work. Starts off. |
+| Include in screenshots | On by default. Includes the pinned panel in RuneLite screenshots and captures from plugins such as Dink. Turn it off to reduce rendering work. |
+
+**Screenshots.** Reframe draws a copy of the visible pinned panel on the game canvas. The screenshot keeps the full canvas, including the margins. When you expand the map, the floating view, compass pad and full-screen map stay out of the capture. Closing the expanded view restores the pinned panel in screenshots.
 
 **Move and resize.** Choose **Panel size → Resizable** and leave **Lock position and size** off. The map starts at the Compact position for the selected side and padding.
 

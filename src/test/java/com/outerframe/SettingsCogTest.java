@@ -342,13 +342,22 @@ public class SettingsCogTest
             assertEquals(5, generalPanel.getComponentCount());
             var layoutSection = padding.getParent().getParent();
             assertNotSame(generalPanel, layoutSection);
-            assertEquals(5, layoutSection.getComponentCount());
+            assertEquals(6, layoutSection.getComponentCount());
             assertSame(layoutSection, vertical.getParent().getParent());
             assertSame(layoutSection, invert.getParent().getParent());
             assertSame(layoutSection, sizing.getParent().getParent());
             assertTrue(controls(sizing.getParent(), JLabel.class)
                 .anyMatch(l -> "Panel size".equals(l.getText())));
             assertSame(layoutSection, lock.getParent().getParent());
+            JLabel captureLabel = controls(layoutSection, JLabel.class)
+                .filter(l -> "Include in screenshots".equals(l.getText())).findFirst().orElseThrow();
+            assertTooltip(captureLabel, "pinned map panel", "RuneLite screenshots", "reduce rendering work");
+            JCheckBox capture = controls(captureLabel.getParent(), JCheckBox.class).findFirst().orElseThrow();
+            assertEquals(n == 0, capture.isSelected());
+            assertEquals(n == 0, config.includeMapInScreenshots());
+            capture.doClick(0);
+            assertEquals(n == 1, config.includeMapInScreenshots());
+            assertEquals(Boolean.toString(n == 1), manager.getConfiguration(GROUP, "includeMapInScreenshots"));
             assertNull(manager.getConfiguration(GROUP, "routeHeading"));
             JLabel chat = controls(settings, JLabel.class)
                 .filter(l -> "Allow chat minimization".equals(l.getText())).findFirst().orElseThrow();

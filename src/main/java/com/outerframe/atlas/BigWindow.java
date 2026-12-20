@@ -21,6 +21,7 @@ class BigWindow {
 
     final Client client;
     final MapScreen screen;
+    final MapPanelOverlay panelOverlay;
     final MapResize resize = new MapResize(this);
     private Rectangle game;
     private Dimension logicalCanvas;
@@ -59,6 +60,7 @@ class BigWindow {
     BigWindow(Client client, MapScreen screen) {
         this.client = client;
         this.screen = screen;
+        panelOverlay = new MapPanelOverlay(client);
         terrain = new FloatingMapPane(screen.view);
         screen.view.windowControls = this;
         screen.layOut();
@@ -142,6 +144,7 @@ class BigWindow {
             private void refresh(ComponentEvent e) {
                 if (e.getComponent() == window) {
                     visible = !disposed && canOpen && window.isShowing();
+                    if (!visible) panelOverlay.clear();
                 }
             }
         });
@@ -163,6 +166,7 @@ class BigWindow {
 
     /** An unpinned but usable map retains its canvas observer, route and current view. */
     private void hideWindow() {
+        panelOverlay.clear();
         hideTerrain();
         resize.clear();
         visible = false;
@@ -324,6 +328,10 @@ class BigWindow {
      * to the game, or the window's first field would keep them; on a text field they stay, to type.
      */
     class FirstClick extends LayerUI<JComponent> {
+        @Override public void paint(Graphics g, JComponent layer) {
+            panelOverlay.paint(g, layer, super::paint);
+        }
+
         public void installUI(JComponent c) {
             super.installUI(c);
             ((JLayer<?>) c).setLayerEventMask(AWTEvent.MOUSE_EVENT_MASK | AWTEvent.KEY_EVENT_MASK);
@@ -476,6 +484,12 @@ class BigWindow {
         if (changed || !java.util.Objects.equals(previousSide, sideDock())) {
             // A custom width and height can stay identical across a dock change.
             screen.revalidate();
+            screen.repaint();
+        }
+        if (maximised || !screen.config.includeMapInScreenshots()) {
+            panelOverlay.clear();
+        } else if (panelOverlay.place(view, logicalCanvas, bounds)) {
+            // Re-enabling capture may leave the window at exactly the same size and position.
             screen.repaint();
         }
         setHostBounds(bounds);

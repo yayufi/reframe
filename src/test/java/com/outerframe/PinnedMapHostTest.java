@@ -118,7 +118,8 @@ public class PinnedMapHostTest
             "", List.of("setupNote", "preset", "percent", "largeBank", "allowChatMinimization", "dx", "dy",
                 OuterFrameConfig.MAP_OPT_IN),
             "map", List.of("pinMapStrip", "mapHotkey", "globeExpands", "fullScreenDefault", "defaultZoom"),
-            "mapPanelLayout", List.of("verticalMap", "invertMapSide", "mapGap", "mapSizing", "lockMapSize")),
+            "mapPanelLayout", List.of("verticalMap", "invertMapSide", "mapGap", "mapSizing", "lockMapSize",
+                "includeMapInScreenshots")),
             visible);
         assertTrue(keys.contains("routeStyle"));
         assertFalse(keys.contains("routeHeading"));
@@ -145,6 +146,7 @@ public class PinnedMapHostTest
         assertFalse(defaults.verticalMap());
         assertFalse(defaults.invertMapSide());
         assertFalse(defaults.lockMapSize());
+        assertTrue(defaults.includeMapInScreenshots());
         assertFalse(keys.contains("mapSnap"));
         assertFalse(keys.contains("customMapWidth"));
         assertFalse(keys.contains("customMapHeight"));

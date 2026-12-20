@@ -18,6 +18,7 @@ final class GameSkin {
     static final Color ORANGE = new Color(0xff981f);
     static final Color WHITE = new Color(0xfffcf4);
     static final Color UNAVAILABLE = new Color(0xaaa398);
+    static final Color FRAME_EDGE = new Color(0x171410);
     static final Color EDGE = new Color(0x231d18);
     static final Color BRASS = new Color(0xe5a432);
     private static final Color GOLD_LIGHT = new Color(0xffcf5d);
@@ -240,7 +241,7 @@ final class GameSkin {
         g.fillRect(0, h - bottom, w, bottom);
         g.fillRect(0, top, side, h - top - bottom);
         g.fillRect(w - side, top, side, h - top - bottom);
-        g.setColor(new Color(0x171410));
+        g.setColor(FRAME_EDGE);
         g.drawRect(0, 0, w - 1, h - 1);
         g.drawRect(side - 1, top - 1, w - 2 * side + 1, h - top - bottom + 1);
         g.setColor(new Color(0x605748));

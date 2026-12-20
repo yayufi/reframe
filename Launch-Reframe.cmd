@@ -19,7 +19,7 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Reframe 0.6.11 - local RuneLite development client
+echo Reframe 0.6.12 - local RuneLite development client
 echo Unreviewed QA build. For no-login tests use Test-Reframe.cmd.
 echo The classic layout remains inactive outside OSRS revision 243.
 echo Select Resizable - Classic Layout in game. For the classic look, turn off

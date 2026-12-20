@@ -6,6 +6,7 @@ import java.awt.Dimension;
 import java.awt.Frame;
 import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
+import java.awt.image.BufferedImage;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.JComponent;
 import javax.swing.JLayer;
@@ -24,6 +25,8 @@ import static org.mockito.Mockito.*;
 public class OnDemandWindowTest {
     private static final class Preferences implements OuterFrameConfig {
         boolean pinned, preferFull, vertical;
+        boolean screenshots = true;
+        @Override public boolean includeMapInScreenshots() { return screenshots; }
         String custom = "";
         @Override public boolean fullScreenDefault() { return preferFull; }
         @Override public boolean verticalMap() { return vertical; }
@@ -117,6 +120,74 @@ public class OnDemandWindowTest {
             host.dispose();
             screen.stop();
         }
+    }
+
+    private static BufferedImage paintPanel(Desktop d) {
+        var panel = new BufferedImage(d.shown.width, d.shown.height, BufferedImage.TYPE_INT_RGB);
+        var g = panel.createGraphics();
+        try {
+            d.layer.paint(g);
+        } finally {
+            g.dispose();
+        }
+        return panel;
+    }
+
+    private static void checkCapture(Desktop d, BufferedImage panel) {
+        var capture = new BufferedImage(d.view.width, d.view.height, BufferedImage.TYPE_INT_ARGB);
+        var g = capture.createGraphics();
+        try {
+            assertNull(d.host.panelOverlay.render(g));
+        } finally {
+            g.dispose();
+        }
+        if (panel == null) {
+            assertTrue(java.util.Arrays.stream(((java.awt.image.DataBufferInt) capture.getRaster()
+                .getDataBuffer()).getData()).allMatch(pixel -> pixel == 0));
+        } else {
+            int x = d.shown.x - d.view.x, y = d.shown.y - d.view.y;
+            int w = panel.getWidth(), h = panel.getHeight();
+            assertArrayEquals(panel.getRGB(0, 0, w, h, null, 0, w), capture.getRGB(x, y, w, h, null, 0, w));
+            assertEquals(0, capture.getRGB(x, y - 1));
+        }
+    }
+
+    @Test public void capturesOnlyTheVisiblePinnedPanel() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                when(d.client.getCanvasWidth()).thenReturn(d.view.width);
+                when(d.client.getCanvasHeight()).thenReturn(d.view.height);
+                d.prefs.pinned = true;
+                d.sync();
+                var panel = paintPanel(d);
+                checkCapture(d, panel);
+                d.prefs.screenshots = false;
+                d.host.place();
+                checkCapture(d, null);
+                var direct = paintPanel(d);
+                checkCapture(d, null);
+                int w = panel.getWidth(), h = panel.getHeight();
+                assertArrayEquals("Capture should not change the live controls",
+                    direct.getRGB(0, 0, w, h, null, 0, w), panel.getRGB(0, 0, w, h, null, 0, w));
+                d.prefs.screenshots = true;
+                d.host.place();
+                checkCapture(d, paintPanel(d));
+                d.host.openFloating();
+                checkCapture(d, null);
+                d.host.expand();
+                checkCapture(d, null);
+                d.host.escape();
+                checkCapture(d, paintPanel(d));
+                d.prefs.pinned = false;
+                d.host.place();
+                checkCapture(d, null);
+                d.prefs.pinned = true;
+                d.sync();
+                checkCapture(d, paintPanel(d));
+                d.host.syncFrame(null, null);
+                checkCapture(d, null);
+            }
+        });
     }
 
     @Test public void hiddenMapFollowsClientAndReopensWithRouteAfterExitButtonOrEscape() throws Exception {
