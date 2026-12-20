@@ -147,6 +147,11 @@ class MapView extends JComponent {
     volatile boolean mapUnavailable;
     Control pressedControl, hoveredControl, playerArrow, routeArrow;
     boolean cornerButtons;
+    Rectangle routeFlag, visiblePlayer;
+    boolean controlsFolded;
+    Control centerButton;
+    boolean centerPressed;
+    private final MapSidebar.RuneButton centerStamp = new MapSidebar.RuneButton("Center Map", "CENTRE");
     Runnable centerAction = this::centerOnPlayer;
     Point pressed, lastDrag;
     // A native context click can report its popup trigger on either press or release.
@@ -248,6 +253,8 @@ class MapView extends JComponent {
                 rightPressed = pressedButton == MouseEvent.BUTTON3
                     || (pressedButton == MouseEvent.BUTTON1 && e.isPopupTrigger());
                 pressedControl = control(e.getPoint());
+                centerPressed = centerButton != null && pressedControl == centerButton;
+                if (centerPressed) repaint();
                 pressed = lastDrag = e.getPoint();
                 dragging = false;
                 if (rightPressed) e.consume();
@@ -272,7 +279,13 @@ class MapView extends JComponent {
                 if (right) e.consume();
                 if (pressedButton == e.getButton() && clicked(e)) {
                     boolean left = e.getButton() == MouseEvent.BUTTON1;
-                    if (right) {
+                    if (centerPressed) {
+                        // This is a button, never a route target or dungeon exit.
+                        if (left && !right && centerButton != null && centerButton.shape.contains(e.getPoint())) {
+                            centerButton.action.run();
+                            centerButton = null;
+                        }
+                    } else if (right) {
                         if (canAscend()) ascend();
                     } else if (left && e.isShiftDown()) {
                         // Wheel clicks and drags never change a route.
@@ -290,6 +303,8 @@ class MapView extends JComponent {
                 }
                 rightPressed = false;
                 pressedButton = MouseEvent.NOBUTTON;
+                if (centerPressed) repaint();
+                centerPressed = false;
                 pressedControl = null;
                 pressed = null;
                 if (dragging) finishPan();
@@ -937,6 +952,7 @@ class MapView extends JComponent {
             paintLinks(g);
             paintIcons(g);
             routeArrow = null;
+            routeFlag = null;
             for (Overlay overlay : new ArrayList<>(overlays)) {
                 var layer = (Graphics2D) g.create();
                 try {
@@ -1265,7 +1281,7 @@ class MapView extends JComponent {
             g.draw(lines);
         }
         g.setStroke(linkStroke(width, dash));
-        g.setColor(LINK_COLORS.computeIfAbsent(color, c -> RouteFeature.alpha(c, 220)));
+        g.setColor(LINK_COLORS.computeIfAbsent(color, c -> new Color(c.getRed(), c.getGreen(), c.getBlue(), 220)));
         g.draw(lines);
     }
 
@@ -1542,6 +1558,7 @@ class MapView extends JComponent {
 
     void paintPlayer(Graphics2D g) {
         playerArrow = null;
+        visiblePlayer = null;
         if (!onThisMap(mapOf(player))) {
             return;
         }
@@ -1549,6 +1566,12 @@ class MapView extends JComponent {
         double x = screenX(at.getX() + 0.5), y = screenY(at.getY() + 0.5);
         var edge = pointerEdge(x, y, 22);
         if (edge.distanceSq(x, y) < 0.01) {
+            if (!following) {
+                int halfWidth = at.getPlane() == plane ? 32 : 56;
+                int above = home ? 45 : 24;
+                visiblePlayer = new Rectangle((int) round(x) - halfWidth, (int) round(y) - above,
+                    2 * halfWidth, above + 39);
+            }
             // Upright on a turned map: "You" stays under it.
             upright(g, x, y, () -> PlayerMarker.paint(g, text, x, y, zoom, at.getPlane() != plane, home));
             return;
@@ -1715,6 +1738,7 @@ class MapView extends JComponent {
     }
 
     Control control(Point p) {
+        if (centerButton != null && centerButton.shape.contains(p)) return centerButton;
         // Hit-test from the last painted marker toward the background.
         for (int i = controls.size() - 1; i >= 0; i--) {
             if (controls.get(i).shape.contains(p)) return controls.get(i);
@@ -1723,13 +1747,61 @@ class MapView extends JComponent {
     }
 
     void paintControls(Graphics2D g) {
-        // Only transient annotations and the active destination belong on the terrain.
         var painted = new ArrayList<Control>();
         if (routeArrow != null) painted.add(routeArrow);
         if (playerArrow != null) painted.add(playerArrow);
         paintToast(g);
         paintWidgets(g, painted, getHeight() - MARGIN);
         controls = painted;
+        centerButton = paintCenterButton(g);
+    }
+
+    /** The same action is available with the sidebar folded, including on a separate chart. */
+    private Control paintCenterButton(Graphics2D g) {
+        if (player == null || map == null || dragging) return null;
+        if (playerArrow == null && (following || !controlsFolded && visiblePlayer != null)) return null;
+
+        Rectangle r = centerButtonBounds(min(132, getWidth() - 12));
+        if (r == null) r = centerButtonBounds(36);
+        if (r == null) return null;
+        var shape = new RoundRectangle2D.Double(r.x, r.y, r.width, r.height, 6, 6);
+        centerStamp.setSize(r.width, r.height);
+        centerStamp.setText(r.width == 36 ? "" : "Center Map");
+        centerStamp.getModel().setRollover(isHovered(shape));
+        centerStamp.getModel().setPressed(centerPressed && pressedButton == MouseEvent.BUTTON1);
+        Graphics2D local = (Graphics2D) g.create(r.x, r.y, r.width, r.height);
+        try {
+            centerStamp.paintComponent(local);
+        } finally {
+            local.dispose();
+        }
+        return new Control(shape, centerAction, null, "Center Map");
+    }
+
+    /** Try the center first. A north-facing arrow can fill the entire top of a short map. */
+    private Rectangle centerButtonBounds(int width) {
+        if ((width < 108 && width != 36) || width > getWidth() - 12) return null;
+        int top = max(12, min(26, getHeight() / 14));
+        int limit = min(getHeight() / 2 - 18, max(110, getHeight() / 4));
+        int center = (getWidth() - width) / 2;
+        int shift = min(center - 6, width / 2 + 42);
+        Rectangle area = new Rectangle(0, 0, width + 10, 46);
+        for (int x : new int[]{center, center - shift, center + shift}) {
+            for (int y = top; y <= limit; y += 6) {
+                area.setLocation(x - 5, y - 5);
+                if (centerSpaceFree(area)) return new Rectangle(x, y, width, 36);
+            }
+        }
+        return null;
+    }
+
+    private boolean centerSpaceFree(Rectangle area) {
+        if (cornerButtons && FloatingMapPane.obstructed(getWidth(), getHeight(),
+            area.x, area.y, area.width, area.height)) return false;
+        if (visiblePlayer != null && visiblePlayer.intersects(area)) return false;
+        if (routeFlag != null && routeFlag.intersects(area)) return false;
+        for (Control marker : controls) if (marker.shape.intersects(area)) return false;
+        return true;
     }
 
     void setMapUnavailable(boolean unavailable) {
@@ -1738,7 +1810,8 @@ class MapView extends JComponent {
     }
 
     void paintNoMap(Graphics2D g) {
-        playerArrow = routeArrow = null;
+        playerArrow = routeArrow = centerButton = null;
+        routeFlag = visiblePlayer = null;
         controls = List.of();
         g.setRenderingHint(KEY_TEXT_ANTIALIASING, VALUE_TEXT_ANTIALIAS_OFF);
         int cy = getHeight() / 2;

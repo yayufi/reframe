@@ -16,7 +16,7 @@ import lombok.*;
 @RequiredArgsConstructor
 final class BankDetour {
     /** How a step's detail starts when it needs something only the bank has (RouteSource names it). */
-    static final String FROM_BANK = "From the bank: ";
+    static final String FROM_BANK = Route.FROM_BANK;
 
     /** Joins the name of the teleport or transport that takes one to the bank to what is taken there ("... Castle Wars → Bank: Dramen staff"). */
     static final String TO_BANK = " → Bank: ";

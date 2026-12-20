@@ -1,4 +1,4 @@
-# Reframe 0.6.12 verification notes
+# Reframe 0.6.14 verification notes
 
 [Back to the project](../README.md)
 
@@ -8,11 +8,22 @@ The plugin uses the Hub ID `reframe` and keeps the `outerframe` configuration gr
 
 | Check | Result |
 | --- | --- |
-| Gradle 8.10, JDK 17, RuneLite 1.13.10 | 257 tests passed across 46 suites, with no failures, errors or skips |
-| Development JAR | 8,768,203 bytes, Java 11 bytecode |
-| Local Plugin Hub build | 8,764,430 bytes, above the 80% size warning threshold and below the 10 MiB limit |
+| Gradle 8.10, JDK 17, RuneLite 1.13.10 | 262 tests passed across 46 suites, with no failures, errors or skips |
+| Development JAR | 8,598,993 bytes, Java 11 bytecode |
+| Local Plugin Hub build | 8,595,959 bytes, above the 80% size warning threshold and below the 10 MiB limit |
 | Packaged resources | All 204 matched the source files |
-| Local API scanner | 746 references checked, none rejected |
+| Local API scanner | 562 references checked, none rejected |
+
+The standard package contains 205 classes. The legacy route planner and house cache helpers are confined to test sources for regression coverage. Runtime routing uses the optional Shortest Path integration. The Windows launchers and Gradle stop helper are development tools and stay outside the plugin JAR.
+
+## Player feedback before this build
+
+The developer tested the classic layout on multiple monitors and reported that cutscenes stayed within the game frame. They also confirmed that the pinned map appeared in live Dink screenshots. These observations predate the changes to the map controls in 0.6.13.
+
+## Map controls
+
+- **Vertical layout.** The Icons tab leaves space for the gold corners beside Expand Map. The open and close buttons share the same click target with the controls open or folded.
+- **Center Map.** Simulated clicks in wide and tall panels restored tracking, floor and zoom, cleared the search and kept the active route. Tests cover folding after a pan, dragging from the button, returning from a different chart and avoiding quest pins, the destination flag and both edge arrows.
 
 ## Pinned map screenshots
 
@@ -20,11 +31,13 @@ The plugin uses the Hub ID `reframe` and keeps the `outerframe` configuration gr
 
 A separate offline check passed 96 cases using RuneLite’s overlay renderer and [Dink’s screenshot code](https://github.com/pajlads/DinkPlugin/blob/eb8394f9dd34c5c5144e39dee1828400eef8232c/src/main/java/dinkplugin/util/Utils.java). The checks covered all four sides at 100% and 129% game scale, including changes in size, visibility and player location. Across three panel sizes and five simulated display scales from 100% to 200%, the panel looked identical pixel for pixel with capture enabled and disabled.
 
-These checks used simulated windows and game state. They did not measure live frame rates or send any images to Discord.
+Two additional captures verified the new Center Map button in folded horizontal and vertical panels. The checks used simulated windows and game state. No images were sent to Discord.
+
+An isolated Java2D benchmark measured the cost of copying a cached panel at the same resolution. Median copy times were about 0.04 ms for 842 × 358 and 0.13–0.17 ms for 1,600 × 700. The benchmark excludes Swing rendering, cache updates and live game performance.
 
 ## Settings panel
 
-The [setup note](Setup.png) recommends click-through with transparent chat. A blank line separates the instructions from **Classic scale**. The settings tests open RuneLite’s configuration panel on fresh and existing profiles, check the spacing and compare the rendered pixels before, during and after hover. The heading stays gold and the instructions stay white.
+The [setup note](Setup.png) recommends click-through with transparent chat. A blank line separates the instructions from **Classic scale**. The settings tests open RuneLite’s configuration panel on fresh and existing profiles, check the spacing and compare the rendered pixels before, during and after hover. The heading stays gold and the instructions stay white. A separate note after **Default zoom** has a blank line above it, highlights **Shortest Path Plugin** in orange and explains the optional Shift + left-click shortcut. The note has no saved setting.
 
 ## Earlier development build (0.6.9)
 

@@ -222,7 +222,9 @@ public class MapSidebarTest {
         Rectangle full = assertClickable(dock.window, screen);
         assertTrue(dock.getBounds().contains(icons));
         assertTrue(dock.getBounds().contains(full));
-        assertEquals("Map Icons", dock.icons.getText());
+        assertEquals("Icons", dock.icons.getText());
+        assertEquals("Map Icons", dock.icons.getToolTipText());
+        assertEquals("ENLARGE", dock.window.glyph);
         assertEquals("Expand Map", dock.window.getText());
         assertCaptionFits(dock.icons, icons);
         assertCaptionFits(dock.window, full);
@@ -465,6 +467,7 @@ public class MapSidebarTest {
                         assertTrue(enlarge.getMaxY() >= panel.height - 6
                             && enlarge.getMaxX() >= panel.width - 7);
                         assertEquals("Full Screen", bar.window.getToolTipText());
+                        if (bar.vertical) assertEquals("ENLARGE", bar.window.glyph);
                         if (shown) {
                             assertEquals("Full Screen", bar.window.getText());
                             Rectangle above = assertClickable(bar.vertical ? bar.region : bar.floor, screen);
@@ -516,7 +519,7 @@ public class MapSidebarTest {
                     layout(screen);
                     Rectangle tab = assertClickable(bar.icons, screen);
                     Rectangle rail = assertClickable(bar.rail, screen);
-                    assertEquals("Map Icons", bar.icons.getText());
+                    assertEquals(bar.vertical ? "Icons" : "Map Icons", bar.icons.getText());
                     assertTrue(bar.getBounds().contains(tab));
                     assertClearTerrain(screen);
                     if (bar.vertical) {
@@ -535,7 +538,8 @@ public class MapSidebarTest {
                     bar.icons.doClick(0);
                     layout(screen);
                     assertTrue(screen.iconsShown);
-                    assertEquals("Back to Map", bar.icons.getText());
+                    assertEquals(bar.vertical ? "Back" : "Back to Map", bar.icons.getText());
+                    assertEquals("Back to Map", bar.icons.getToolTipText());
                     if (bar.vertical) {
                         assertFalse(bar.rail.isVisible());
                         assertEquals(new Rectangle(size), bar.getBounds());
@@ -605,7 +609,8 @@ public class MapSidebarTest {
                     bar.icons.doClick(0);
                     layout(screen);
                     assertTrue(screen.iconsShown);
-                    assertEquals("Back to Map", bar.icons.getText());
+                    assertEquals("Back", bar.icons.getText());
+                    assertEquals("Back to Map", bar.icons.getToolTipText());
                     assertEquals(icons, assertClickable(bar.icons, screen));
                     assertEquals(full, assertClickable(bar.window, screen));
                     bar.icons.doClick(0);

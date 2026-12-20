@@ -51,6 +51,7 @@ final class RoutePreview implements MapView.Overlay {
     @Override
     public void paint(Graphics2D g, MapView view) {
         view.routeArrow = null;
+        view.routeFlag = null;
         if (target == null || view.map == null) return;
         if (projected != view.map || visible == null) {
             projected = view.map;
@@ -109,6 +110,7 @@ final class RoutePreview implements MapView.Overlay {
             boolean covered = view.cornerButtons && FloatingMapPane.obstructed(view.width(), view.height(),
                 x - 13, y - 32, 26, 40);
             if (!covered && x >= 13 && x < view.width() - 13 && y >= 32 && y < view.height() - 8) {
+                view.routeFlag = new java.awt.Rectangle((int) Math.round(x) - 13, (int) Math.round(y) - 32, 26, 40);
                 paintFlag(g, (int) Math.round(x), (int) Math.round(y));
                 return;
             }

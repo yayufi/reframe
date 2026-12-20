@@ -191,6 +191,15 @@ public interface OuterFrameConfig extends Config
         return 6;
     }
 
+    @ConfigItem(position = 5, keyName = "routeNote", description = "", section = mapDisplay,
+        name = "<html>&nbsp;<br><font color='#FFFFFF'>If using "
+            + "<font color='#FF981F'>Shortest Path Plugin</font>,<br>"
+            + "Shift + left-click to set<br>or clear a route.</font></html>")
+    default Void routeNote()
+    {
+        return null;
+    }
+
     enum Preset
     {
         OFF("Off (map only)", -2),

@@ -6,7 +6,7 @@
 
 **Map only.** Choose **Classic scale → Off (map only)**. This leaves the game layout unchanged and skips the panel even when **Show map panel** is checked. Turn on **Enable Reframe's Map** and assign **Toggle map hotkey** or enable **Replace globe shortcuts** under **Map Options**.
 
-**Compact game.** Select **Resizable - Classic Layout** in game. For the classic appearance, turn off **Transparent Chatbox** and **Transparent Side Panel**. The [setup note](Setup.png) appears above **Classic scale** in the settings panel. Open a chat tab if you previously minimized chat. Disable Letterbox, Fixed Resizable Hybrid and other plugins that move the same widgets. Start with Stretched Mode off. If another map plugin takes over the minimap globe, choose one left-click handler.
+**Compact game.** Select **Resizable - Classic Layout** in game. For the classic appearance, turn off **Transparent Chatbox** and **Transparent Side Panel**. The [setup note](Setup.png) appears above **Classic scale** in the settings panel. If you moved your chatbox, inventory or minimap, hold **Alt** and **right-click** each one to restore its default position. Open a chat tab if you previously minimized chat. Disable Letterbox, Fixed Resizable Hybrid and other plugins that move the same widgets. Start with Stretched Mode off. If another map plugin takes over the minimap globe, choose one left-click handler.
 
 The frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. Each preset and the Custom scale use the same proportions, with up to a pixel of rounding. **Auto (fit window)** chooses a preset that also leaves space for the map panel when enabled. Where space permits, it budgets about 30% of the canvas height for a top or bottom map, or 25% of its width for a side map, up to the compact map size. The game stays at or above 100%. Positive offsets move the game right and down. The plugin temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
 
@@ -94,15 +94,15 @@ In Reframe’s settings, turn on **Map Options → Show map panel** and select a
 
 ## Finding your way
 
-**Click the yellow You arrow or its label** when your character is offscreen. Like **Center Map**, it clears the search and returns to your character on the current floor at your preferred zoom. Tracking resumes and the route stays active. The on-screen player marker stays unchanged.
+**Center Map** appears near the top of the map when you pan away from your character. With the controls folded, it stays available until tracking resumes. The button moves clear of pointers and quest pins, and shrinks to a gold crosshair if space is tight. Click it or the yellow **You** arrow to clear the search and return to your character on the current floor at your preferred zoom. Your route stays active.
 
 **Drag to pan** with the left, middle or right button. A middle-button click on its own has no action. Scroll the wheel or press **+** and **−** to zoom. Double-clicking the terrain leaves the zoom unchanged. The floor arrows browse levels. Click **My floor** to restore the player's floor. Click anywhere in **Search places**, including the magnifying glass, to type. The arrow opens the alphabetical list. Choosing a result goes directly to that location. Try Lumbridge, Varrock or Asgarnia Ice Cave.
 
-**Map Icons** opens the key. Turn off unwanted icon groups using their checkboxes. Select a group name to change individual icons. Use **Back to Map** to restore the controls. The divider folds the controls away.
+**Map Icons** opens the key. Vertical panels shorten the label to **Icons** to make room for the gold symbol on **Expand Map**. Turn off unwanted icon groups using their checkboxes. Select a group name to change individual icons. Use **Back to Map** (**Back** on narrow panels) to restore the controls. The divider folds the controls away.
 
-![Controls folded](Horizontal-folded.png)
+![Center Map above the terrain with the controls folded](Horizontal-folded.png)
 
-![Vertical layout](Vertical.png)
+![Vertical layout with Icons and Expand Map](Vertical.png)
 
 ## Finding a dungeon entrance
 
@@ -127,7 +127,7 @@ A map can contain several disconnected rooms. Pan to the room of interest first.
 | Shift + left-click again anywhere on the map terrain | Clear the active Reframe route. |
 | Click **Clear route** | Cancel the same route using only the mouse. |
 
-Enable [Shortest Path](https://github.com/Skretzo/shortest-path) in the same RuneLite client for routing. Reframe never moves your character. Without Shortest Path, you can still use the markers to navigate the map. To change your destination, clear the first route and then Shift-click the new location.
+For optional routing, install and enable [Shortest Path](https://github.com/Skretzo/shortest-path) in the same RuneLite client. The [Map Options panel](Map-options.png) shows the Shift + left-click shortcut under **Default zoom**. Reframe never moves your character. Without Shortest Path, you can still use the markers to navigate the map. To change your destination, clear the first route and then Shift-click the new location.
 
 ![Yellow You and red Route arrows beside offscreen guide markers](Edge-arrows.png)
 

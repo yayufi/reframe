@@ -8,8 +8,8 @@ import com.google.gson.*;
 import java.util.zip.*;
 
 /**
- * The route planner's files (passages, the collision map, the tables) of a map version's route.zip from the map server,
- * so they are fixed without a plugin update; before one is given (tests, development tools) the classpath.
+ * Reads bundled landmark tables and holds map coordinate transforms. The legacy
+ * planner tests can supply in-memory route archives. Reframe never downloads them.
  */
 final class RouteFiles {
     /** Where the route tables lie on the classpath; a route.zip holds them by their file names alone. */
@@ -115,7 +115,7 @@ final class RouteFiles {
         if (files != null) {
             return true;
         }
-        try (InputStream in = RouteFiles.class.getResourceAsStream(CollisionMap.RESOURCE)) {
+        try (InputStream in = RouteFiles.class.getResourceAsStream(DIR + "collision.zip")) {
             return in != null;
         } catch (IOException e) {
             return false;

@@ -2,9 +2,6 @@ package com.outerframe.atlas;
 
 import java.awt.image.BufferedImage;
 import java.io.IOException;
-import java.io.InputStream;
-import java.nio.file.AtomicMoveNotSupportedException;
-import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.Consumer;
@@ -15,7 +12,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.client.callback.ClientThread;
-import net.runelite.client.util.Filepath;
 
 /** In-memory map pages. A single producer paints the viewport centre first. */
 @Slf4j
@@ -227,29 +223,4 @@ class TileCache {
             return false;
         }
     }
-
-    // Legacy house-plan serialization helpers. No terrain or account data are written by the local renderer.
-    private static final String PART_SUFFIX = ".part";
-    static void writeSafe(Filepath target, byte[] bytes) throws IOException {
-        var folder = target.getParent();
-        folder.createDirectories();
-        var temp = folder.createTempFile(target.getFileName() + ".", PART_SUFFIX);
-        try {
-            temp.write(bytes);
-            try {
-                temp.moveTo(target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException e) {
-                temp.moveTo(target, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally {
-            temp.deleteIfExists();
-        }
-    }
-
-    static byte[] read(Filepath file) throws IOException {
-        try (InputStream in = file.openInputStream()) {
-            return in.readAllBytes();
-        }
-    }
-
 }

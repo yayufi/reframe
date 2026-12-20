@@ -92,6 +92,33 @@ public class RouteArrowTest {
         });
     }
 
+    @Test public void centerButtonLeavesVisibleRouteFlagClearAndReturnsFromOtherCharts() throws Exception {
+        onMap((v, route) -> {
+            v.setFollowing(false);
+            v.setPlayer(HERE.dy(315));
+            v.jumpOrAnimate(true, 3200.5, 3200.5, 3);
+            route.set(HERE.dy(11), List.of(), true);
+            paint(v, route);
+            assertNotNull(v.routeFlag);
+            assertNotNull(v.centerButton);
+            assertFalse(v.centerButton.shape.intersects(v.routeFlag));
+            assertFalse(v.centerButton.shape.intersects(v.playerArrow.shape.getBounds()));
+
+            v.focus(new WorldPoint(3501, 9003, 0));
+            paint(v, route);
+            assertNull(v.playerArrow);
+            assertNotNull(v.centerButton);
+            var at = new Point((int) v.centerButton.shape.getCenterX(), (int) v.centerButton.shape.getCenterY());
+            left(v, MOUSE_PRESSED, at);
+            left(v, MOUSE_RELEASED, at);
+            paint(v, route);
+            assertSame(v.mapOf(v.player), v.map);
+            assertTrue(v.following);
+            assertNull(v.centerButton);
+            assertNotNull(v.routeArrow);
+        });
+    }
+
     @Test public void differentFloorOrChartOffersAFlagThatOpensTheActualDestination() throws Exception {
         for (var goal : List.of(new WorldPoint(3205, 3208, 1), new WorldPoint(3501, 9003, 0))) {
             onMap((v, route) -> {
@@ -181,6 +208,8 @@ public class RouteArrowTest {
                             v.paintPlayer(g);
                             v.paintControls(g);
                             assertEquals(2, v.controls.size());
+                            assertNotNull(v.centerButton);
+                            for (var c : v.controls) assertFalse(v.centerButton.shape.intersects(c.shape.getBounds()));
                             for (var c : v.controls) {
                                 var bounds = c.shape.getBounds();
                                 for (boolean lower : new boolean[]{false, true}) {

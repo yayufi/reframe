@@ -13,6 +13,7 @@ final class MapSidebar extends JPanel {
     static final int RAIL = 22, FOOTER = 48, MIN_TERRAIN = 82;
     // A side dock uses two rows. Folding preserves the lower-right map actions.
     private static final int EDGE = 7, SIDE_GAP = 6, TOP_ROW = 30, RAIL_CLEAR = 112;
+    private static final int ACTION_GAP = 4, WINDOW_SYMBOL_SPACE = 40;
     static final int COLUMN = 250, FULL_COLUMN = 280, BUTTONS = 214;
     static final Color GOLD = GameSkin.ORANGE, INK = new Color(0x201b16), BRONZE = new Color(0x897b64);
     static final Color PAPER = GameSkin.WHITE, SHADE = new Color(0x493e33);
@@ -219,6 +220,7 @@ final class MapSidebar extends JPanel {
 
     void setExpanded(boolean open) {
         expanded = open;
+        view.controlsFolded = !open;
         body.setVisible(open);
         if (!open) {
             releaseSearch();
@@ -274,7 +276,7 @@ final class MapSidebar extends JPanel {
     }
 
     private int rowWidth() {
-        // At 320 px outside width keep both action captions, even in the map key.
+        // Reserve room for the icon tab and the full expand action even at 320 px outside width.
         if (vertical) return min(BUTTONS, max(150, (getWidth() - 2 * EDGE - SIDE_GAP + 1) / 2));
         return max(0, min(BUTTONS, getWidth() - RAIL - 2 * EDGE));
     }
@@ -315,11 +317,12 @@ final class MapSidebar extends JPanel {
         int w = screen.getWidth(), h = screen.getHeight();
         int width, height, x, y;
         int clearWidth = 0, clearX = 0, clearY = 0, clearHeight = 0;
+        Font font = actionFont();
         if (vertical) {
             height = FOOTER - 12;
-            int gap = 4;
-            int iconWidth = min(102, (rowWidth() - gap) / 2 + 2);
-            width = rowWidth() - gap - iconWidth;
+            // Size the pair for its longest action so Exit Map stays under the same pointer.
+            width = getFontMetrics(font).stringWidth(WindowAction.EXPAND.text) + WINDOW_SYMBOL_SPACE;
+            int iconWidth = rowWidth() - ACTION_GAP - width;
             x = w - EDGE - width;
             y = h - height - 6;
             icons.setBounds(rowX(), y, iconWidth, height);
@@ -392,7 +395,7 @@ final class MapSidebar extends JPanel {
             x = w - width - FloatingMapPane.INSET;
             y = h - height - FloatingMapPane.INSET;
         }
-        window.describe(windowAction(), width, actionFont(), !vertical || rowWidth() >= 212);
+        window.describe(windowAction(), width, font, true);
         window.setBounds(x, y, max(0, width), max(0, height));
         if (route) {
             screen.clearRoute.setText(clearWidth >= 105 ? "Clear route" : clearWidth >= 67 ? "Clear" : "");
@@ -411,11 +414,11 @@ final class MapSidebar extends JPanel {
     }
 
     private Font actionFont() {
-        // Keep the two labels the same size through an open/close pair.
         if (!vertical) return LABEL;
-        int room = (rowWidth() - 4) / 2 - 2 - 8;
-        if (getFontMetrics(LABEL).stringWidth("Expand Map") <= room) return LABEL;
-        return getFontMetrics(GameSkin.BODY).stringWidth("Expand Map") <= room ? GameSkin.BODY : GameSkin.SMALL;
+        FontMetrics bold = getFontMetrics(LABEL);
+        int needed = bold.stringWidth("Icons") + 8 + ACTION_GAP
+            + bold.stringWidth(WindowAction.EXPAND.text) + WINDOW_SYMBOL_SPACE;
+        return rowWidth() >= needed ? LABEL : GameSkin.BODY;
     }
 
     @Override public Dimension getPreferredSize() {
@@ -441,10 +444,13 @@ final class MapSidebar extends JPanel {
         boolean filters = expanded && showingIcons();
         boolean tab = vertical || expanded && (active == null || filters);
         icons.setVisible(tab);
-        icons.setText(filters ? "Back to Map" : "Map Icons");
-        icons.glyph = filters || vertical && rowWidth() < 212 ? null : "KEY";
         icons.setFont(actionFont());
-        String tip = filters ? "Back to Map" : "Open map icon categories";
+        FontMetrics fm = icons.getFontMetrics(icons.getFont());
+        boolean shortBack = vertical && icons.getWidth() < fm.stringWidth("Back to Map") + 8;
+        String caption = filters ? (shortBack ? "Back" : "Back to Map") : (vertical ? "Icons" : "Map Icons");
+        icons.setText(caption);
+        icons.glyph = filters || vertical && icons.getWidth() < fm.stringWidth(caption) + 30 ? null : "KEY";
+        String tip = filters ? "Back to Map" : vertical ? "Map Icons" : "Open map icon categories";
         icons.setToolTipText(tip);
         icons.getAccessibleContext().setAccessibleName(tip);
         boolean inline = screen.inlineColumn > 0;

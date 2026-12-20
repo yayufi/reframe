@@ -9,6 +9,8 @@ import static com.outerframe.atlas.HouseSettings.*;
 import java.awt.*;
 import java.awt.image.*;
 import java.io.*;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.*;
@@ -431,7 +433,7 @@ public final class RouteHouse {
                 try (ImageOutputStream out = new MemoryCacheImageOutputStream(bytes)) {
                     ImageIO.write(all, "png", out);
                 }
-                TileCache.writeSafe(file, bytes.toByteArray());
+                writeSafe(file, bytes.toByteArray());
             } catch (IOException | RuntimeException e) {
             }
         }
@@ -448,7 +450,7 @@ public final class RouteHouse {
         TileCache.execute(houseIo, () -> {
             var look = new BufferedImage[4];
             try (ImageInputStream in = file.isFile() ? new MemoryCacheImageInputStream(new ByteArrayInputStream(
-                TileCache.read(file))) : null) {
+                read(file))) : null) {
                 BufferedImage all = in == null ? null : ImageIO.read(in);
                 for (int z = 0; all != null && all.getWidth() == LOOK && all.getHeight() == LOOK * 4 && z < 4; z++) {
                     look[z] = all.getSubimage(0, z * LOOK, LOOK, LOOK);
@@ -569,4 +571,28 @@ public final class RouteHouse {
             forget();
         }
     }
+
+    private static final String PART_SUFFIX = ".part";
+    private static void writeSafe(Filepath target, byte[] bytes) throws IOException {
+        var folder = target.getParent();
+        folder.createDirectories();
+        var temp = folder.createTempFile(target.getFileName() + ".", PART_SUFFIX);
+        try {
+            temp.write(bytes);
+            try {
+                temp.moveTo(target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                temp.moveTo(target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            temp.deleteIfExists();
+        }
+    }
+
+    private static byte[] read(Filepath file) throws IOException {
+        try (InputStream in = file.openInputStream()) {
+            return in.readAllBytes();
+        }
+    }
+
 }

@@ -51,6 +51,122 @@ public class EdgePinTest {
         mouse(v, MOUSE_RELEASED, p, BUTTON1, flags);
     }
 
+    @Test public void centerButtonRestoresTrackingSearchAndFloorWithEitherLayout() throws Exception {
+        onMap(s -> {
+            var v = s.view;
+            s.setRouteClear(() -> fail("Center Map must preserve the route"));
+            v.router = point -> fail("Center Map must not route to the terrain below it");
+            for (int[] size : new int[][]{{600, 320}, {280, 480}}) {
+                for (boolean folded : new boolean[]{false, true}) {
+                    s.sidebar.setExpanded(!folded);
+                    v.setSize(size[0], size[1]);
+                    v.setPlayer(new WorldPoint(3200, 3200, 1));
+                    v.jumpToPlayer();
+                    render(v);
+                    assertNull(v.centerButton);
+                    v.choosePlane(0);
+                    v.panBy(700, 0);
+                    v.finishPan();
+                    s.search.setText("Lumbridge");
+                    render(v);
+                    assertNotNull(v.centerButton);
+                    var bounds = v.centerButton.shape.getBounds();
+                    assertEquals(size[0] / 2, bounds.getCenterX(), 1);
+                    assertTrue(bounds.y >= 12 && bounds.y <= 26);
+                    assertTrue(bounds.width >= 120 && bounds.height >= 32);
+                    var at = new Point((int) bounds.getCenterX(), (int) bounds.getCenterY());
+                    assertSame(v.centerButton, v.control(at));
+                    int flags = folded ? SHIFT_DOWN_MASK : 0;
+                    mouse(v, MOUSE_PRESSED, at, BUTTON1, flags | BUTTON1_DOWN_MASK);
+                    render(v); // the pressed state is painted with a fresh control
+                    mouse(v, MOUSE_RELEASED, at, BUTTON1, flags);
+                    assertTrue(v.following);
+                    assertEquals(3200.5, v.centerX, 0);
+                    assertEquals(3200.5, v.centerY, 0);
+                    assertEquals(1, v.plane);
+                    assertEquals(v.playerZoom(), v.zoom, 0);
+                    assertEquals("", s.search.getText());
+                    assertTrue(s.clearRoute.isVisible());
+                    assertEquals(!folded, s.sidebar.expanded);
+                    render(v);
+                    assertNull(v.centerButton);
+                    assertNull(v.control(at));
+                }
+            }
+        });
+    }
+
+    @Test public void foldingAfterAPanKeepsCenterAvailableEvenIfPlayerComesIntoView() throws Exception {
+        onMap(s -> {
+            var v = s.view;
+            render(v);
+            assertNull(v.centerButton);
+            s.sidebar.setExpanded(true);
+            v.setPlayer(new WorldPoint(3200, 3200, 0));
+            v.jumpToPlayer();
+            v.setSize(300, 320);
+            v.panBy(175, 0);
+            v.finishPan();
+            render(v);
+            assertNotNull(v.playerArrow);
+            assertNotNull(v.centerButton);
+            s.sidebar.setExpanded(false);
+            v.setSize(540, 320);
+            render(v);
+            assertNull(v.playerArrow);
+            assertNotNull(v.centerButton);
+            assertFalse(v.centerButton.shape.intersects(v.visiblePlayer));
+            s.sidebar.setExpanded(true);
+            render(v);
+            assertNull(v.centerButton);
+        });
+    }
+
+    @Test public void draggingFromCenterButtonPansAndMiddleClickLeavesTrackingAlone() throws Exception {
+        onMap(s -> {
+            var v = s.view;
+            v.setPlayer(new WorldPoint(3600, 3200, 0));
+            render(v);
+            Point at = new Point(300, 40);
+            assertNotNull(v.centerButton);
+            assertSame(v.centerButton, v.control(at));
+            mouse(v, MOUSE_PRESSED, at, BUTTON2, BUTTON2_DOWN_MASK);
+            mouse(v, MOUSE_RELEASED, at, BUTTON2, 0);
+            assertFalse(v.following);
+            for (int button : new int[]{BUTTON1, BUTTON2, BUTTON3}) {
+                var to = new Point(260, 40);
+                double before = v.centerX;
+                mouse(v, MOUSE_PRESSED, at, button, getMaskForButton(button));
+                mouse(v, MOUSE_DRAGGED, to, NOBUTTON, getMaskForButton(button));
+                render(v);
+                mouse(v, MOUSE_RELEASED, to, button, 0);
+                render(v);
+                assertEquals(before + 5, v.centerX, 0);
+                assertFalse(v.following);
+                assertNotNull(v.centerButton);
+            }
+        });
+    }
+
+    @Test public void centerButtonAvoidsNorthPointersAndQuestPinsInShortPanels() throws Exception {
+        onMap(s -> {
+            var v = s.view;
+            v.setPlayer(new WorldPoint(3200, 3600, 0));
+            v.addWidget((g, w, h, bottom, hits) -> hits.add(
+                new java.awt.geom.RoundRectangle2D.Double(w / 2 - 16, 65, 32, 32, 6, 6),
+                new WorldPoint(3200, 3550, 0), "Quest"));
+            for (int[] size : new int[][]{{600, 320}, {300, 170}, {300, 82}, {115, 260}}) {
+                v.setSize(size[0], size[1]);
+                render(v);
+                assertNotNull(size[0] + " by " + size[1], v.centerButton);
+                assertTrue(v.contains((int) v.centerButton.shape.getCenterX(), (int) v.centerButton.shape.getCenterY()));
+                for (var control : v.controls) {
+                    assertFalse(v.centerButton.shape.intersects(control.shape.getBounds()));
+                }
+            }
+        });
+    }
+
     @Test public void arrowAndLabelRestoreThePlayerFloorAndZoomInEveryDirection() throws Exception {
         onMap(s -> {
             var v = s.view;

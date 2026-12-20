@@ -117,7 +117,7 @@ public class PinnedMapHostTest
         assertEquals(Map.of(
             "", List.of("setupNote", "preset", "percent", "largeBank", "allowChatMinimization", "dx", "dy",
                 OuterFrameConfig.MAP_OPT_IN),
-            "map", List.of("pinMapStrip", "mapHotkey", "globeExpands", "fullScreenDefault", "defaultZoom"),
+            "map", List.of("pinMapStrip", "mapHotkey", "globeExpands", "fullScreenDefault", "defaultZoom", "routeNote"),
             "mapPanelLayout", List.of("verticalMap", "invertMapSide", "mapGap", "mapSizing", "lockMapSize",
                 "includeMapInScreenshots")),
             visible);

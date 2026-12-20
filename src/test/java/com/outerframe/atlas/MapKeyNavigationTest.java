@@ -385,7 +385,8 @@ public class MapKeyNavigationTest {
                 assertFalse(screen.view.isVisible());
                 click(screen, category(screen, "Expand Shops"));
                 assertEquals(toggle, reachable(screen, screen.sidebar.icons));
-                assertEquals("Back to Map", screen.sidebar.icons.getText());
+                assertEquals("Back", screen.sidebar.icons.getText());
+                assertEquals("Back to Map", screen.sidebar.icons.getToolTipText());
                 assertFalse(screen.detailScroll.isVisible());
                 assertNotNull(item(screen, "Candle shop"));
                 assertNotNull(category(screen, "Collapse Shops"));

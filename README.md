@@ -1,33 +1,39 @@
 # <img src="icon.png" alt="" width="40" height="40"> Reframe
 
-Reframe brings the look of fixed mode to **Resizable - Classic Layout**. Drag RuneLite overlays outside the game screen and use the margins for timers, infoboxes or a world map. Your game stays centered.
+**Keep the fixed-mode view and move RuneLite overlays outside the game screen.** Reframe centers the game in **Resizable - Classic Layout**, leaving room in the margins for timers, infoboxes and an optional world map.
 
-[User guide](docs/usage.md) · [Settings](docs/Setup.png) · [Side panel](docs/Floating-side.png) · [Floating map](docs/Floating.png)
+![Example layout diagram with the map on the left, the game in the center and movable RuneLite overlays on the right](docs/Layout.png)
 
-**Development build** · Reframe is not yet available on the RuneLite Plugin Hub.
+[User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Map examples](#world-map) · [Build and test](#development)
+
+**Availability** · Reframe is not yet available on the Plugin Hub. The classic layout currently targets OSRS revision 243.
 
 ## Set up the classic view
 
 1. In Old School RuneScape, select **Resizable - Classic Layout**. Turn off **Transparent Chatbox** and **Transparent Side Panel** for the classic look.
-2. In Reframe, choose a **Classic scale** or select **Auto (fit window)** to leave room for the map panel.
-3. Hold **Alt** and drag movable RuneLite overlays into the margins. **Alt + right-click** resets an overlay. Native game widgets keep their usual placement rules.
+2. If you moved the chatbox, inventory or minimap in RuneLite, hold **Alt** and **right-click** each one to restore its default position.
+3. Choose a **Classic scale** in Reframe. **Auto (fit window)** leaves room for the map panel when space allows.
+4. Hold **Alt** and drag a movable RuneLite overlay into a margin.
 
-> **Using transparent chat?** Enable **click-through** in the game settings. This lets you click the ground near your character even when the chatbox covers it.
+> **Prefer transparent chat?** Enable **click-through** in game so you can click the ground behind your messages.
 
 ## World map
 
-Turn on **Enable Reframe's Map** to show the map below the game. Use **Map Panel Layout** to change its position and size. The map uses bundled imagery and game data, so it needs no separate map service.
+Turn on **Enable Reframe's Map** to pin the map below the game. For the layout shown above, turn on **Vertical layout** under **Map Panel Layout**. The map uses bundled images and local game data.
 
-![Map panel showing a route near Lumbridge and the Expand Map button](docs/Expand-map.png)
+![Pinned map with a route near Lumbridge, search, floor controls and Expand Map](docs/Expand-map.png)
 
-| Action | Control |
+Click **Expand Map** to cover the game while keeping the margins visible. The pinned map becomes a compass pad you can drag to pan. Click **Exit Map** in the same spot or press **Esc** to return to the pinned panel.
+
+![Expanded map with the compass pad in the left margin and a route through Lumbridge](docs/Floating-side.png)
+
+| To | Use |
 | --- | --- |
-| Expand the map over the game | Click **Expand Map**. Your margins stay visible. |
-| Return to the pinned panel | Press **Esc** or click **Exit Map**. |
-| Find your character | Click **Center Map** or the yellow **You** arrow. |
-| Set or clear a route | With [Shortest Path](https://github.com/Skretzo/shortest-path) enabled, **Shift-click** once to set a destination and again to clear it. |
-
-To open the map on demand, turn off **Show map panel** under **Map Options** and use the minimap globe or a hotkey. Choose **Off (map only)** under **Classic scale** to keep your existing game layout.
+| Return to your character | Click **Center Map** or the yellow **You** arrow, even with the controls folded. |
+| View a dungeon entrance | Right-click inside the dungeon map to go up one level. |
+| Set or clear a route | With the optional [Shortest Path](https://github.com/Skretzo/shortest-path) plugin enabled, **Shift + left-click** a destination. Repeat on the map to clear it. |
+| Open the map on demand | Turn off **Show map panel** under **Map Options** and use the globe or **Toggle map hotkey**. |
+| Use only the map | Choose **Off (map only)** under **Classic scale** to keep your current game layout. |
 
 ## Development
 
@@ -55,7 +61,7 @@ See the [verification notes](docs/verification.md) for build details and known l
 - **Launch fails.** Check that `JAVA_HOME` points to a JDK with `javac` and that the entire project has been extracted.
 - **Panel missing.** Check the game layout and revision, choose an active scale, and enable both the map and **Show map panel**. Leave enough space in the margin.
 - **Map data unavailable.** Let the game cache finish loading, then switch the map off and back on.
-- **Files in use on Windows.** Close the development client and run `Stop-Gradle.cmd` before replacing the folder.
+- **Files in use on Windows.** Close the development client first. If files stay locked, finish any other Gradle 8.10 builds before using the manual `Stop-Gradle.cmd` helper.
 
 </details>
 

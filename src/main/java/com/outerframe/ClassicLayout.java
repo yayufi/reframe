@@ -82,7 +82,7 @@ final class ClassicLayout
         int revision = client.getRevision();
         if (revision != CHECKED_REVISION)
         {
-            LOG.warn("Reframe paused on OSRS revision {}. This QA build targets {}.", revision, CHECKED_REVISION);
+            LOG.warn("Reframe paused on OSRS revision {}. This version supports revision {}.", revision, CHECKED_REVISION);
             fault = true;
             release();
             return null;

@@ -586,6 +586,7 @@ public class OnDemandWindowTest {
                             screen.sidebar.doLayout();
                             assertEquals("Expand Map", button.getToolTipText());
                             assertEquals(expanded || vertical ? "Expand Map" : "", button.getText());
+                            if (vertical) assertEquals("ENLARGE", button.glyph);
                             Rectangle panel = new Rectangle(d.shown);
                             Rectangle target = button.getBounds();
                             int x = (int) target.getCenterX(), y = (int) target.getCenterY();
@@ -597,6 +598,7 @@ public class OnDemandWindowTest {
                             assertEquals(target, button.getBounds());
                             assertEquals("Exit Map (Esc)", button.getToolTipText());
                             assertEquals(expanded || vertical ? "Exit Map" : "", button.getText());
+                            if (vertical) assertEquals("RESTORE", button.glyph);
                             assertSame(button, SwingUtilities.getDeepestComponentAt(screen, x, y));
                             d.browse();
                             button.doClick(0);

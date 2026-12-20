@@ -19,7 +19,7 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Reframe 0.6.12 - local RuneLite development client
+echo Reframe 0.6.14 - local RuneLite development client
 echo Unreviewed QA build. For no-login tests use Test-Reframe.cmd.
 echo The classic layout remains inactive outside OSRS revision 243.
 echo Select Resizable - Classic Layout in game. For the classic look, turn off
@@ -35,7 +35,7 @@ echo Expand Map and Exit Map share one button. Full Screen is at the bottom righ
 echo Map Options lets the panel button, hotkey and globe open full screen by default.
 echo Drag anywhere on the compass pad to pan. Press Esc or click X to return to your character.
 echo Click a marked entrance to visit a dungeon. Right-click a dungeon map to go up one level.
-echo Click the yellow You arrow to center the map. Drag with the middle button to pan.
+echo Click Center Map or the yellow You arrow to return to your character. Drag with the middle button to pan.
 echo With Shortest Path enabled, Shift-click to set a route. Shift-click again to clear.
 echo Click the red Route arrow to see your destination without clearing the route.
 echo A JDK 17 or 21 is required. The first run downloads Gradle and RuneLite.

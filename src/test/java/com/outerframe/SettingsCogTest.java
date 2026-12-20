@@ -140,21 +140,23 @@ public class SettingsCogTest
         return buffer.getRGB(0, 0, w, h, null, 0, w);
     }
 
-    private static void checkSetupHover(JLabel setup)
+    private static void checkNote(JLabel note, boolean spaceAbove)
     {
         // Exercise RuneLite's own hover handler. It changes the JLabel foreground,
         // so compare the rendered text, including the last line of instructions.
-        setup.setSize(setup.getPreferredSize());
-        int[] idle = labelPixels(setup);
+        assertNull(note.getToolTipText());
+        note.setSize(note.getPreferredSize());
+        int[] idle = labelPixels(note);
         assertTrue(Arrays.stream(idle).anyMatch(pixel -> (pixel >>> 24) != 0));
-        int lastLine = idle.length - setup.getWidth() * setup.getFontMetrics(setup.getFont()).getHeight();
-        assertFalse("Leave a blank line above Classic scale",
-            Arrays.stream(idle, lastLine, idle.length).anyMatch(pixel -> (pixel >>> 24) != 0));
-        setup.dispatchEvent(new MouseEvent(setup, MouseEvent.MOUSE_ENTERED, 0L, 0, 1, 1, 0, false));
-        int[] hovered = labelPixels(setup);
-        setup.dispatchEvent(new MouseEvent(setup, MouseEvent.MOUSE_EXITED, 0L, 0, -1, -1, 0, false));
-        assertArrayEquals("Setup text changed on hover", idle, hovered);
-        assertArrayEquals("Setup text changed on exit", idle, labelPixels(setup));
+        int line = note.getWidth() * note.getFontMetrics(note.getFont()).getHeight();
+        int start = spaceAbove ? 0 : idle.length - line;
+        assertFalse(spaceAbove ? "Leave a blank line below Default zoom" : "Leave a blank line above Classic scale",
+            Arrays.stream(idle, start, start + line).anyMatch(pixel -> (pixel >>> 24) != 0));
+        note.dispatchEvent(new MouseEvent(note, MouseEvent.MOUSE_ENTERED, 0L, 0, 1, 1, 0, false));
+        int[] hovered = labelPixels(note);
+        note.dispatchEvent(new MouseEvent(note, MouseEvent.MOUSE_EXITED, 0L, 0, -1, -1, 0, false));
+        assertArrayEquals("Note changed on hover", idle, hovered);
+        assertArrayEquals("Note changed on exit", idle, labelPixels(note));
     }
 
     private void checkPanel(ConfigManager manager, OuterFrameConfig config) throws Exception
@@ -220,8 +222,7 @@ public class SettingsCogTest
             assertTrue(setup.getText().contains("Select Resizable - Classic Layout"));
             assertTrue(setup.getText().contains("Turn off Transparent Chatbox"));
             assertTrue(setup.getText().contains("with click-through."));
-            assertNull(setup.getToolTipText());
-            checkSetupHover(setup);
+            checkNote(setup, false);
             assertNull(manager.getConfiguration(GROUP, "setupNote"));
             assertTooltip(scaleLabel, "game frame", "Auto", "largest preset", "map panel");
             String scaleTip = scaleLabel.getToolTipText().toLowerCase(Locale.ROOT);
@@ -339,7 +340,7 @@ public class SettingsCogTest
             assertEquals(wasLocked, config.lockMapSize());
             var generalPanel = keyLabel.getParent().getParent();
             assertTrue(generalPanel.isVisible());
-            assertEquals(5, generalPanel.getComponentCount());
+            assertEquals(6, generalPanel.getComponentCount());
             var layoutSection = padding.getParent().getParent();
             assertNotSame(generalPanel, layoutSection);
             assertEquals(6, layoutSection.getComponentCount());
@@ -376,6 +377,16 @@ public class SettingsCogTest
             JLabel zoom = controls(generalPanel, JLabel.class)
                 .filter(l -> "Default zoom".equals(l.getText())).findFirst().orElseThrow();
             assertEquals(4, generalPanel.getComponentZOrder(zoom.getParent()));
+            Container lastRow = (Container) generalPanel.getComponent(5);
+            assertEquals(1, lastRow.getComponentCount());
+            JLabel routeNote = (JLabel) lastRow.getComponent(0);
+            assertTrue(lastRow.isVisible() && routeNote.isVisible());
+            assertEquals("If using Shortest Path Plugin, Shift + left-click to set or clear a route.",
+                routeNote.getText().replace("&nbsp;", "").replace("<br>", " ").replaceAll("<[^>]+>", "").trim());
+            assertTrue(routeNote.getText().contains("<font color='#FF981F'>Shortest Path Plugin</font>"));
+            assertTrue("Route note too wide for the narrow sidebar", routeNote.getPreferredSize().width <= 203);
+            checkNote(routeNote, true);
+            assertNull(manager.getConfiguration(GROUP, "routeNote"));
             assertTooltip(globe, "Left-click the OSRS globe", "Right-click", "Floating World Map",
                 "Fullscreen World Map", "Other globe actions stay unchanged");
             JLabel fullScreenLabel = controls(generalPanel, JLabel.class)
@@ -477,7 +488,7 @@ public class SettingsCogTest
             {
                 continue;
             }
-            if ("setupNote".equals(item.keyName()))
+            if ("setupNote".equals(item.keyName()) || "routeNote".equals(item.keyName()))
             {
                 assertEquals(Void.class, method.getReturnType());
                 assertNull(method.invoke(config));

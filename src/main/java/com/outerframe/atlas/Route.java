@@ -10,6 +10,8 @@ import lombok.*;
 /** The result of a search: the steps, and how the target was reached (or why not). */
 @AllArgsConstructor(access = PRIVATE)
 final class Route {
+    static final String FROM_BANK = "From the bank: ";
+
     enum Outcome {
         FOUND,
         NEAREST,
@@ -62,7 +64,7 @@ final class Route {
 
         /** As a step's detail says it: "You lack: …", "From the bank: …" or the note. */
         String text() {
-            return lack != null ? "You lack: " + lack : bank != null ? BankDetour.FROM_BANK + String.join(", ", bank) : note;
+            return lack != null ? "You lack: " + lack : bank != null ? FROM_BANK + String.join(", ", bank) : note;
         }
     }
 

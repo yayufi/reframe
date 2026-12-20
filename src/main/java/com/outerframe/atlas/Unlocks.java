@@ -201,7 +201,8 @@ final class Unlocks {
     }
 
     boolean check(Needs needs) {
-        return RouteSource.unmetLines(this, needs).isEmpty() && vars(needs.varbits, varbits, varps);
+        return Requirements.skillsAndQuests(needs).stream().noneMatch(line -> Boolean.FALSE.equals(met(line)))
+            && vars(needs.varbits, varbits, varps);
     }
 
     /** Conditions like {@code "4070=0;6069<3;4560&2;p4130>11999"} (a p: a varp). */

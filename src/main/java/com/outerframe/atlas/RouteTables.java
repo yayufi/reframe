@@ -8,7 +8,7 @@ import java.util.stream.*;
 /**
  * A map version's route tables as Gson binds them (route.zip's tables.json, worked out once by the map server's build):
  * lists, own ways, banks, ports, areas, and the jumps alike for every player (teleport landings, transport stops, gates,
- * sea passages: ends snapped to ground, named, priced), each with its needs, which {@link RouteSource} checks per player.
+ * sea passages: ends snapped to ground, named, priced), each with its requirements.
  */
 final class RouteTables {
     static final String FILE = "tables.json";
@@ -44,6 +44,10 @@ final class RouteTables {
     transient List<Needs> made = List.of();
 
     static final class Jump {
+        private static int pack(net.runelite.api.coords.WorldPoint point) {
+            return Tiles.pack(point.getX(), point.getY(), point.getPlane());
+        }
+
         /** The place's tile and type: with its name, the place it is a jump of. */
         int at;
         PoiType type;
@@ -63,8 +67,8 @@ final class RouteTables {
 
         /** Whether it is this place's (found by its name). */
         boolean of(Poi place) {
-            return at == RouteFeature.pack(place.location) && type == place.type && (via == 0 || place.needs.equals(poiNeed)
-                && place.links().stream().anyMatch(link -> RouteFeature.pack(link.point) == via && link.needs.equals(need)));
+            return at == pack(place.location) && type == place.type && (via == 0 || place.needs.equals(poiNeed)
+                && place.links().stream().anyMatch(link -> pack(link.point) == via && link.needs.equals(need)));
         }
     }
 
