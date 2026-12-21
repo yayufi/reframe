@@ -39,6 +39,8 @@ To keep the map aligned with the game frame at every scale, the optional world m
 
 ### Flexible layouts
 
+The map can dock on any side of the game frame.
+
 <img src="docs/Vertical-map.webp" alt="Map panel beside the game, with RuneLite overlays above and below the game frame" width="760">
 
 ### Expanded world map
