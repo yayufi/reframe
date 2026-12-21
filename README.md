@@ -67,9 +67,7 @@ Open **Map Icons** (**Icons** in the vertical layout). Click a category name to 
 
 ## Plugin compatibility
 
-If you're a RuneLite plugin developer interested in adding compatibility with Reframe, we'd be happy to work with you.
-
-You can reach **Yayufi** on [Discord](https://discord.gg/bC3SRMX8) or in game.
+Have feedback or want Reframe to support your plugin? Message `@pk27` on Discord or **Yayufi** in game.
 
 ## Development
 
