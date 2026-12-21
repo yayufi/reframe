@@ -43,7 +43,7 @@ To keep the map aligned with the game frame at every scale, the optional world m
 
 ### Expanded world map
 
-When you expand the map to fill the game frame, the docked panel becomes your control hub for panning, zooming, and searching.
+The docked panel becomes your control hub for the full screen map.
 
 <img src="docs/Expanded-map.webp" alt="Expanded map with a yellow route from Lumbridge and RuneLite overlays in the 48 px gap above the map controls" width="760">
 
