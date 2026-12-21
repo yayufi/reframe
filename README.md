@@ -37,6 +37,8 @@ To keep the map aligned with the game frame at every scale, the optional world m
 
 <img src="docs/Map-enabled.webp" alt="Reframe at 100% native scale with the map pinned directly below the game and overlays in the margins" width="760">
 
+### Flexible layouts
+
 <img src="docs/Vertical-map.webp" alt="Map panel beside the game, with RuneLite overlays above and below the game frame" width="760">
 
 ### Expanded map
