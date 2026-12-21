@@ -33,7 +33,7 @@ Automatically minimizes chat while banking so you can see more rows at once.
 
 Inspired by other RuneLite map plugins, Reframe offers a fast, uncluttered world map with the tried-and-true features OSRS players rely on most.
 
-The optional map is built into Reframe’s layout and styled to feel native to the classic OSRS interface. Its compact panel can dock in any margin and resize with the game frame.
+To keep the map aligned with the game frame at every scale, the optional world map was built directly into Reframe’s layout. Its stone controls and gold accents carry the classic OSRS look into the margins.
 
 <img src="docs/Map-enabled.webp" alt="Reframe at 100% native scale with the map pinned directly below the game and overlays in the margins" width="760">
 
