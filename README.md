@@ -35,14 +35,11 @@ Turn on **Enable Reframe's Map** and leave **Show map panel** checked. The map d
 
 *Map panel enabled.*
 
-<details>
-<summary>Prefer the map beside the game?</summary>
+### Vertical layout
 
 Open **Map Panel Layout** and enable **Vertical layout** to dock the map on the left. Check **Invert default side** to move it to the right.
 
 <img src="docs/Vertical-map.webp" alt="Vertical map panel to the left of the game, with RuneLite overlays above and below the game frame" width="760">
-
-</details>
 
 ### Map controls
 
