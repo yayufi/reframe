@@ -10,7 +10,7 @@ Choose from preset scales, set your own custom percentage, or automatically fit 
 
 [User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Large bank](#large-bank) · [World map](#world-map) · [Build and test](#development)
 
-**Availability** · Reframe is awaiting review for the RuneLite Plugin Hub. The classic layout currently targets OSRS revision 243.
+**Availability** · Reframe is awaiting review for the RuneLite Plugin Hub.
 
 We'd like to thank everyone who has helped with testing and feedback so far.
 
@@ -25,43 +25,29 @@ We'd like to thank everyone who has helped with testing and feedback so far.
 
 ## Large bank
 
-Automatically minimizes chat while banking so you can see more rows at once. Chat reopens when you search, enter an amount, or close the bank.
+Automatically minimizes chat while banking so you can see more rows at once.
 
 <img src="docs/Large-bank.webp" alt="Large bank shows extra rows with chat minimized and RuneLite overlays in the margins" width="760">
 
 ## World map
 
-Turn on **Enable Reframe's Map** and leave **Show map panel** checked. The map docks below the game by default. You can search for places, switch floors and choose which icons to show. The map uses bundled images and local game data.
+Inspired by other RuneLite map plugins, Reframe offers a fast, uncluttered world map with the tried-and-true features OSRS players rely on most.
+
+The optional map is built into Reframe’s layout, so its compact panel can dock in any margin and resize with the game frame.
 
 <img src="docs/Map-enabled.webp" alt="Reframe at 100% native scale with the map pinned directly below the game and overlays in the margins" width="760">
 
-*Map panel enabled.*
-
 ### Vertical layout
-
-Open **Map Panel Layout** and enable **Vertical layout** to dock the map on the left. Check **Invert default side** to move it to the right.
 
 <img src="docs/Vertical-map.webp" alt="Vertical map panel to the left of the game, with RuneLite overlays above and below the game frame" width="760">
 
-### Map controls
-
-Click **Expand Map** to cover the game while keeping the margins visible. Click **Exit Map** in the same spot or press **Esc** to return to the pinned panel.
+### Expanded map
 
 <img src="docs/Expanded-map.webp" alt="Expanded map with a yellow route from Lumbridge and RuneLite overlays in the 48 px gap above the map controls" width="760">
 
-*Adjust **Panel padding** to make room for overlays between the game and the map. Shown here at 48 px. The yellow route comes from the optional [Shortest Path](https://github.com/Skretzo/shortest-path) plugin.*
-
-| To | Use |
-| --- | --- |
-| Return to your character | Click **Center Map** or the yellow **You** arrow, even with the controls folded. |
-| View a dungeon entrance | Right-click inside the dungeon map to go up one level. |
-| Set or clear a route | If using **Shortest Path Plugin**, Shift + left-click to set or clear a route. |
-| Open the map on demand | Turn off **Show map panel**. Enable **Replace globe shortcuts** or set **Toggle map hotkey**. |
-| Use only the map | Choose **Off (map only)** under **Classic scale** to keep your current game layout. |
+*Shown with 48 px of adjustable padding to accommodate overlays. Route provided by the optional [Shortest Path](https://github.com/Skretzo/shortest-path) plugin.*
 
 ### Icon filters
-
-Open **Map Icons** (**Icons** in the vertical layout). Click a category name to choose individual icons, or use the checkbox beside the category to show or hide the whole group.
 
 <img src="docs/Icon-filters.webp" alt="Expanded map with the Services filters open below it and all 29 icons checked" width="760">
 
