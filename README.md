@@ -1,6 +1,6 @@
 # <img src="icon.png" alt="" width="40" height="40"> Reframe
 
-Reframe uses **Resizable - Classic Layout** to give you a fixed-mode view with room in the margins for your RuneLite overlays and an optional world map. It preserves the gold standard of **765 × 503** at every scale, so precise clicks, gear swaps and prayer flicks feel second nature.
+We built Reframe to bring the classic fixed-mode experience to **Resizable - Classic Layout**, with room in the margins for your RuneLite overlays and an optional world map. It preserves the gold standard of **765 × 503** at every scale, so precise clicks, gear swaps and prayer flicks feel second nature.
 
 Choose from preset scales, set your own custom percentage, or automatically fit the game to your window. Position the game frame anywhere within the RuneLite window to suit your setup.
 
@@ -10,7 +10,9 @@ Choose from preset scales, set your own custom percentage, or automatically fit 
 
 [User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Large bank](#large-bank) · [World map](#world-map) · [Build and test](#development)
 
-**Availability** · Reframe is not yet available on the Plugin Hub. The classic layout currently targets OSRS revision 243.
+**Availability** · Reframe is awaiting review for the RuneLite Plugin Hub. The classic layout currently targets OSRS revision 243.
+
+We'd like to thank everyone who has helped with testing and feedback so far.
 
 ## Set up the classic view
 
@@ -62,6 +64,12 @@ Click **Expand Map** to cover the game while keeping the margins visible. Click 
 Open **Map Icons** (**Icons** in the vertical layout). Click a category name to choose individual icons, or use the checkbox beside the category to show or hide the whole group.
 
 <img src="docs/Icon-filters.webp" alt="Expanded map with the Services filters open below it and all 29 icons checked" width="760">
+
+## Plugin compatibility
+
+If you're a RuneLite plugin developer interested in adding compatibility with Reframe, we'd be happy to work with you.
+
+You can reach **Yayufi** on [Discord](https://discord.gg/bC3SRMX8) or in game.
 
 ## Development
 
