@@ -8,7 +8,7 @@ Choose from preset scales, set your own custom percentage, or automatically fit 
 
 *Quest Helper, target health, infoboxes, latency and other RuneLite overlays can all sit outside the game frame. The entire black space is your canvas.*
 
-[User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Large bank](#large-bank) · [World map](#world-map) · [Build and test](#development)
+[User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Large bank](#large-bank) · [Dockable world map](#dockable-world-map) · [Build and test](#development)
 
 **Availability** · Reframe is awaiting review for the RuneLite Plugin Hub.
 
@@ -29,7 +29,7 @@ Automatically minimizes chat while banking so you can see more rows at once.
 
 <img src="docs/Large-bank.webp" alt="Large bank shows extra rows with chat minimized and RuneLite overlays in the margins" width="760">
 
-## World map
+## Dockable world map
 
 Inspired by other RuneLite map plugins, Reframe offers a fast, uncluttered world map with the tried-and-true features OSRS players rely on most.
 
