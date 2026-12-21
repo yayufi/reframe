@@ -49,7 +49,7 @@ Click **Expand Map** to cover the game while keeping the margins visible. Click 
 
 <img src="docs/Expanded-map.webp" alt="Expanded map with a yellow route from Lumbridge and RuneLite overlays in the 48 px gap above the map controls" width="760">
 
-*48 px of padding leaves room for RuneLite overlays between the game frame and the map panel. The yellow route comes from the optional [Shortest Path](https://github.com/Skretzo/shortest-path) plugin.*
+*Adjust **Panel padding** to make room for overlays between the game and the map. Shown here at 48 px. The yellow route comes from the optional [Shortest Path](https://github.com/Skretzo/shortest-path) plugin.*
 
 | To | Use |
 | --- | --- |
