@@ -37,9 +37,9 @@ To keep the map aligned with the game frame at every scale, the optional world m
 
 <img src="docs/Map-enabled.webp" alt="Reframe at 100% native scale with the map pinned directly below the game and overlays in the margins" width="760">
 
-### Vertical layout
+### Side-by-side layout
 
-<img src="docs/Vertical-map.webp" alt="Vertical map panel to the left of the game, with RuneLite overlays above and below the game frame" width="760">
+<img src="docs/Vertical-map.webp" alt="Map panel beside the game, with RuneLite overlays above and below the game frame" width="760">
 
 ### Expanded map
 
@@ -49,7 +49,7 @@ To keep the map aligned with the game frame at every scale, the optional world m
 
 ### Icon filters
 
-<img src="docs/Icon-filters.webp" alt="Expanded map with the Services filters open below it and all 29 icons checked" width="760">
+<img src="docs/Icon-filters.webp" alt="Map panel with all 29 Services icons checked and category controls on the right" width="760">
 
 ## Plugin compatibility
 
