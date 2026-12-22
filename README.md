@@ -10,7 +10,7 @@ Choose from preset scales, set your own custom percentage, or automatically fit 
 
 [User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Large bank](#large-bank) · [Dockable world map](#dockable-world-map) · [Build and test](#development)
 
-**Availability** · Reframe is awaiting review for the RuneLite Plugin Hub.
+**Availability** · Reframe is awaiting review for the RuneLite Plugin Hub. Screenshots preview the settings and map controls in 0.6.29.
 
 We'd like to thank everyone who has helped with testing and feedback so far.
 
@@ -18,7 +18,7 @@ We'd like to thank everyone who has helped with testing and feedback so far.
 
 1. In Old School RuneScape, select **Resizable - Classic Layout**. Turn off **Transparent Chatbox** and **Transparent Side Panel** for the classic look.
 2. If you moved the chatbox, inventory or minimap in RuneLite, hold **Alt** and **right-click** each one to restore its default position.
-3. Choose a **Classic scale** in Reframe. **Auto (fit window)** leaves room for the map panel when space allows.
+3. Choose a **Classic scale** in Reframe. **Auto** leaves room for the map panel when space allows.
 4. Hold **Alt** and drag a movable RuneLite overlay into a margin.
 
 > **Prefer transparent chat?** Enable **click-through** in game so you can click the ground behind your messages.
@@ -35,7 +35,7 @@ Inspired by other RuneLite map plugins, Reframe offers a fast, uncluttered world
 
 To keep the map aligned with the game frame at every scale, the optional world map was built directly into Reframe’s layout. Its stone controls and gold accents carry the classic OSRS look into the margins.
 
-<img src="docs/Map-enabled.webp" alt="Reframe at 100% native scale with the map pinned directly below the game and overlays in the margins" width="760">
+<img src="docs/Map-enabled.webp" alt="Map docked below the game with the riveted minimize button in its upper-left corner" width="760">
 
 ### Flexible layouts
 
@@ -45,7 +45,7 @@ The map can dock on any side of the game frame.
 
 ### Expanded world map
 
-The docked panel becomes your control hub for the expanded map. Optionally, the full screen map can be set to fill the entire RuneLite window for peak routemaxxing.
+The docked panel becomes your control hub for the expanded map. Optionally, the fullscreen map can be set to fill the entire RuneLite window for peak routemaxxing.
 
 <img src="docs/Expanded-map.webp" alt="Expanded map with a yellow route from Lumbridge and RuneLite overlays in the 48 px gap above the map controls" width="760">
 
@@ -105,7 +105,7 @@ See the [verification notes](docs/verification.md) for build details and known l
 <summary>Troubleshooting</summary>
 
 - **Launch fails.** Check that `JAVA_HOME` points to a JDK with `javac` and that the entire project has been extracted.
-- **Panel missing.** Check the game layout and revision, choose an active scale, and enable both the map and **Show map panel**. Leave enough space in the margin.
+- **Panel missing.** Check the game layout and revision, choose an active scale, and check both **Enable Reframe's Map** and **Enable Docked Map**. Leave enough space in the margin.
 - **Map data unavailable.** Let the game cache finish loading, then switch the map off and back on.
 - **Files in use on Windows.** Close the development client first. If files stay locked, finish any other Gradle 8.10 builds before using the manual `Stop-Gradle.cmd` helper.
 
