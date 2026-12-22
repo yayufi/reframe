@@ -166,7 +166,7 @@ public class GameSkinTest {
         SwingUtilities.invokeAndWait(() -> {
             var button = new MapSidebar.WindowButton();
             button.glyph = "RESTORE";
-            button.setText("Exit Full Screen");
+            button.setText("Exit Fullscreen");
             for (int height : new int[]{30, 38, 49, 66, 78, 238}) {
                 button.setSize(180, height);
                 button.getModel().setRollover(false);

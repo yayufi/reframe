@@ -4,69 +4,82 @@
 
 ## Layout
 
-**Map only.** Choose **Classic scale → Off (map only)**. This leaves the game layout unchanged and skips the panel even when **Show map panel** is checked. Turn on **Enable Reframe's Map** and assign **Toggle map hotkey** or enable **Replace globe shortcuts** under **Map Options**.
+**Switching layouts.** Reframe applies its game frame and dock only in **Resizable - Classic Layout**. In **Fixed Mode** and **Resizable - Modern Layout**, open the undocked map with your map hotkey or the OSRS globe. Switch back to Classic to use your saved scale and dock settings again.
 
-**Compact game.** Select **Resizable - Classic Layout** in game. For the classic appearance, turn off **Transparent Chatbox** and **Transparent Side Panel**. The [setup note](Setup.png) appears above **Classic scale** in the settings panel. If you moved your chatbox, inventory or minimap, hold **Alt** and **right-click** each one to restore its default position. Open a chat tab if you previously minimized chat. Disable Letterbox, Fixed Resizable Hybrid and other plugins that move the same widgets. Start with Stretched Mode off. If another map plugin takes over the minimap globe, choose one left-click handler.
+**Map only in Classic.** Choose **Classic scale → Off (map only)** to keep the original game layout and use the map on demand, even when **Enable Docked Map** is checked.
 
-The frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. Each preset and the Custom scale use the same proportions, with up to a pixel of rounding. **Auto (fit window)** chooses a preset that also leaves space for the map panel when enabled. Where space permits, it budgets about 30% of the canvas height for a top or bottom map, or 25% of its width for a side map, up to the compact map size. The game stays at or above 100%. Positive offsets move the game right and down. The plugin temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
+**Compact game.** Select **Resizable - Classic Layout** in game. For the classic appearance, turn off **Transparent Chatbox** and **Transparent Side Panel**. The [in-game instructions](Setup.png) stay visible above **General Settings**, even when you collapse that section. Open a chat tab if you previously minimized chat. Disable Letterbox, Fixed Resizable Hybrid and other plugins that move the same widgets. Start with Stretched Mode off. If another map plugin takes over the minimap globe, choose one left-click handler.
 
-For a compact bottom panel, leave **Vertical layout** and **Invert default side** off. To try a wider view, set the **Classic scale** preset to **Custom %**, use **129%** with offsets **0** and **−134**, then choose **83 px** padding and **Fill to edge**. On a 1,647 × 1,008 game canvas this gives a 987 × 649 game frame and a 987 × 269 panel. The available canvas excludes the RuneLite sidebar and window borders.
+**Panel positions.** By default the minimap sits above the inventory and chat sits below the scene. RuneLite handles your saved positions and Alt-dragging within the game frame. **Alt + right-click** a moved widget to reset it. Green snap targets are shared between overlays and can appear outside the frame. The optional world map panel has separate layout controls.
+
+The frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. To enter a scale from 100% to 400%, choose **Custom** under **Classic scale** and enter the percentage below. Choosing a preset keeps your custom value. All scales keep the same proportions, with up to a pixel of rounding. **Auto** chooses a preset that also leaves space for the map panel when enabled. Where space permits, it budgets about 30% of the canvas height for a top or bottom map, or 25% of its width for a side map, up to the compact map size. The game stays at or above 100%. The plugin temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
+
+**Horizontal offset** and **Vertical offset** start from the game’s position after Reframe makes room for the dock. If the map has already pushed the game up, the first negative step moves it farther up when space allows. Positive values move right or down. Reset both offsets to **0** to return to the fitted position.
 
 - **Alt + left-drag** moves a movable RuneLite overlay into a black margin. **Alt + right-click** resets it. To move an individual infobox, use **Shift + right-click → Detach** when offered, then move the detached group. Fixed drawings and game widgets have their own positioning rules.
 - **Empty margins** always block ordinary presses and scrolling while the compact layout is active. Alt-drag, Shift + right-click, open context menus and the map panel stay interactive.
 - **Transparent Chatbox** is an in-game setting. With transparent messages visible, the world extends behind them and the camera recenters in the same 512 × 476 area used for minimized chat. The tabs stay in place. **Enable click-through in OSRS when using transparent chat.** Otherwise, messages can block clicks on the ground near your character. Reframe leaves this setting under your control. Opaque dialogues and input prompts temporarily restore the shorter view.
-- **Allow chat minimization** starts off. Turn it on and click the active channel to fold your messages. The camera expands and recenters in a 512 × 476 area. The tabs, inventory, minimap and frame stay put. Click a channel to show messages again. The view stays tall with transparent chat and returns to 512 × 334 with opaque chat. Reopen chat manually if you disable this option while chat is already folded. An explicit previous choice to turn off Keep chat open carries forward.
-- **Large bank** can fold chat automatically even when manual minimization is off. It respects chat you hid yourself. Recognized input prompts temporarily use the chat space. Disable Large bank if an interface behaves unexpectedly. Reframe does not move bank items.
+- **Minimizable chat** starts off. Turn it on and click the active channel to fold your messages. The camera expands and recenters in a 512 × 476 area. The tabs, inventory, minimap and frame stay put. Click a channel to show messages again. The view stays tall with transparent chat and returns to 512 × 334 with opaque chat. Reopen chat manually if you disable this option while chat is already folded. An explicit previous choice to turn off Keep chat open carries forward.
+- **Large bank** starts with extra rows. Click any channel tab to bring back chat, switch channels normally, or click the active tab again to expand the bank. Search and quantity prompts temporarily take priority. Closing the bank clears the temporary fold. With **Minimizable chat** on, Reframe restores the open or minimized view you had before banking. Reframe leaves the game’s own chat preferences untouched.
 - The scene mask trims standard world drawings at the camera. A third-party plugin that draws later may still show marks outside it. Source plugins control hit targets.
 
 ## World map
 
-Turn on **Enable Reframe's Map**. It is off for fresh profiles. Reframe carries an enabled earlier map forward if the profile had already opted in. The local switch is separate from any old network permission. **Show map panel** is on by default.
+Under **Map Options**, turn on **Enable Reframe's Map**. The map starts off on fresh profiles. Under **Docked Map**, **Enable Docked Map** is checked by default.
 
-| How you want to play | Classic scale | Show map panel | When you close the map |
+| Game layout | Classic scale | Enable Docked Map | When you close the map |
 | --- | --- | --- | --- |
-| Keep a map beside the game | Any active scale | On | The panel returns |
-| Use the compact game with a map on demand | Any active scale | Off | The map hides |
-| Keep your existing game layout | Off (map only) | Ignored | The map hides |
+| Resizable - Classic | Any active scale | On | The panel returns |
+| Resizable - Classic | Any active scale | Off | The map hides |
+| Resizable - Classic | Off (map only) | Ignored | The map hides |
+| Resizable - Modern or Fixed Mode | Any | Ignored | The map hides |
 
-**Set a shortcut for on-demand use.** Open **Map Options** in Reframe’s settings. Assign a key to **Toggle map hotkey** or turn on **Replace globe shortcuts**. The hotkey starts unassigned. The globe shortcuts default to Reframe once the map is enabled. An explicit saved preference takes priority. When the panel is hidden, you need at least one of them to open the map.
+**Fixed Mode** has a single view. The floating map fills the game area, so there’s no extra **Fullscreen** button or **Exit Fullscreen** panel. Both globe choices and the map hotkey open the same map. Click **X**, press **Esc** or use your map hotkey again to close it.
 
-- **Toggle map hotkey** opens your preferred view or closes either view. The shortcut settings stay visible when the map is off, but only work when you enable the map. Choose an unused combination, such as **Ctrl+M** if it is available. A modifier by itself does nothing, and Esc is reserved for closing. While typing in map search or an active input prompt, ordinary letters go to the text field.
-- **Replace globe shortcuts** makes a left-click on the globe beside the minimap open Reframe’s map. The game's right-click menu keeps its entries. Choose **Floating World Map** or **Fullscreen World Map** to open that view directly. Other actions, including Ground Markers, pass through to their owners. Modified clicks and plugin callbacks pass through as well. Disable this option to leave both map entries to the game. Your previous setting carries over.
-- **Open full screen by default** starts off. Turn it on to expand the map across the entire RuneLite window, including the black margins. The RuneLite sidebar stays visible. This applies to the panel button, hotkey and OSRS globe shortcut. The button reads **Full Screen** when enabled. The two explicit globe menu choices still open their named views.
+**In Classic**, look for the dark iron bracket with two rivets at the corner of the dock facing the game. It sits flush inside the dock frame at any padding. Click **−** to minimize the dock, then **+** in the same spot to restore it. The game and both rivets stay in place. Opening the map with any shortcut also restores an enabled dock when there’s room.
+
+**Set a shortcut for on-demand use.** Open **Map Options** in Reframe’s settings. Assign a key to **Map hotkey** or turn on **Use OSRS globe**. The hotkey starts unassigned. The globe shortcuts default to Reframe once the map is enabled. An explicit saved preference takes priority. Without a dock, you need at least one shortcut to open the map.
+
+- **Map hotkey** opens your preferred view or closes either view. The shortcut settings stay visible when the map is off, but only work when you enable the map. Choose an unused combination, such as **Ctrl+M** if it is available. A modifier by itself does nothing, and Esc is reserved for closing. While typing in map search or an active input prompt, ordinary letters go to the text field.
+- **Use OSRS globe** makes a left-click on the globe beside the minimap open Reframe’s map. The game's right-click menu keeps its entries. In Classic and Modern, choose **Floating World Map** or **Fullscreen World Map** to open that view directly. Other actions, including Ground Markers, pass through to their owners. Modified clicks and plugin callbacks pass through as well. Disable this option to leave both map entries to the game. Your previous setting carries over.
+- **Fullscreen spans entire client** starts off. Turn it on to open the map across the entire RuneLite window by default, including the black margins. The RuneLite sidebar stays visible. This applies to the panel button, hotkey and OSRS globe shortcut. The button reads **Fullscreen** when enabled. Fixed Mode ignores this preference and keeps it saved for Classic and Modern.
 - **Default zoom** applies to **Center Map** and to leaving either large view. The range is 1 to 9 and the default is 6.
 
 ### Floating map
 
-The floating view covers the whole classic game frame, including chat and inventory. The surrounding margins remain available for overlays. With Classic scale off, the game already occupies the whole game canvas, so there are no additional margins.
+In Classic, the floating view covers the whole game frame, including chat and inventory. The surrounding margins remain available for overlays. With Classic scale off, the game already occupies the whole game canvas, so there are no additional margins.
 
-**With a panel**, click **Expand Map** to move the map over the game. The same button changes to **Exit Map** without moving. Click it a second time to return to the game. If you fold the controls, the button keeps its position and the gold corners switch direction. The hotkey and globe can temporarily unfold the controls.
+Click **Expand Map** on the dock to open the floating map. The same button becomes **Back to Dock**, or **Back** on a narrow portrait panel. Click **−** on the compass pad to close the floating map and hide the dock together.
 
 ![Pinned map with Expand Map](Expand-map.png)
 
-![Compass pad with the Exit Map action in the control column](Exit-map.png)
+![Compass pad with Back to Dock in the control column](Exit-map.png)
 
-The controls stay in the margin, where the old map area becomes a compass pad. Drag anywhere on the pad to pan and scroll over it to zoom about the center. The pad has no buttons. Click on the map itself to choose an entrance, marker or route destination. You can still pan and zoom directly on the map. The control panel stays in place during floating mode.
+The controls stay in the margin, where the old map area becomes a compass pad. Drag anywhere on the pad to pan and scroll over it to zoom about the center. Click on the map itself to choose an entrance, marker or route destination. You can still pan and zoom directly on the map. The control panel stays in place during floating mode.
 
 ![Side-mounted compass pad controlling a single map](Floating-side.png)
 
-**Without a panel**, the controls occupy the classic inventory column. You can fold them away. Reframe also uses this layout when the panel cannot fit or a manually placed panel overlaps the game. Your saved panel bounds stay unchanged.
+**Without a panel in Classic**, the controls occupy the inventory column. Reframe also uses this layout when the panel cannot fit or a manually placed panel overlaps the game. Your saved panel bounds stay unchanged.
+
+**In Resizable - Modern Layout**, the floating map first uses the space OSRS reserves for it. Drag the top grip to move it or drag a border or corner to resize it. Reframe saves your position and size when you release the mouse. A smaller RuneLite window temporarily limits the map to the available space. Changing the Classic dock settings has no effect on this view.
+
+Click the divider to fold the controls. In **Portrait mode**, both rows fold away. The arrows stay at the right end of the divider. If a route is active, **Clear route** stays on the left. Unfold it to see **Map Icons** again. Reframe remembers your choice when you reopen the map during the same session.
 
 ![Floating view with controls at the inventory divider](Floating-solo.png)
 
-**To use the whole canvas**, click the gold **Full Screen** icon at the bottom right of the floating map, directly below the red **X**. This keeps the current location, zoom and route. Without a separate panel, the two icons sit in the control column on the same edge of the frame.
+**In Classic or Modern**, click the gold **Fullscreen** icon at the bottom right of the floating map, directly below the red **X**. This keeps the current location, zoom and route. Without a separate panel, the two icons sit in the control column on the same edge of the frame.
 
-The **You** and **Route** arrows and pins such as Quest Helper and clues move away from both buttons as they reach the edge. You can click a displaced pin to focus its location or Shift-click it to route to its original target. Ordinary map landmarks stay on their geographic tiles. Pan the map slightly to see a landmark behind a control.
+The **You** and **Route** arrows and pins such as Quest Helper and clues move clear of visible buttons at the edge. You can click a displaced pin to focus its location or Shift-click it to route to its original target. Ordinary map landmarks stay on their geographic tiles. Pan the map slightly to see a landmark behind a control.
 
-![The Quest Helper pin, route and player remain accessible beside the full-screen icon](Corner-markers.png)
+![The Quest Helper pin, route and player remain accessible beside the fullscreen icon](Corner-markers.png)
 
-**To close**, press **Esc** or use the assigned hotkey. In floating mode you can also click the top-right **X** or **Exit Map** in the original panel button position when a separate panel is visible. In full screen click **Exit Full Screen** to return directly to the game. Closing either view clears search and restores tracking at your character’s current location, floor and configured zoom. It keeps the route active. The panel returns if enabled and space permits. A second Escape is available to the game.
+**To close either view**, click the red **X**, press **Esc** or use the map hotkey. **Exit Fullscreen** and **Back to Dock** use red inward arrows. Closing clears search and restores tracking at your character’s current location, floor and configured zoom. Your route stays active. The dock returns if enabled and space permits. Click **−** to close the expanded map and hide the dock together.
 
-### Position the map panel
+### Position the docked map
 
-In Reframe’s settings, turn on **Map Options → Show map panel** and select an active classic scale. Open **Map Panel Layout** when you want to adjust the layout. **Choose a side** with two checkboxes. The first sets the control layout. The second flips the starting side.
+Select **Resizable - Classic Layout** in game, choose an active **Classic scale** and open **Docked Map**. Turn on **Enable Docked Map** and choose a side with the two layout checkboxes.
 
-| Vertical layout | Invert default side | Starting position |
+| Portrait mode | Switch sides | Starting position |
 | --- | --- | --- |
 | Off | Off | Below the game (default) |
 | Off | On | Above the game |
@@ -78,17 +91,16 @@ In Reframe’s settings, turn on **Map Options → Show map panel** and select a
 | Panel padding | Gap between the game and the docked map, from 0 to 256 px. The default is 18 px. A previously saved value takes priority. Try 48 px at 110% game scale for a row of infoboxes. |
 | Panel size | **Compact** (default) follows the game width or height. **Fill to edge** extends the panel to the edge of the game canvas. **Resizable** lets you position and size the map yourself. |
 | Lock position and size | Keeps the Resizable window in place and prevents edge and corner resizing. Panning, zooming and the controls still work. Starts off. |
-| Include in screenshots | On by default. Includes the pinned panel in RuneLite screenshots and captures from plugins such as Dink. Turn it off to reduce rendering work. |
 
-**Screenshots.** Reframe draws a copy of the visible pinned panel on the game canvas. The screenshot keeps the full canvas, including the margins. When you expand the map, the floating view, compass pad and full-screen map stay out of the capture. Closing the expanded view restores the pinned panel in screenshots.
+RuneLite and Dink screenshots automatically include the visible docked map. Minimizing or expanding it leaves the map, compass pad and **+** button out of the capture. Screenshots still cover the entire canvas.
 
 **Move and resize.** Choose **Panel size → Resizable** and leave **Lock position and size** off. The map starts at the Compact position for the selected side and padding.
 
 - Drag the **dotted grip on the top border** to move the map within the RuneLite game canvas.
-- Drag an edge to change one dimension or a corner to change both. To resize from the top, grab the border on either side of the dotted grip. The minimum size is 320 × 200 in horizontal view and 320 × 270 in vertical view.
+- Drag an edge to change one dimension or a corner to change both. To resize from the top, grab the border on either side of the dotted grip. The minimum size is 320 × 200 in horizontal view and 320 × 270 in **Portrait mode**.
 - Drag the terrain to pan. Keep the window clear of game controls you need to click. Check **Lock position and size** to hide the grip and prevent accidental moves. You can still pan.
 
-**Save two layouts.** Set up the horizontal map, check **Vertical layout** and arrange the vertical layout separately. Switch back to recall the first one. After you move or resize a layout, its saved position takes priority over padding and the starting side. Inverting the side may still shift the game to reserve the other margin. Shrinking the client temporarily shifts or shrinks the map to fit. Restoring the client or leaving full screen brings back the saved layout.
+**Save two layouts.** Arrange the wide map, then turn on **Portrait mode** and arrange the tall map. Reframe saves each layout separately. After you move or resize a layout, its saved position takes priority over padding and the starting side. **Switch sides** may still shift the game to reserve the other margin. Shrinking the client temporarily shifts or shrinks the map to fit. Restoring the client or leaving fullscreen brings back the saved layout.
 
 **Leave room for overlays.** In Compact and Fill to edge, hold Alt and drag an infobox group into the gap. Increase padding if needed. On a small canvas, the panel shrinks first, then the gap narrows. If a panel cannot fit at the chosen edge, the map may temporarily use another edge or hide until there is room.
 
@@ -98,11 +110,11 @@ In Reframe’s settings, turn on **Map Options → Show map panel** and select a
 
 **Drag to pan** with the left, middle or right button. A middle-button click on its own has no action. Scroll the wheel or press **+** and **−** to zoom. Double-clicking the terrain leaves the zoom unchanged. The floor arrows browse levels. Click **My floor** to restore the player's floor. Click anywhere in **Search places**, including the magnifying glass, to type. The arrow opens the alphabetical list. Choosing a result goes directly to that location. Try Lumbridge, Varrock or Asgarnia Ice Cave.
 
-**Map Icons** opens the key. Vertical panels shorten the label to **Icons** to make room for the gold symbol on **Expand Map**. Turn off unwanted icon groups using their checkboxes. Select a group name to change individual icons. Use **Back to Map** (**Back** on narrow panels) to restore the controls. The divider folds the controls away.
+**Map Icons** opens the key. In **Portrait mode**, look for the four squares beside **Expand Map**. The **Icons** label appears when there’s room. Turn off unwanted icon groups using their checkboxes. Select a group name to change individual icons. Use **Back to Map** (**Back** on narrow panels) to restore the controls. The divider folds the controls away.
 
 ![Center Map above the terrain with the controls folded](Horizontal-folded.png)
 
-![Vertical layout with Icons and Expand Map](Vertical.png)
+![Portrait mode with Icons and Expand Map](Vertical.png)
 
 ## Finding a dungeon entrance
 
@@ -110,7 +122,7 @@ Left-click a linked dungeon icon or choose a dungeon from search. Right-click th
 
 1. Search for **Asgarnia Ice Cave** and select it. Right-click once to see the surface entrance near Mudskipper Point.
 2. Try **Mor Ul Rek**. One right-click takes you to Karamja Dungeon. Another takes you to the volcano entrance.
-3. Use **Exit Full Screen**, the map hotkey or **Esc** to return to your character. In a pinned panel you can also press **Center Map**.
+3. Use the map hotkey or **Esc** to return to your character. In a pinned panel you can also press **Center Map**.
 
 ![Entrance on the surface after leaving Asgarnia Ice Cave](IceSurface.png)
 
@@ -127,7 +139,7 @@ A map can contain several disconnected rooms. Pan to the room of interest first.
 | Shift + left-click again anywhere on the map terrain | Clear the active Reframe route. |
 | Click **Clear route** | Cancel the same route using only the mouse. |
 
-For optional routing, install and enable [Shortest Path](https://github.com/Skretzo/shortest-path) in the same RuneLite client. The [Map Options panel](Map-options.png) shows the Shift + left-click shortcut under **Default zoom**. Reframe never moves your character. Without Shortest Path, you can still use the markers to navigate the map. To change your destination, clear the first route and then Shift-click the new location.
+For optional routing, install and enable [Shortest Path](https://github.com/Skretzo/shortest-path) in the same RuneLite client. **Map Options** shows the Shift + left-click shortcut under **Default zoom**. Reframe never moves your character. Without Shortest Path, you can still use the markers to navigate the map. To change your destination, clear the first route and then Shift-click the new location.
 
 ![Yellow You and red Route arrows beside offscreen guide markers](Edge-arrows.png)
 

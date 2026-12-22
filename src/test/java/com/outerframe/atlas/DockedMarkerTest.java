@@ -84,13 +84,20 @@ public class DockedMarkerTest {
             if (bar.vertical) {
                 assertEquals(new Rectangle(0, 0, screen.getWidth(), bar.getY()), terrain);
                 assertEquals(screen.getHeight(), bar.getY() + bar.getHeight());
-                assertTrue(bar.icons.isVisible());
-                assertTrue(bar.icons.getBounds().getMaxX() < bar.window.getX());
-                assertTrue(bar.icons.getY() >= terrain.getMaxY());
+                assertEquals(expanded, bar.icons.isVisible());
+                if (expanded) {
+                    assertTrue(bar.icons.getBounds().getMaxX() < bar.window.getX());
+                    assertTrue(bar.icons.getY() >= terrain.getMaxY());
+                } else {
+                    assertTrue(bar.icons.getBounds().isEmpty());
+                    assertEquals(33, bar.getHeight());
+                    assertEquals(terrain.getMaxY(), bar.window.getY(), 0);
+                }
             } else {
                 assertEquals(new Rectangle(0, 0, bar.getX(), screen.getHeight()), terrain);
             }
-            clickMarker(frame, screen, service, offscreen);
+            clickMarker(frame, screen, service, offscreen, false);
+            if (!screen.view.dockButton.isEmpty()) clickMarker(frame, screen, service, offscreen, true);
             bar.rail.doClick(0);
             layout(frame);
         }
@@ -98,7 +105,8 @@ public class DockedMarkerTest {
         assertEquals(before, screen.view.getBounds());
     }
 
-    private static void clickMarker(JPanel frame, MapScreen screen, AtlasService service, boolean offscreen) {
+    private static void clickMarker(JPanel frame, MapScreen screen, AtlasService service, boolean offscreen,
+                                    boolean upperLeft) {
         MapView view = screen.view;
         int w = view.getWidth(), h = view.getHeight();
         assertFalse(screen.clearRoute.isVisible());
@@ -115,11 +123,12 @@ public class DockedMarkerTest {
         view.jumpOrAnimate(true, 3200.5, 3200.5, 3);
         int dx = offscreen ? w / 8 : (w / 2 - 20) / 8;
         int dy = offscreen ? h / 8 : (h / 2 - 20) / 8;
-        WorldPoint point = new WorldPoint(3200 + dx, 3200 - dy, 0);
+        WorldPoint point = upperLeft ? new WorldPoint(3200 - dx, 3200 + dy, 0)
+            : new WorldPoint(3200 + dx, 3200 - dy, 0);
         BufferedImage icon = new BufferedImage(21, offscreen ? 35 : 21, BufferedImage.TYPE_INT_ARGB);
         icon.setRGB(10, icon.getHeight() / 2, PIXEL);
         WorldMapPoint mark = new WorldMapPoint(point, icon);
-        mark.setSnapToEdge(offscreen);
+        mark.setSnapToEdge(upperLeft || offscreen);
         if (offscreen) mark.setImagePoint(new net.runelite.api.Point(10, 35));
         service.worldMapPoints.add(mark);
         service.updateMarks();
@@ -139,7 +148,9 @@ public class DockedMarkerTest {
         assertEquals(1, view.controls.size());
         Rectangle hit = view.controls.get(0).shape.getBounds();
         assertTrue(new Rectangle(w, h).contains(hit));
-        assertTrue(hit.x > w / 2 && hit.y > h / 2);
+        assertFalse(view.dockButton.intersects(hit));
+        if (upperLeft) assertTrue(hit.x < w / 2 && hit.y < h / 2);
+        else assertTrue(hit.x > w / 2 && hit.y > h / 2);
         Point center = new Point((int) hit.getCenterX(), (int) hit.getCenterY());
         assertEquals(PIXEL, layer.getRGB(center.x, center.y));
         Point onFrame = SwingUtilities.convertPoint(view, center, frame);

@@ -30,13 +30,18 @@ final class RootBounds
 
     boolean matches(int x, int y, int w, int h)
     {
+        return matchesLayout(x, y, w, h)
+            && widget.getRelativeX() == x && widget.getRelativeY() == y;
+    }
+
+    boolean matchesLayout(int x, int y, int w, int h)
+    {
         return widget.getOriginalX() == x && widget.getOriginalY() == y
             && widget.getOriginalWidth() == w && widget.getOriginalHeight() == h
             && widget.getXPositionMode() == WidgetPositionMode.ABSOLUTE_LEFT
             && widget.getYPositionMode() == WidgetPositionMode.ABSOLUTE_TOP
             && widget.getWidthMode() == WidgetSizeMode.ABSOLUTE
             && widget.getHeightMode() == WidgetSizeMode.ABSOLUTE
-            && widget.getRelativeX() == x && widget.getRelativeY() == y
             && widget.getWidth() == w && widget.getHeight() == h;
     }
 

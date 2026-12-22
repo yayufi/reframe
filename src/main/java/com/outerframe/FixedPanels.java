@@ -22,6 +22,7 @@ final class FixedPanels
     static final int SCENE_HEIGHT = 334;
     static final int MESSAGE_HEIGHT = 142;
     static final int LARGE_HEIGHT = SCENE_HEIGHT + MESSAGE_HEIGHT;
+    static final int COLLAPSED_CHAT = 1337;
     private static final int CHAT_WIDTH = 519;
     private static final int CHANNELS = 23;
     private final Client client;
@@ -94,12 +95,17 @@ final class FixedPanels
 
     private enum ChatMode { STANDARD, TRANSPARENT, MINIMIZED }
 
-    private ChatMode chatMode()
+    boolean chatTab(boolean reselected)
+    {
+        return bank.chatTab(reselected);
+    }
+
+    private ChatMode chatMode(boolean collapsed)
     {
         // ClassicLayout already requires the resizable classic interface. In
         // revision 243, script 923 uses CHAT_VIEW 1337 for a collapsed tab.
-        boolean collapsed = client.getVarcIntValue(VarClientID.CHAT_VIEW) == 1337;
-        if ((!collapsed && client.getVarbitValue(VarbitID.CHATBOX_TRANSPARENCY) != 1)
+        boolean restored = bank.restoredFold();
+        if ((!collapsed && !restored && client.getVarbitValue(VarbitID.CHATBOX_TRANSPARENCY) != 1)
             || client.getVarcIntValue(VarClientID.MESLAYERMODE) != 0)
         {
             return ChatMode.STANDARD;
@@ -122,17 +128,21 @@ final class FixedPanels
         // even with transparency on. Click-through is a separate game option.
         Widget display = client.getWidget(Chatbox.CHATDISPLAY);
         Widget normal = client.getWidget(Chatbox.MES_LAYER_HIDE);
-        return !area.isHidden() && display != null && !display.isHidden()
-            && normal != null && !normal.isSelfHidden()
-            && (client.getVarcIntValue(VarClientID.CRM_OVERLAY_ACTIVE) & 1) == 0
-            ? ChatMode.TRANSPARENT : ChatMode.STANDARD;
+        if (area.isHidden() || display == null || display.isHidden() || normal == null || normal.isSelfHidden()
+            || (client.getVarcIntValue(VarClientID.CRM_OVERLAY_ACTIVE) & 1) != 0)
+        {
+            return ChatMode.STANDARD;
+        }
+        return restored ? ChatMode.MINIMIZED : ChatMode.TRANSPARENT;
     }
 
-    void apply(boolean largeBank)
+    void apply(boolean largeBank, boolean allowMinimization)
     {
         // Let the client center projection and input on the real scene widget.
         // Keep chat, private messages and ordinary modals clear of one another.
-        ChatMode mode = chatMode();
+        boolean collapsed = client.getVarcIntValue(VarClientID.CHAT_VIEW) == COLLAPSED_CHAT;
+        boolean grow = bank.prepare(largeBank, allowMinimization, collapsed);
+        ChatMode mode = chatMode(collapsed);
         boolean minimized = mode == ChatMode.MINIMIZED;
         tallScene = mode != ChatMode.STANDARD;
         int height = tallScene ? LARGE_HEIGHT : SCENE_HEIGHT;
@@ -147,26 +157,27 @@ final class FixedPanels
         {
             slot.apply(client);
         }
-        boolean grow = largeBank && bank.canExpand();
-        positionFront(grow || minimized);
+        boolean nativeFold = minimized && collapsed;
+        positionFront(grow || minimized, nativeFold);
         if (bank.apply(grow) != grow)
         {
-            positionFront(minimized);
+            positionFront(minimized, nativeFold);
         }
     }
 
-    private void positionFront(boolean grow)
+    private void positionFront(boolean grow, boolean nativeFold)
     {
         int height = grow ? LARGE_HEIGHT : SCENE_HEIGHT;
         front.fit(client, 4, 4, SCENE_WIDTH, height);
         frontHud.fit(client, 0, 0, SCENE_WIDTH, height);
 
-        // Keep the button strip at y=480. Move the message layer just beyond the
-        // clipped parent during banking, preserving its scroll state and visibility
-        // flag. Never write to a chat preference or simulate a channel-button click.
-        int body = grow ? 0 : MESSAGE_HEIGHT;
+        // RuneLite already offsets above-chat overlays by the hidden body's
+        // height on a native fold. Keep the normal parent there so it counts
+        // only once. Clip the message layer only for Reframe's temporary folds.
+        boolean clip = grow && !nativeFold;
+        int body = clip ? 0 : MESSAGE_HEIGHT;
         chat.fit(client, 0, 480 - body, CHAT_WIDTH, body + CHANNELS);
-        messages.fit(client, 0, grow ? CHANNELS : 0, CHAT_WIDTH, MESSAGE_HEIGHT);
+        messages.fit(client, 0, clip ? CHANNELS : 0, CHAT_WIDTH, MESSAGE_HEIGHT);
         channels.fit(client, 0, body, CHAT_WIDTH, CHANNELS);
     }
 

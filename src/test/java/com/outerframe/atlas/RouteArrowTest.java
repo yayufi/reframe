@@ -2,6 +2,7 @@ package com.outerframe.atlas;
 
 import com.outerframe.OuterFrameConfig;
 import java.awt.Point;
+import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.List;
@@ -148,12 +149,125 @@ public class RouteArrowTest {
         });
     }
 
+    @Test public void dockButtonLeavesAnObscuredDestinationClickable() throws Exception {
+        onMap((v, route) -> {
+            // The tip of a flag at (60, 55) would be behind the button.
+            var goal = HERE.dx(-30).dy(15);
+            v.dockButton.setBounds(6, 6, 102, 36);
+            var at = destination(v, route, goal);
+            assertFalse(v.routeArrow.shape.intersects(v.dockButton));
+            left(v, MOUSE_PRESSED, at);
+            left(v, MOUSE_RELEASED, at);
+            assertEquals(goal.getX() + .5, v.centerX, 0);
+            assertEquals(goal.getY() + .5, v.centerY, 0);
+            paint(v, route);
+            assertNull(v.routeArrow);
+            assertNotNull(v.routeFlag);
+        });
+    }
+
+    @Test public void dockButtonSeparatesOverlappingPointersEvenOnAShortMap() throws Exception {
+        onMap((v, route) -> {
+            v.dockButton.setBounds(6, 6, 102, 36);
+            var g = new BufferedImage(600, 350, BufferedImage.TYPE_INT_RGB).createGraphics();
+            try {
+                for (int[] size : new int[][]{{240, 135}, {306, 182}, {600, 350}}) {
+                    v.setSize(size[0], size[1]);
+                    v.setFollowing(false);
+                    v.jumpOrAnimate(true, 3200.5, 3200.5, 3);
+                    for (int rise = 0; rise <= 315; rise += 5) {
+                        v.setPlayer(HERE.dx(-315 + rise).dy(rise));
+                        route.set(HERE.dx(-318 + rise).dy(rise + 1), List.of(), true);
+                        route.paint(g, v);
+                        v.paintPlayer(g);
+                        v.paintControls(g);
+                        assertNotNull(v.playerArrow);
+                        assertNotNull(v.routeArrow);
+                        assertFalse(v.playerArrow.shape.getBounds().intersects(v.routeArrow.shape.getBounds()));
+                        for (var c : v.controls) {
+                            assertFalse(c.shape.intersects(v.dockButton));
+                            assertSame(c, v.control(new Point((int)c.shape.getCenterX(), (int)c.shape.getCenterY())));
+                        }
+                        assertNotNull(v.centerButton);
+                        assertFalse(v.centerButton.shape.intersects(v.dockButton));
+                    }
+                }
+            } finally {
+                g.dispose();
+            }
+        });
+    }
+
     @Test public void floatingExitDoesNotCoverTheDestination() throws Exception {
         onMap((v, route) -> {
             v.cornerButtons = true;
             // (580, 47) would put the top of a regular flag under the close button.
             destination(v, route, HERE.dx(35).dy(16));
             assertFalse(v.routeArrow.shape.intersects(v.width() - 36, 0, 36, 36));
+        });
+    }
+
+    @Test public void dockedArrowsAvoidTheOccupiedCornerOnEverySide() throws Exception {
+        onMap((v, route) -> {
+            var g = new BufferedImage(600, 350, BufferedImage.TYPE_INT_RGB).createGraphics();
+            try {
+                for (int[] size : new int[][]{{82, 182}, {306, 135}, {600, 350}}) {
+                    int w = size[0], h = size[1];
+                    v.setSize(w, h);
+                    v.setFollowing(false);
+                    v.jumpOrAnimate(true, 3200.5, 3200.5, 3);
+                    for (Rectangle dock : List.of(new Rectangle(0, 0, 50, 48),
+                        new Rectangle(w - 50, 0, 50, 48), new Rectangle(0, h - 48, 50, 48))) {
+                        v.dockButton.setBounds(dock);
+                        for (int rise = 0; rise <= 315; rise += 5) {
+                            int dx = (dock.x == 0 ? -1 : 1) * (315 - rise);
+                            int dy = (dock.y == 0 ? 1 : -1) * rise;
+                            v.setPlayer(HERE.dx(dx).dy(dy));
+                            route.set(HERE.dx(dx + 1).dy(dy + 1), List.of(), true);
+                            route.paint(g, v);
+                            v.paintPlayer(g);
+                            v.paintControls(g);
+                            String at = w + "x" + h + " " + dock + " " + dx + "," + dy;
+                            assertNotNull(at, v.playerArrow);
+                            assertNotNull(at, v.routeArrow);
+                            assertNotNull(at, v.centerButton);
+                            for (var c : v.controls) {
+                                var bounds = c.shape.getBounds();
+                                assertTrue(at + bounds, new Rectangle(w, h).contains(bounds));
+                                assertFalse(at + bounds, dock.intersects(bounds));
+                                assertFalse(at, v.centerButton.shape.intersects(bounds));
+                                assertSame(at, c, v.control(new Point((int) bounds.getCenterX(), (int) bounds.getCenterY())));
+                            }
+                            assertFalse(at, v.centerButton.shape.intersects(dock));
+                            assertFalse(at, v.playerArrow.shape.getBounds().intersects(v.routeArrow.shape.getBounds()));
+                        }
+                    }
+                }
+            } finally {
+                g.dispose();
+            }
+        });
+    }
+
+    @Test public void dockedButtonOnlyDisplacesTheCoveredMarkers() throws Exception {
+        onMap((v, route) -> {
+            v.setFollowing(false);
+            v.setPlayer(HERE.dx(33).dy(17));
+            var goal = HERE.dx(34).dy(16);
+            route.set(goal, List.of(), true);
+            v.dockButton.setBounds(0, 302, 50, 48);
+            paint(v, route);
+            assertNull(v.playerArrow);
+            assertNotNull(v.routeFlag);
+            v.dockButton.setBounds(550, 0, 50, 48);
+            Point at = destination(v, route, goal);
+            assertNotNull(v.playerArrow);
+            assertFalse(v.playerArrow.shape.intersects(v.dockButton));
+            assertFalse(v.routeArrow.shape.intersects(v.dockButton));
+            left(v, MOUSE_PRESSED, at);
+            left(v, MOUSE_RELEASED, at);
+            assertEquals(goal.getX() + .5, v.centerX, 0);
+            assertEquals(goal.getY() + .5, v.centerY, 0);
         });
     }
 

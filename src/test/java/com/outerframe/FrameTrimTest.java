@@ -8,6 +8,7 @@ import java.util.Map;
 import net.runelite.api.Client;
 import net.runelite.api.SpritePixels;
 import net.runelite.api.gameval.InterfaceID.Toplevel;
+import net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch;
 import net.runelite.api.gameval.SpriteID;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -80,6 +81,58 @@ public class FrameTrimTest
         check(0, 480, Color.BLACK);
         verify(client, times(7)).getSprites(any(), anyInt(), eq(0));
         verify(stone, times(7)).toBufferedImage();
+    }
+
+    @Test
+    public void trimFollowsMovedPanelsAndResetWithoutChangingWidgetPositions()
+    {
+        LayoutTest.Root map = new LayoutTest.Root(false);
+        LayoutTest.Root inventory = new LayoutTest.Root(false);
+        when(client.getWidget(ToplevelOsrsStretch.MAP_CONTAINER)).thenReturn(map.widget);
+        when(client.getWidget(ToplevelOsrsStretch.SIDE_MENU)).thenReturn(inventory.widget);
+        Map<Integer, SpritePixels> pieces = Map.of(
+            Toplevel.MAPCONTAINER_GRAPHIC0, pixel(Color.BLUE),
+            Toplevel.MAPCONTAINER_GRAPHIC1, pixel(Color.ORANGE),
+            Toplevel.MAPCONTAINER_GRAPHIC2, pixel(Color.YELLOW),
+            Toplevel.GAMEFRAME_GRAPHIC6, pixel(Color.MAGENTA));
+        when(client.getWidgetSpriteOverrides()).thenReturn(pieces);
+        map.left = 100;
+        map.top = 40;
+        inventory.left = 250;
+        inventory.top = 9;
+        paint();
+        check(110, 80, Color.ORANGE);
+        check(340, 80, Color.YELLOW);
+        check(222, 198, Color.BLUE);
+        check(260, 181, Color.MAGENTA);
+        check(516, 80, Color.BLACK);
+        check(725, 80, Color.BLACK);
+        check(600, 162, Color.BLACK);
+        check(519, 338, Color.BLACK);
+        map.top = 340;
+        paint();
+        check(111, 502, Color.BLUE);
+        check(111, 503, Color.BLACK);
+        map.left = inventory.left = 516;
+        map.top = 4;
+        inventory.top = 167;
+        paint();
+        check(110, 80, Color.GREEN);
+        check(260, 181, Color.GREEN);
+        check(516, 80, Color.ORANGE);
+        check(725, 80, Color.YELLOW);
+        check(600, 162, Color.BLUE);
+        check(519, 338, Color.MAGENTA);
+        when(map.widget.isHidden()).thenReturn(true);
+        when(inventory.widget.isHidden()).thenReturn(true);
+        paint();
+        check(516, 80, Color.BLACK);
+        check(519, 338, Color.BLACK);
+        for (LayoutTest.Root panel : new LayoutTest.Root[]{map, inventory})
+        {
+            verify(panel.widget, never()).revalidate();
+            verify(panel.widget, never()).setForcedPosition(anyInt(), anyInt());
+        }
     }
 
     @Test

@@ -21,6 +21,11 @@ final class BankLayout
     private final Client client;
     private final PanelSlot modal = new PanelSlot(ToplevelOsrsStretch.MAINMODAL);
     private final PanelSlot layer = new PanelSlot(Bankmain.INFINITE);
+    // A visit spans both bank sizes, including periods when a prompt owns chat.
+    // Only current owns the expanded widget bounds.
+    private Widget visit;
+    private boolean showingChat;
+    private boolean restoreMinimized;
     private Widget current;
     private boolean unavailable;
 
@@ -47,10 +52,58 @@ final class BankLayout
             && client.getWidget(Bankmain.ITEMS) != null && client.getWidget(Bankmain.SCROLLBAR) != null;
     }
 
-    boolean canExpand()
+    boolean prepare(boolean enabled, boolean allowMinimization, boolean nativeMinimized)
     {
-        if (unavailable || !standardBank(client.getWidget(Bankmain.UNIVERSE))
-            || client.getWidget(ToplevelOsrsStretch.VIEWPORT_TRACKER_FRONT) == null
+        Widget bank = enabled && !unavailable ? client.getWidget(Bankmain.UNIVERSE) : null;
+        if (!standardBank(bank))
+        {
+            bank = null;
+        }
+        if (visit != bank)
+        {
+            visit = bank;
+            showingChat = false;
+            if (visit != null)
+            {
+                // A previous visit may already have restored a visual fold.
+                restoreMinimized |= nativeMinimized;
+            }
+        }
+        // If the game still owns the collapse, no visual override is needed.
+        if (!allowMinimization || (visit == null && nativeMinimized))
+        {
+            restoreMinimized = false;
+        }
+        return visit != null && !showingChat && canFoldChat();
+    }
+
+    boolean restoredFold()
+    {
+        return visit == null && restoreMinimized;
+    }
+
+    /** Return true only for reselecting a tab whose native click would hide the messages. */
+    boolean chatTab(boolean reselected)
+    {
+        if (visit != null && !unavailable && visit == client.getWidget(Bankmain.UNIVERSE))
+        {
+            if (canFoldChat())
+            {
+                showingChat = !reselected || !showingChat;
+            }
+            return reselected;
+        }
+        if (restoredFold())
+        {
+            restoreMinimized = false;
+            return reselected;
+        }
+        return false;
+    }
+
+    private boolean canFoldChat()
+    {
+        if (client.getWidget(ToplevelOsrsStretch.VIEWPORT_TRACKER_FRONT) == null
             || client.getWidget(ToplevelOsrsStretch.HUD_CONTAINER_FRONT) == null
             || client.getVarcIntValue(VarClientID.MESLAYERMODE) != 0)
         {
@@ -83,6 +136,9 @@ final class BankLayout
 
     void release(boolean attached)
     {
+        visit = null;
+        showingChat = false;
+        restoreMinimized = false;
         // The native size timer picks up the restored parent on the next game cycle.
         // Avoid running any scripts during logout or while replacing a widget tree.
         restore(attached, false);

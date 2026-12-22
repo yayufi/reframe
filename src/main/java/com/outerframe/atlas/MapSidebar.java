@@ -8,11 +8,14 @@ import net.runelite.client.ui.FontManager;
 import static java.awt.BorderLayout.*;
 import static java.lang.Math.*;
 
-/** Right column on landscape maps and full screen, bottom controls on side docks. */
+/** Right column on landscape maps and fullscreen, bottom controls on side docks. */
 final class MapSidebar extends JPanel {
     static final int RAIL = 22, FOOTER = 48, MIN_TERRAIN = 82;
-    // A side dock uses two rows. Folding preserves the lower-right map actions.
-    private static final int EDGE = 7, SIDE_GAP = 6, TOP_ROW = 30, RAIL_CLEAR = 112;
+    // Both portrait rows fold into the divider. The arrows stay on its right end.
+    private static final int EDGE = 7, SIDE_GAP = 6, TOP_ROW = 30;
+    private static final int RAIL_CLEAR = 112;
+    // WindowButton sizes its corner arrows from the button height. Use one size for both docks.
+    private static final int FOLDED_WIDTH = 34, FOLDED_HEIGHT = 33;
     private static final int ACTION_GAP = 4, WINDOW_SYMBOL_SPACE = 40;
     static final int COLUMN = 250, FULL_COLUMN = 280, BUTTONS = 214;
     static final Color GOLD = GameSkin.ORANGE, INK = new Color(0x201b16), BRONZE = new Color(0x897b64);
@@ -298,16 +301,18 @@ final class MapSidebar extends JPanel {
         return vertical && expanded && active == null;
     }
 
-    /** In a compact dock keep the search field intact and share the top rail with Clear route. */
+    /** Clear route shares the divider when folded or when search needs the extra width. */
     private boolean clearInRail() {
-        return sideTools() && screen.clearRoute.isVisible() && leftX() - 2 * EDGE < 105;
+        return vertical && screen.clearRoute.isVisible() && (!expanded || active == null && leftX() - 2 * EDGE < 105);
     }
 
     int filterTop() {
-        return vertical ? 0 : 5 + lineHeight() + lineGap();
+        if (vertical) return screen.minimize.isVisible() ? DockButton.SIZE : 0;
+        return 5 + lineHeight() + lineGap();
     }
 
     int filterBottom() {
+        if (!window.isVisible() && !screen.clearRoute.isVisible()) return 4;
         return vertical ? FOOTER : footerHeight() + 8;
     }
 
@@ -318,10 +323,21 @@ final class MapSidebar extends JPanel {
         int width, height, x, y;
         int clearWidth = 0, clearX = 0, clearY = 0, clearHeight = 0;
         Font font = actionFont();
-        if (vertical) {
+        if (vertical && !expanded) {
+            width = FOLDED_WIDTH;
+            height = FOLDED_HEIGHT;
+            x = w - width;
+            y = h - height;
+            clearWidth = RAIL_CLEAR;
+            clearY = y;
+            clearHeight = height;
+        } else if (vertical) {
             height = FOOTER - 12;
-            // Size the pair for its longest action so Exit Map stays under the same pointer.
-            width = getFontMetrics(font).stringWidth(WindowAction.EXPAND.text) + WINDOW_SYMBOL_SPACE;
+            // Keep the same click target in both directions. Leave a usable Icons button.
+            FontMetrics fm = getFontMetrics(font);
+            int expand = fm.stringWidth(WindowAction.EXPAND.text) + WINDOW_SYMBOL_SPACE;
+            int back = fm.stringWidth(WindowAction.EXIT.text) + WINDOW_SYMBOL_SPACE;
+            width = max(expand, min(back, rowWidth() - ACTION_GAP - 44));
             int iconWidth = rowWidth() - ACTION_GAP - width;
             x = w - EDGE - width;
             y = h - height - 6;
@@ -339,12 +355,12 @@ final class MapSidebar extends JPanel {
             }
         } else if (!expanded) {
             width = getWidth() - 4;
-            height = 33;
+            height = FOLDED_HEIGHT;
             x = w - width - 2;
             y = h - height - 3;
             clearWidth = width;
             clearX = x;
-            clearY = screen.inlineColumn > 0 ? 38 : 3;
+            clearY = screen.closeCorner.isVisible() ? 38 : 3;
             clearHeight = 31;
         } else if (showingIcons()) {
             height = footerHeight();
@@ -389,14 +405,20 @@ final class MapSidebar extends JPanel {
             x = start + (route && free < 78 ? clearWidth + 5 : 0);
             y = h - height - 5;
         }
-        if (screen.inlineColumn > 0) {
+        if (!window.isVisible()) {
+            // Folded controls and status text use the button's top as their lower edge.
+            // Give them the full height and leave no invisible hit target.
+            window.setBounds(0, h, 0, 0);
+        } else if (screen.inlineColumn > 0) {
             // Align the compact controls with each other on the inventory column.
             width = height = FloatingMapPane.BUTTON;
             x = w - width - FloatingMapPane.INSET;
             y = h - height - FloatingMapPane.INSET;
         }
-        window.describe(windowAction(), width, font, true);
-        window.setBounds(x, y, max(0, width), max(0, height));
+        if (window.isVisible()) {
+            window.describe(windowAction(), width, font, true);
+            window.setBounds(x, y, max(0, width), max(0, height));
+        }
         if (route) {
             screen.clearRoute.setText(clearWidth >= 105 ? "Clear route" : clearWidth >= 67 ? "Clear" : "");
             screen.clearRoute.setBounds(clearX, clearY, clearWidth, clearHeight);
@@ -425,11 +447,12 @@ final class MapSidebar extends JPanel {
         int w = screen.getWidth(), h = screen.getHeight();
         if (expanded && showingIcons()) return new Dimension(vertical ? w : controlWidth(), h);
         if (vertical) {
-            int content = !expanded ? 0 : active == null ? rowsHeight()
+            if (!expanded) return new Dimension(w, FOLDED_HEIGHT);
+            int content = active == null ? rowsHeight()
                 : min(630, max(0, h - FOOTER - RAIL - 60));
             return new Dimension(w, RAIL + content + FOOTER);
         }
-        int width = !expanded ? 38 : active == null ? controlWidth() : RAIL + MapScreen.FLOATING_WIDTH;
+        int width = !expanded ? FOLDED_WIDTH + 4 : active == null ? controlWidth() : RAIL + MapScreen.FLOATING_WIDTH;
         return new Dimension(min(max(0, w - MIN_TERRAIN), width), h);
     }
 
@@ -442,25 +465,28 @@ final class MapSidebar extends JPanel {
     @Override public void doLayout() {
         int w = getWidth(), h = getHeight();
         boolean filters = expanded && showingIcons();
-        boolean tab = vertical || expanded && (active == null || filters);
+        boolean tab = expanded && (vertical || active == null || filters);
         icons.setVisible(tab);
+        if (!tab) icons.setBounds(0, 0, 0, 0);
         icons.setFont(actionFont());
         FontMetrics fm = icons.getFontMetrics(icons.getFont());
         boolean shortBack = vertical && icons.getWidth() < fm.stringWidth("Back to Map") + 8;
         String caption = filters ? (shortBack ? "Back" : "Back to Map") : (vertical ? "Icons" : "Map Icons");
-        icons.setText(caption);
-        icons.glyph = filters || vertical && icons.getWidth() < fm.stringWidth(caption) + 30 ? null : "KEY";
+        // A narrow side dock keeps the same four-square button beside Expand Map.
+        boolean symbolOnly = vertical && !filters && icons.getWidth() < fm.stringWidth(caption) + 30;
+        icons.setText(symbolOnly ? "" : caption);
+        icons.glyph = filters ? null : "KEY";
         String tip = filters ? "Back to Map" : vertical ? "Map Icons" : "Open map icon categories";
         icons.setToolTipText(tip);
         icons.getAccessibleContext().setAccessibleName(tip);
-        boolean inline = screen.inlineColumn > 0;
-        if (inline) {
+        boolean hasClose = screen.closeCorner.isVisible();
+        if (hasClose) {
             int size = FloatingMapPane.BUTTON;
             int gap = FloatingMapPane.INSET;
             screen.closeCorner.setBounds(getX() + w - size - gap, gap, size, size);
         }
         if (tab && !vertical) {
-            int span = inline ? min(rowWidth(), screen.closeCorner.getX() - getX() - rowX() - 4) : rowWidth();
+            int span = hasClose ? min(rowWidth(), screen.closeCorner.getX() - getX() - rowX() - 4) : rowWidth();
             icons.setBounds(getX() + rowX(), 5, span, lineHeight());
         }
         rail.setVisible(!vertical || !filters);
@@ -470,10 +496,12 @@ final class MapSidebar extends JPanel {
             rail.setBounds(0, 0, inset, h);
         } else if (vertical) {
             int start = clearInRail() ? RAIL_CLEAR : 0;
-            rail.setBounds(start, 0, w - start, RAIL);
-            body.setBounds(0, RAIL, w, max(0, h - RAIL - (active == null ? 0 : FOOTER)));
+            int end = expanded || !window.isVisible() ? w : w - FOLDED_WIDTH;
+            int divider = expanded ? RAIL : FOLDED_HEIGHT;
+            rail.setBounds(start, 0, end - start, divider);
+            body.setBounds(0, divider, w, max(0, h - divider - (active == null ? 0 : FOOTER)));
         } else if (!expanded) {
-            int y = (screen.clearRoute.isVisible() ? 37 : 0) + (inline ? 38 : 0);
+            int y = (screen.clearRoute.isVisible() ? 37 : 0) + (hasClose ? 38 : 0);
             rail.setBounds((w - RAIL) / 2, y, RAIL, max(0, window.getY() - y - 3));
         } else {
             int limit = active == null ? rowsHeight() : window.getY() - 2;
@@ -606,28 +634,30 @@ final class MapSidebar extends JPanel {
                 g.translate(getWidth(), 0);
                 g.rotate(Math.PI / 2);
             }
-            int h = bottom ? getWidth() : getHeight(), x = RAIL / 2;
-            // Keep the chevron centered on the whole dock when Clear route shares this row.
-            int y = bottom ? MapSidebar.this.getWidth() / 2 : h / 2;
+            int h = bottom ? getWidth() : getHeight();
+            int thickness = bottom ? getHeight() : getWidth();
+            int x = thickness / 2;
+            // The rotated origin is the rail's right edge. Center on the entire dock.
+            int y = bottom ? getX() + h - MapSidebar.this.getWidth() / 2 : h / 2;
             boolean hot = getModel().isRollover();
             g.setPaint(STONE);
-            g.fillRect(0, 0, RAIL, h);
+            g.fillRect(0, 0, thickness, h);
             g.setColor(INK);
             g.fillRect(0, 0, 2, h);
-            g.fillRect(RAIL - 2, 0, 2, h);
+            g.fillRect(thickness - 2, 0, 2, h);
             g.setColor(BRONZE);
             g.drawLine(2, 0, 2, h);
-            g.drawLine(RAIL - 3, 0, RAIL - 3, h);
-            for (int bolt : new int[]{8, h - 9}) {
-                g.setColor(INK);
-                g.fillOval(x - 3, bolt - 3, 6, 6);
-                g.setColor(BRONZE);
-                g.fillRect(x - 2, bolt - 2, 3, 3);
-            }
+            g.drawLine(thickness - 3, 0, thickness - 3, h);
+            // Anchor to the full divider. Swing clips any rivet covered by a button.
+            // On a portrait dock the rotated axis runs from right to left.
+            int span = bottom ? MapSidebar.this.getWidth() : MapSidebar.this.getHeight();
+            int origin = bottom ? getX() + h - span : -getY();
+            DockButton.rivet(g, x, origin + 8);
+            DockButton.rivet(g, x, origin + span - 9);
             g.setColor(INK);
-            g.fillRoundRect(1, y - 26, RAIL - 2, 52, 7, 7);
+            g.fillRoundRect(x - RAIL / 2 + 1, y - 26, RAIL - 2, 52, 7, 7);
             g.setColor(hot ? GOLD : BRONZE);
-            g.drawRoundRect(1, y - 26, RAIL - 3, 51, 7, 7);
+            g.drawRoundRect(x - RAIL / 2 + 1, y - 26, RAIL - 3, 51, 7, 7);
             rose(g, x, y - 12);
             chevrons(g, x, y + 10, expanded ? 1 : -1, false, 1, hot);
             g.dispose();
@@ -665,8 +695,9 @@ final class MapSidebar extends JPanel {
             GameSkin.drawer(g, w, h, hot);
             g.setFont(getFont());
             int text = g.getFontMetrics().stringWidth(getText());
-            boolean key = glyph != null && text + 30 <= w;
-            int x = (w - text - (key ? 21 : 0)) / 2;
+            boolean key = glyph != null && (vertical || text + 30 <= w);
+            int keySpace = text == 0 ? 12 : 21;
+            int x = (w - text - (key ? keySpace : 0)) / 2;
             if (key) {
                 g.setColor(GOLD);
                 g.fillRect(x, y - 6, 5, 5);
@@ -763,9 +794,9 @@ final class MapSidebar extends JPanel {
 
     enum WindowAction {
         EXPAND("Expand Map", false),
-        FULL("Full Screen", false),
-        EXIT("Exit Map", true),
-        RESTORE("Exit Full Screen", true);
+        FULL("Fullscreen", false),
+        EXIT("Back to Dock", true),
+        RESTORE("Exit Fullscreen", true);
 
         final String text;
         final boolean closes;
@@ -784,11 +815,14 @@ final class MapSidebar extends JPanel {
 
         void describe(WindowAction action, int width, Font font, boolean preferSymbol) {
             setFont(font);
-            int textWidth = getFontMetrics(font).stringWidth(action.text);
-            boolean caption = width >= textWidth + 8;
+            FontMetrics fm = getFontMetrics(font);
+            String label = action == WindowAction.EXIT && width < fm.stringWidth(action.text) + WINDOW_SYMBOL_SPACE
+                ? "Back" : action.text;
+            int textWidth = fm.stringWidth(label);
+            boolean caption = width >= textWidth + (action.closes && preferSymbol ? 34 : 8);
             boolean symbol = !caption || preferSymbol && width >= textWidth + 34;
             glyph = symbol ? (action.closes ? "RESTORE" : "ENLARGE") : null;
-            setText(caption ? action.text : "");
+            setText(caption ? label : "");
             String tip = action.text + (action.closes ? " (Esc)" : "");
             setToolTipText(tip);
             getAccessibleContext().setAccessibleName(tip);

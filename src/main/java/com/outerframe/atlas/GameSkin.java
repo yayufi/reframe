@@ -23,6 +23,10 @@ final class GameSkin {
     static final Color BRASS = new Color(0xe5a432);
     private static final Color GOLD_LIGHT = new Color(0xffcf5d);
     private static final Color GOLD_SHADOW = new Color(0xb36b17);
+    static final Color RETURN_RED = new Color(0xf33838);
+    private static final Color RETURN_HOT = new Color(0xff6565);
+    private static final Color RETURN_LIGHT = new Color(0xff9393);
+    private static final Color RETURN_SHADOW = new Color(0x981414);
     static final Color LIT = new Color(0xffdd78);
     static final Color FIELD = new Color(0x342d25);
     static final TexturePaint PANEL = stone(0x493e33, 4);
@@ -42,7 +46,7 @@ final class GameSkin {
     private GameSkin() {}
 
     /** Small seamless mottled tiles are created just once. Tile offsets are screen independent. */
-    private static TexturePaint stone(int rgb, int contrast) {
+    static TexturePaint stone(int rgb, int contrast) {
         final int size = 64;
         BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);
         Random random = new Random(31337L + rgb);
@@ -117,6 +121,10 @@ final class GameSkin {
     static void windowCorners(Graphics2D g, int x, int y, int w, int h, int length,
                               boolean restore, boolean hot) {
         crisp(g);
+        Color face = restore ? RETURN_RED : BRASS;
+        Color lit = restore ? RETURN_HOT : LIT;
+        Color shine = restore ? RETURN_LIGHT : GOLD_LIGHT;
+        Color shade = restore ? RETURN_SHADOW : GOLD_SHADOW;
         int weight = max(2, (length + 2) / 3);
         int rim = weight >= 3 ? 2 : 1;
         // Only the large exit control has room for shafts beyond the bracket heads.
@@ -127,14 +135,14 @@ final class GameSkin {
             int v = top ? y : y + h - length;
             boolean barLeft = left != restore, barTop = top != restore;
             bracket(g, u - rim, v - rim, length + 2 * rim, weight + 2 * rim, barLeft, barTop, tail, EDGE);
-            bracket(g, u, v, length, weight, barLeft, barTop, tail, hot ? WHITE : GOLD_LIGHT);
+            bracket(g, u, v, length, weight, barLeft, barTop, tail, hot ? WHITE : shine);
             if (weight >= 5) {
                 bracket(g, u + rim, v + rim, length - rim, weight - rim, barLeft, barTop, tail,
-                    hot ? BRASS : GOLD_SHADOW);
+                    hot ? face : shade);
                 bracket(g, u + rim, v + rim, length - 2 * rim, weight - 2 * rim, barLeft, barTop, tail,
-                    hot ? LIT : BRASS);
+                    hot ? lit : face);
             } else {
-                bracket(g, u + 1, v + 1, length - 1, weight - 1, barLeft, barTop, tail, hot ? LIT : BRASS);
+                bracket(g, u + 1, v + 1, length - 1, weight - 1, barLeft, barTop, tail, hot ? lit : face);
             }
         }
     }

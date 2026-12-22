@@ -19,7 +19,7 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Reframe 0.6.14 - local RuneLite development client
+echo Reframe 0.6.33 - local RuneLite development client
 echo Unreviewed QA build. For no-login tests use Test-Reframe.cmd.
 echo The classic layout remains inactive outside OSRS revision 243.
 echo Select Resizable - Classic Layout in game. For the classic look, turn off
@@ -27,13 +27,17 @@ echo Transparent Chatbox and Transparent Side Panel. With transparent chat on,
 echo the game view extends behind messages.
 echo Disable Letterbox and Fixed Resizable Hybrid.
 echo Wide chat is automatic. Large bank is on by default.
-echo Allow chat minimization is off by default.
+echo Click a chat tab while banking to show chat. Click the same tab to expand the bank again.
+echo Minimizable chat is off by default.
 echo The map uses bundled map pictures and game data. No map service is needed.
-echo For an on-demand map, turn off Show map panel and set Toggle map hotkey
-echo or enable Replace globe shortcuts. Use Off under Classic scale for map only.
-echo Expand Map and Exit Map share one button. Full Screen is at the bottom right of the floating map.
-echo Map Options lets the panel button, hotkey and globe open full screen by default.
-echo Drag anywhere on the compass pad to pan. Press Esc or click X to return to your character.
+echo Enable Reframe's Map and set Map hotkey or enable Use OSRS globe.
+echo In Fixed Mode and Resizable - Modern Layout, the map opens without a dock.
+echo Return to Classic to restore your scale and dock. Set Classic scale to Off for map only.
+echo Click the minus on the dock to hide it. Click the plus in the same spot to restore it.
+echo In Classic and Modern, use the bottom-right icon for Fullscreen.
+echo In Fixed Mode, both globe options open the same map.
+echo In Modern, move the map by its top grip and resize it by any edge.
+echo Click X, press Esc or use the map hotkey to close either map view.
 echo Click a marked entrance to visit a dungeon. Right-click a dungeon map to go up one level.
 echo Click Center Map or the yellow You arrow to return to your character. Drag with the middle button to pan.
 echo With Shortest Path enabled, Shift-click to set a route. Shift-click again to clear.

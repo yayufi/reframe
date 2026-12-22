@@ -380,6 +380,7 @@ public final class AtlasService implements PinnedMapHost.Window {
         var occupied = new ArrayList<Rectangle>();
         if (view.playerArrow != null) occupied.add(view.playerArrow.shape.getBounds());
         if (view.routeArrow != null) occupied.add(view.routeArrow.shape.getBounds());
+        if (!view.dockButton.isEmpty()) occupied.add(view.dockButton);
         if (view.cornerButtons) {
             occupied.add(FloatingMapPane.reserved(view.width(), view.height(), false));
             occupied.add(FloatingMapPane.reserved(view.width(), view.height(), true));
@@ -396,8 +397,7 @@ public final class AtlasService implements PinnedMapHost.Window {
             if (mark.snap) {
                 var edge = view.edge(x + w / 2.0, y + h / 2.0, w / 2.0 + 3, h / 2.0 + 3);
                 bounds.setLocation((int) Math.round(edge.getX() - w / 2.0), (int) Math.round(edge.getY() - h / 2.0));
-                if (bounds.x != x || bounds.y != y || view.cornerButtons && FloatingMapPane.obstructed(
-                    view.width(), view.height(), bounds.x, bounds.y, w, h)) {
+                if (bounds.x != x || bounds.y != y || view.obstructed(bounds.x, bounds.y, w, h)) {
                     separatePins(bounds, occupied, view.width(), view.height());
                 }
             }
@@ -592,9 +592,9 @@ public final class AtlasService implements PinnedMapHost.Window {
             case "invertMapSide":
             case "mapGap":
             case "lockMapSize":
-            case "includeMapInScreenshots":
             case "mapHorizontalBounds":
             case "mapVerticalBounds":
+            case MAP_MODERN_BOUNDS:
                 screens(s -> {
                     if (fullMap != null) fullMap.place();
                 });
@@ -644,9 +644,9 @@ public final class AtlasService implements PinnedMapHost.Window {
     }
 
     /** Called only on the EDT. A null game is a temporary suspension. */
-    public void syncFrame(java.awt.Rectangle game, java.awt.Dimension canvasSize) {
+    public void syncFrame(java.awt.Rectangle game, java.awt.Dimension canvasSize, PinnedMapHost.Mode mode) {
         if (fullMap != null) {
-            fullMap.syncFrame(game, canvasSize);
+            fullMap.syncFrame(game, canvasSize, mode);
         }
     }
 }

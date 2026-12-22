@@ -26,6 +26,9 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JSpinner;
+import javax.swing.JToolTip;
+import javax.swing.plaf.basic.BasicHTML;
+import javax.swing.text.View;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.Keybind;
@@ -90,10 +93,10 @@ public class SettingsCogTest
         List<JButton> sections = controls(settings, JButton.class)
             .filter(b -> "Expand".equals(b.getToolTipText())).collect(Collectors.toList());
         assertEquals(2, sections.size());
-        List<String> titles = List.of("Map Options", "Map Panel Layout");
+        List<String> titles = List.of("Map Options", "Docked Map");
         List<Container> groups = List.of(
-            checkbox(settings, "Show map panel").getParent().getParent(),
-            checkbox(settings, "Vertical layout").getParent().getParent());
+            checkbox(settings, "Use OSRS globe").getParent().getParent(),
+            checkbox(settings, "Enable Docked Map").getParent().getParent());
         for (int i = 0; i < sections.size(); i++)
         {
             String title = titles.get(i);
@@ -140,6 +143,21 @@ public class SettingsCogTest
         return buffer.getRGB(0, 0, w, h, null, 0, w);
     }
 
+    private static void checkSpacing(Container section, int index, ConfigManager manager, String key)
+    {
+        Container row = (Container) section.getComponent(index);
+        assertEquals(key, 1, row.getComponentCount());
+        JLabel label = (JLabel) row.getComponent(0);
+        assertTrue(key, row.isVisible() && label.isVisible());
+        assertNull(key, label.getToolTipText());
+        int height = label.getPreferredSize().height;
+        int line = label.getFontMetrics(label.getFont()).getHeight();
+        assertTrue(key, height >= line / 2 && height < 2 * line);
+        label.setSize(203, height);
+        assertFalse(key, Arrays.stream(labelPixels(label)).anyMatch(pixel -> (pixel >>> 24) != 0));
+        assertNull(key, manager.getConfiguration(GROUP, key));
+    }
+
     private static void checkNote(JLabel note, boolean spaceAbove)
     {
         // Exercise RuneLite's own hover handler. It changes the JLabel foreground,
@@ -150,8 +168,14 @@ public class SettingsCogTest
         assertTrue(Arrays.stream(idle).anyMatch(pixel -> (pixel >>> 24) != 0));
         int line = note.getWidth() * note.getFontMetrics(note.getFont()).getHeight();
         int start = spaceAbove ? 0 : idle.length - line;
-        assertFalse(spaceAbove ? "Leave a blank line below Default zoom" : "Leave a blank line above Classic scale",
+        assertFalse(spaceAbove ? "Leave a blank line below Default zoom" : "Leave a blank line below setup",
             Arrays.stream(idle, start, start + line).anyMatch(pixel -> (pixel >>> 24) != 0));
+        if (!spaceAbove)
+        {
+            assertTrue(Arrays.stream(idle, 0, line).anyMatch(pixel -> pixel == 0xffffffff));
+            assertTrue(Arrays.stream(idle, line, start).anyMatch(pixel -> pixel == 0xffffffff));
+            assertFalse("No gray divider below setup", Arrays.stream(idle).anyMatch(pixel -> pixel == 0xff505050));
+        }
         note.dispatchEvent(new MouseEvent(note, MouseEvent.MOUSE_ENTERED, 0L, 0, 1, 1, 0, false));
         int[] hovered = labelPixels(note);
         note.dispatchEvent(new MouseEvent(note, MouseEvent.MOUSE_EXITED, 0L, 0, -1, -1, 0, false));
@@ -213,16 +237,36 @@ public class SettingsCogTest
             JLabel scaleLabel = controls(scale.getParent(), JLabel.class)
                 .filter(label -> scaleTitle.equals(label.getText())).findFirst().orElseThrow();
             Container rows = scale.getParent().getParent();
-            Container first = (Container) rows.getComponent(0);
-            assertSame(scale.getParent(), rows.getComponent(1));
+            assertSame(scale.getParent(), rows.getComponent(0));
+            JLabel setup = controls(settings, JLabel.class)
+                .filter(l -> l.getText().contains("In-game instructions")).findFirst().orElseThrow();
+            Container first = setup.getParent();
+            assertFalse(javax.swing.SwingUtilities.isDescendingFrom(setup, rows));
             assertEquals(1, first.getComponentCount());
-            JLabel setup = (JLabel) first.getComponent(0);
             assertTrue(first.isVisible() && setup.isVisible());
-            assertTrue(setup.getText().contains("In-game setup"));
-            assertTrue(setup.getText().contains("Select Resizable - Classic Layout"));
-            assertTrue(setup.getText().contains("Turn off Transparent Chatbox"));
-            assertTrue(setup.getText().contains("with click-through."));
+            assertFalse(setup.getText().contains("In-game setup"));
+            assertTrue(setup.getText().contains("<b>In-game instructions:</b>"));
+            assertTrue(setup.getText().contains("Select [Resizable - Classic Layout]"));
+            assertTrue(setup.getText().contains("Disable [Transparent Chatbox]"));
+            assertFalse(setup.getText().contains("click-through"));
             checkNote(setup, false);
+            JLabel general = controls(settings, JLabel.class)
+                .filter(l -> "General Settings".equals(l.getText())).findFirst().orElseThrow();
+            JButton button = controls(general.getParent(), JButton.class).findFirst().orElseThrow();
+            assertTrue(rows.isVisible());
+            button.doClick(0);
+            assertFalse(rows.isVisible());
+            assertTrue(first.isVisible());
+            button.doClick(0);
+            assertTrue(rows.isVisible());
+            assertEquals(8, rows.getComponentCount());
+            checkSpacing(rows, 2, manager, "scaleSpacing");
+            checkSpacing(rows, 5, manager, "bankSpacing");
+            assertSame(rows.getComponent(6), checkbox(rows, "Large bank").getParent());
+            assertSame(rows.getComponent(7), checkbox(rows, "Minimizable chat").getParent());
+            JLabel custom = controls(rows.getComponent(1), JLabel.class)
+                .filter(l -> l.getText().endsWith(">Custom")).findFirst().orElseThrow();
+            assertTooltip(custom, "Custom under Classic scale", "100% to 400%");
             assertNull(manager.getConfiguration(GROUP, "setupNote"));
             assertTooltip(scaleLabel, "game frame", "Auto", "largest preset", "map panel");
             String scaleTip = scaleLabel.getToolTipText().toLowerCase(Locale.ROOT);
@@ -230,7 +274,8 @@ public class SettingsCogTest
             int last = scale.getItemCount() - 1;
             assertEquals(OuterFrameConfig.Preset.CUSTOM, scale.getItemAt(last - 1));
             assertEquals(OuterFrameConfig.Preset.AUTO, scale.getItemAt(last));
-            assertEquals("Auto (fit window)", scale.getItemAt(last).toString());
+            assertEquals(List.of("Off (map only)", "100% (native)", "110%", "118%", "125%", "150%", "175%", "200%", "250%", "300%", "400%", "Custom", "Auto"),
+                Arrays.stream(OuterFrameConfig.Preset.values()).map(Object::toString).collect(Collectors.toList()));
             if (n == 0)
             {
                 assertEquals(initialPreset, scale.getSelectedItem());
@@ -246,14 +291,14 @@ public class SettingsCogTest
                 assertEquals(initialPreset.name(), manager.getConfiguration(GROUP, "preset"));
             }
             List<JButton> sections = openMapSections(settings);
-            JCheckBox panelToggle = checkbox(settings, "Show map panel");
+            JCheckBox panelToggle = checkbox(settings, "Enable Docked Map");
             JLabel panelLabel = controls(panelToggle.getParent(), JLabel.class)
-                .filter(l -> "Show map panel".equals(l.getText())).findFirst().orElseThrow();
+                .filter(l -> "Enable Docked Map".equals(l.getText())).findFirst().orElseThrow();
             assertTooltip(panelLabel, "margin beside the game", "active Classic scale");
             String panelTip = panelLabel.getToolTipText().toLowerCase(Locale.ROOT);
             assertFalse(panelTip.contains("hotkey") || panelTip.contains("globe") || panelTip.contains("when off"));
             JLabel keyLabel = controls(settings, JLabel.class)
-                .filter(l -> "Toggle map hotkey".equals(l.getText())).findFirst().orElseThrow();
+                .filter(l -> "Map hotkey".equals(l.getText())).findFirst().orElseThrow();
             assertTooltip(keyLabel, "default view", "close either view");
             JButton key = controls(keyLabel.getParent(), JButton.class).findFirst().orElseThrow();
             Keybind ctrlM = new Keybind(KeyEvent.VK_M, KeyEvent.CTRL_DOWN_MASK);
@@ -285,18 +330,26 @@ public class SettingsCogTest
                 scale.setSelectedItem(original);
                 assertTrue(OuterFrameConfig.panelEnabled(config));
             }
+            assertFalse(panelToggle.getParent().getParent().isVisible());
+            sections.get(1).doClick(0);
+            assertTrue(panelToggle.getParent().getParent().isVisible());
             panelToggle.doClick(0);
             assertEquals(n == 1, config.showMapPanel());
             assertEquals(Boolean.toString(n == 1), manager.getConfiguration(GROUP, "pinMapStrip"));
             assertNull(manager.getConfiguration(GROUP, "showMapPanel"));
             assertEquals(n == 1, OuterFrameConfig.panelEnabled(config));
             assertEquals(n == 1, config.pinnedMap());
-            assertFalse(checkbox(settings, "Vertical layout").getParent().getParent().isVisible());
             assertFalse(controls(settings, JLabel.class).anyMatch(l -> "Show in game".equals(l.getText())));
-            sections.get(1).doClick(0);
-            JCheckBox vertical = checkbox(settings, "Vertical layout");
-            JCheckBox invert = checkbox(settings, "Invert default side");
-            JCheckBox lock = checkbox(settings, "Lock position and size");
+            JCheckBox vertical = checkbox(settings, "Portrait mode");
+            JCheckBox invert = checkbox(settings, "Switch sides");
+            JLabel portraitLabel = controls(vertical.getParent(), JLabel.class).findFirst().orElseThrow();
+            JLabel oppositeLabel = controls(invert.getParent(), JLabel.class).findFirst().orElseThrow();
+            assertTooltip(portraitLabel, "tall map on the left", "controls below", "wide map below the game");
+            assertTooltip(oppositeLabel, "bottom to top", "in Portrait mode", "left to right", "saved Resizable positions");
+            JLabel lockLabel = controls(settings, JLabel.class)
+                .filter(l -> l.getText().endsWith(">Lock position and size")).findFirst().orElseThrow();
+            assertTooltip(lockLabel, "Lock the position and size", "drag the map to pan");
+            JCheckBox lock = checkbox(settings, lockLabel.getText());
             assertFalse(controls(settings, JLabel.class).anyMatch(label ->
                 "Guard black margins".equals(label.getText()) || "Snap map now".equals(label.getText())
                     || "Lock map position".equals(label.getText()) || "Lock custom size".equals(label.getText())
@@ -321,6 +374,8 @@ public class SettingsCogTest
                 assertEquals(OuterFrameConfig.Snap.LEFT, OuterFrameConfig.Snap.from(config));
                 invert.doClick(0);
                 assertEquals(OuterFrameConfig.Snap.RIGHT, OuterFrameConfig.Snap.from(config));
+                assertEquals("true", manager.getConfiguration(GROUP, "verticalMap"));
+                assertEquals("true", manager.getConfiguration(GROUP, "invertMapSide"));
             }
             JComboBox<?> sizing = controls(settings, JComboBox.class)
                 .filter(box -> box.getSelectedItem() instanceof OuterFrameConfig.MapSizing).findFirst().orElseThrow();
@@ -340,44 +395,39 @@ public class SettingsCogTest
             assertEquals(wasLocked, config.lockMapSize());
             var generalPanel = keyLabel.getParent().getParent();
             assertTrue(generalPanel.isVisible());
-            assertEquals(6, generalPanel.getComponentCount());
+            assertEquals(7, generalPanel.getComponentCount());
+            checkSpacing(generalPanel, 4, manager, "zoomSpacing");
             var layoutSection = padding.getParent().getParent();
             assertNotSame(generalPanel, layoutSection);
             assertEquals(6, layoutSection.getComponentCount());
             assertSame(layoutSection, vertical.getParent().getParent());
             assertSame(layoutSection, invert.getParent().getParent());
+            assertEquals(1, layoutSection.getComponentZOrder(vertical.getParent()));
+            assertEquals(2, layoutSection.getComponentZOrder(invert.getParent()));
             assertSame(layoutSection, sizing.getParent().getParent());
             assertTrue(controls(sizing.getParent(), JLabel.class)
                 .anyMatch(l -> "Panel size".equals(l.getText())));
             assertSame(layoutSection, lock.getParent().getParent());
-            JLabel captureLabel = controls(layoutSection, JLabel.class)
-                .filter(l -> "Include in screenshots".equals(l.getText())).findFirst().orElseThrow();
-            assertTooltip(captureLabel, "pinned map panel", "RuneLite screenshots", "reduce rendering work");
-            JCheckBox capture = controls(captureLabel.getParent(), JCheckBox.class).findFirst().orElseThrow();
-            assertEquals(n == 0, capture.isSelected());
-            assertEquals(n == 0, config.includeMapInScreenshots());
-            capture.doClick(0);
-            assertEquals(n == 1, config.includeMapInScreenshots());
-            assertEquals(Boolean.toString(n == 1), manager.getConfiguration(GROUP, "includeMapInScreenshots"));
+            assertSame(layoutSection, panelToggle.getParent().getParent());
+            assertEquals(0, layoutSection.getComponentZOrder(panelToggle.getParent()));
+            assertFalse(controls(settings, JLabel.class).anyMatch(l -> "Include in screenshots".equals(l.getText())));
             assertNull(manager.getConfiguration(GROUP, "routeHeading"));
             JLabel chat = controls(settings, JLabel.class)
-                .filter(l -> "Allow chat minimization".equals(l.getText())).findFirst().orElseThrow();
+                .filter(l -> "Minimizable chat".equals(l.getText())).findFirst().orElseThrow();
             JCheckBox minimize = controls(chat.getParent(), JCheckBox.class).findFirst().orElseThrow();
             assertEquals(n == 1, minimize.isSelected());
             minimize.doClick(0);
             assertEquals(n == 0, config.allowChatMinimization());
             JLabel globe = controls(settings, JLabel.class)
-                .filter(l -> "Replace globe shortcuts".equals(l.getText())).findFirst().orElseThrow();
+                .filter(l -> "Use OSRS globe".equals(l.getText())).findFirst().orElseThrow();
             JCheckBox shortcut = controls(globe.getParent(), JCheckBox.class).findFirst().orElseThrow();
-            assertSame(generalPanel, panelToggle.getParent().getParent());
             assertSame(generalPanel, globe.getParent().getParent());
-            assertEquals(0, generalPanel.getComponentZOrder(panelToggle.getParent()));
             assertEquals(1, generalPanel.getComponentZOrder(keyLabel.getParent()));
             assertEquals(2, generalPanel.getComponentZOrder(globe.getParent()));
             JLabel zoom = controls(generalPanel, JLabel.class)
                 .filter(l -> "Default zoom".equals(l.getText())).findFirst().orElseThrow();
-            assertEquals(4, generalPanel.getComponentZOrder(zoom.getParent()));
-            Container lastRow = (Container) generalPanel.getComponent(5);
+            assertEquals(5, generalPanel.getComponentZOrder(zoom.getParent()));
+            Container lastRow = (Container) generalPanel.getComponent(6);
             assertEquals(1, lastRow.getComponentCount());
             JLabel routeNote = (JLabel) lastRow.getComponent(0);
             assertTrue(lastRow.isVisible() && routeNote.isVisible());
@@ -389,11 +439,21 @@ public class SettingsCogTest
             assertNull(manager.getConfiguration(GROUP, "routeNote"));
             assertTooltip(globe, "Left-click the OSRS globe", "Right-click", "Floating World Map",
                 "Fullscreen World Map", "Other globe actions stay unchanged");
+            String fullScreenTitle = OuterFrameConfig.class.getMethod("fullScreenDefault").getAnnotation(ConfigItem.class).name();
             JLabel fullScreenLabel = controls(generalPanel, JLabel.class)
-                .filter(l -> "Open full screen by default".equals(l.getText())).findFirst().orElseThrow();
-            assertTooltip(fullScreenLabel, "entire RuneLite window", "black margins",
-                "sidebar stays visible", "panel button", "hotkey", "OSRS globe shortcut");
-            JCheckBox fullScreen = checkbox(generalPanel, "Open full screen by default");
+                .filter(l -> fullScreenTitle.equals(l.getText())).findFirst().orElseThrow();
+            assertEquals("Fullscreen spans entire client", fullScreenTitle);
+            assertTrue("Fullscreen label too wide for the sidebar checkbox", fullScreenLabel.getPreferredSize().width <= 179);
+            assertTooltip(fullScreenLabel, "By default", "entire RuneLite window", "black margins",
+                "sidebar stays visible", "panel button", "hotkey", "OSRS globe shortcut", "Fixed Mode");
+            // Verify the title and the last shortcut both render in the tooltip.
+            JToolTip tip = fullScreenLabel.createToolTip();
+            tip.setTipText(fullScreenLabel.getToolTipText());
+            View html = (View) tip.getClientProperty(BasicHTML.propertyKey);
+            assertNotNull(html);
+            String rendered = html.getDocument().getText(0, html.getDocument().getLength());
+            assertTrue(rendered.contains("Fullscreen spans") && rendered.contains("OSRS globe shortcut"));
+            JCheckBox fullScreen = checkbox(generalPanel, fullScreenLabel.getText());
             assertEquals(3, generalPanel.getComponentZOrder(fullScreen.getParent()));
             assertEquals(n == 1, fullScreen.isSelected());
             assertEquals(n == 1, config.fullScreenDefault());
@@ -404,6 +464,8 @@ public class SettingsCogTest
             assertEquals(n == 1, config.globeExpands());
             JLabel map = controls(settings, JLabel.class)
                 .filter(l -> "Enable Reframe's Map".equals(l.getText())).findFirst().orElseThrow();
+            assertSame(generalPanel, map.getParent().getParent());
+            assertEquals(0, generalPanel.getComponentZOrder(map.getParent()));
             JCheckBox toggle = controls(map.getParent(), JCheckBox.class).findFirst().orElseThrow();
             assertEquals(n == 1, toggle.isSelected());
             // Exercise both directions through the actual cog with the plugin stopped.
@@ -488,9 +550,10 @@ public class SettingsCogTest
             {
                 continue;
             }
-            if ("setupNote".equals(item.keyName()) || "routeNote".equals(item.keyName()))
+            if (List.of("setupNote", "routeNote", "scaleSpacing", "bankSpacing", "zoomSpacing").contains(item.keyName()))
             {
                 assertEquals(Void.class, method.getReturnType());
+                assertNull(method.invoke(defaults));
                 assertNull(method.invoke(config));
                 assertNull(manager.getConfiguration(GROUP, item.keyName()));
                 continue;
@@ -502,6 +565,24 @@ public class SettingsCogTest
                 assertNotNull(item.keyName(), manager.getConfiguration(GROUP, item.keyName()));
             }
         }
+    }
+
+    @Test
+    public void savedQuadPresetAndCustomPercentageStayIndependent() throws Exception
+    {
+        ConfigManager manager = newProfile();
+        manager.setConfiguration(GROUP, "preset", "QUAD");
+        manager.setConfiguration(GROUP, "percent", "117");
+        OuterFrameConfig config = new OuterFramePlugin().provideConfig(manager);
+        manager.setDefaultConfiguration(config, false);
+        assertEquals(OuterFrameConfig.Preset.QUAD, config.preset());
+        assertEquals(400, ScalePlan.request(config));
+        assertEquals(117, config.percent());
+        manager.setConfiguration(GROUP, "preset", "CUSTOM");
+        assertEquals(117, ScalePlan.request(config));
+        manager.setConfiguration(GROUP, "preset", "QUAD");
+        assertEquals(400, ScalePlan.request(config));
+        assertEquals("117", manager.getConfiguration(GROUP, "percent"));
     }
 
     @Test

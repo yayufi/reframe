@@ -217,8 +217,9 @@ public class MapPlacementTest {
                 JPanel frame = host.frame();
                 frame.setSize(842, 358);
                 frame.doLayout();
-                assertEquals(1, frame.getComponentCount());
-                assertSame(screen, frame.getComponent(0));
+                assertEquals(2, frame.getComponentCount());
+                assertSame(screen.minimize, frame.getComponent(0));
+                assertSame(screen, frame.getComponent(1));
                 assertEquals(new Rectangle(7, 9, 828, 340), screen.getBounds());
                 assertEquals(Cursor.DEFAULT_CURSOR, frame.getCursor().getType());
                 assertEquals(0, frame.getMouseMotionListeners().length);
@@ -318,7 +319,7 @@ public class MapPlacementTest {
                         if (config.verticalMap()) panel.setBounds(255, 146, 338, 305);
                         else panel.setBounds(157, 245, 331, 280);
                     }
-                    host.syncFrame(game, size);
+                    host.syncFrame(game, size, com.outerframe.PinnedMapHost.Mode.CLASSIC);
                     host.watchedCanvas = new Canvas() {
                         @Override public boolean isShowing() { return true; }
                         @Override public Point getLocationOnScreen() { return new Point(0, 0); }
@@ -366,7 +367,7 @@ public class MapPlacementTest {
                     assertTrue(screen.clearRoute.isVisible());
                     assertFalse(host.maximised);
                     assertTrue(host.visible);
-                    host.syncFrame(null, null);
+                    host.syncFrame(null, null, null);
                     assertFalse(host.visible);
                 } finally {
                     host.dispose();

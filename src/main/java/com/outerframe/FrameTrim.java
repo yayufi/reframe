@@ -7,7 +7,9 @@ import java.util.Map;
 import net.runelite.api.Client;
 import net.runelite.api.SpritePixels;
 import net.runelite.api.gameval.InterfaceID.Toplevel;
+import net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch;
 import net.runelite.api.gameval.SpriteID;
+import net.runelite.api.widgets.Widget;
 
 /** Native fixed-frame decoration absent from the resizable widget tree. Client thread only. */
 final class FrameTrim
@@ -17,12 +19,14 @@ final class FrameTrim
     private final Piece[] pieces = {
         left,
         new Piece(Toplevel.GAMEFRAME_GRAPHIC0, SpriteID.MAIN_TOP, 0, 0, 717, 4),
-        new Piece(Toplevel.GAMEFRAME_GRAPHIC1, SpriteID.MINI_TOPRIGHT, 717, 0, 48, 4),
-        new Piece(Toplevel.MAPCONTAINER_GRAPHIC0, SpriteID.MINI_BOTTOM, 516, 160, 249, 8),
-        new Piece(Toplevel.MAPCONTAINER_GRAPHIC1, SpriteID.MINI_LEFT, 516, 4, 29, 156),
-        new Piece(Toplevel.MAPCONTAINER_GRAPHIC2, SpriteID.MINI_RIGHT, 717, 4, 48, 156),
-        new Piece(Toplevel.GAMEFRAME_GRAPHIC6, SpriteID.SIDE_BACKGROUND_LEFT2, 519, 338, 28, 128)
+        new Piece(Toplevel.GAMEFRAME_GRAPHIC1, SpriteID.MINI_TOPRIGHT, 717, 0, 48, 4)
     };
+    private final Piece[] minimap = {
+        new Piece(Toplevel.MAPCONTAINER_GRAPHIC0, SpriteID.MINI_BOTTOM, 0, 156, 249, 8),
+        new Piece(Toplevel.MAPCONTAINER_GRAPHIC1, SpriteID.MINI_LEFT, 0, 0, 29, 156),
+        new Piece(Toplevel.MAPCONTAINER_GRAPHIC2, SpriteID.MINI_RIGHT, 201, 0, 48, 156)
+    };
+    private final Piece side = new Piece(Toplevel.GAMEFRAME_GRAPHIC6, SpriteID.SIDE_BACKGROUND_LEFT2, 3, 171, 28, 128);
 
     void draw(Graphics2D g, Client client, Frame f, int sceneHeight, boolean extendSides)
     {
@@ -40,11 +44,36 @@ final class FrameTrim
         Map<Integer, SpritePixels> sprites = client.getSpriteOverrides();
         for (Piece p : pieces)
         {
-            p.refresh(client, widgets, sprites);
-            if (p.image != null)
+            p.draw(g, client, widgets, sprites, f.x, f.y);
+        }
+
+        // Read the resolved parent positions. Decorations follow RuneLite's placement,
+        // including a saved snap or reset, without changing any widget or anchor.
+        Widget map = client.getWidget(ToplevelOsrsStretch.MAP_CONTAINER);
+        Widget inventory = client.getWidget(ToplevelOsrsStretch.SIDE_MENU);
+        if (map == null || !map.isHidden())
+        {
+            int x = map == null ? 516 : map.getRelativeX();
+            int y = map == null ? 4 : map.getRelativeY();
+            // The fixed bottom seam is one pixel taller than the movable parent.
+            // At the bottom edge that pixel would bleed into the overlay margin.
+            Graphics2D local = (Graphics2D) g.create(f.x, f.y, f.width, f.height);
+            try
             {
-                g.drawImage(p.image, f.x + p.x, f.y + p.y, p.w, p.h, null);
+                for (Piece p : minimap)
+                {
+                    p.draw(local, client, widgets, sprites, x, y);
+                }
             }
+            finally
+            {
+                local.dispose();
+            }
+        }
+        if (inventory == null || !inventory.isHidden())
+        {
+            side.draw(g, client, widgets, sprites, f.x + (inventory == null ? 516 : inventory.getRelativeX()),
+                f.y + (inventory == null ? 167 : inventory.getRelativeY()));
         }
         if (extendSides && left.image != null)
         {
@@ -72,7 +101,17 @@ final class FrameTrim
             this.h = h;
         }
 
-        void refresh(Client client, Map<Integer, SpritePixels> widgets, Map<Integer, SpritePixels> sprites)
+        void draw(Graphics2D g, Client client, Map<Integer, SpritePixels> widgets,
+                  Map<Integer, SpritePixels> sprites, int left, int top)
+        {
+            refresh(client, widgets, sprites);
+            if (image != null)
+            {
+                g.drawImage(image, left + x, top + y, w, h, null);
+            }
+        }
+
+        private void refresh(Client client, Map<Integer, SpritePixels> widgets, Map<Integer, SpritePixels> sprites)
         {
             SpritePixels current = widgets.get(widgetId);
             if (current == null)

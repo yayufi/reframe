@@ -99,22 +99,21 @@ final class RoutePreview implements MapView.Overlay {
         RoundRectangle2D hit;
         if (end == null || end.getPlane() != view.plane) {
             // Separate charts and floors have no reliable compass bearing.
-            var edge = view.placeRouteArrow(view.width() * .5, view.height() * 2.0);
+            var edge = view.placeRouteArrow(view.width() * .5, view.height() * 2.0, true);
             int x = (int) Math.round(edge.getX()), y = (int) Math.round(edge.getY());
             paintFlag(g, x, y - 5);
             PlayerMarker.label(g, view.text, "Route", x, y + 10);
-            hit = new RoundRectangle2D.Double(x - 22, y - 39, 44, 59, 8, 8);
+            hit = flagHit(x, y);
         } else {
             double x = view.screenX(end.getX() + .5), y = view.screenY(end.getY() + .5);
             // If even the flag tip or target dot runs under a button, use a clickable edge marker.
-            boolean covered = view.cornerButtons && FloatingMapPane.obstructed(view.width(), view.height(),
-                x - 13, y - 32, 26, 40);
+            boolean covered = view.obstructed(x - 13, y - 32, 26, 40);
             if (!covered && x >= 13 && x < view.width() - 13 && y >= 32 && y < view.height() - 8) {
                 view.routeFlag = new java.awt.Rectangle((int) Math.round(x) - 13, (int) Math.round(y) - 32, 26, 40);
                 paintFlag(g, (int) Math.round(x), (int) Math.round(y));
                 return;
             }
-            var edge = view.placeRouteArrow(x, y);
+            var edge = view.placeRouteArrow(x, y, false);
             double bearing = Math.atan2(y - view.height() * .5, x - view.width() * .5);
             hit = PlayerMarker.pointer(g, view.text, edge.getX(), edge.getY(), bearing, 1, DESTINATION, "Route");
         }
@@ -123,6 +122,10 @@ final class RoutePreview implements MapView.Overlay {
         view.routeArrow = new MapView.Control(hit, () -> {
             if (point.equals(target)) view.focus(point);
         }, point, "Show route destination");
+    }
+
+    static RoundRectangle2D flagHit(int x, int y) {
+        return new RoundRectangle2D.Double(x - 22, y - 39, 44, 59, 8, 8);
     }
 
     private static void paintFlag(Graphics2D g, int x, int y) {

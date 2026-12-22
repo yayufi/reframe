@@ -1,11 +1,13 @@
 package com.outerframe.atlas;
 
 import com.outerframe.OuterFrameConfig;
+import com.outerframe.PinnedMapHost.Mode;
 import java.awt.Canvas;
 import java.awt.Dimension;
 import java.awt.Frame;
 import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.JComponent;
@@ -13,6 +15,11 @@ import javax.swing.JLayer;
 import javax.swing.JWindow;
 import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
+import net.runelite.api.MenuAction;
+import net.runelite.api.MenuEntry;
+import net.runelite.api.events.MenuOpened;
+import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.config.Keybind;
 import net.runelite.client.events.ConfigChanged;
@@ -23,11 +30,14 @@ import static org.mockito.Mockito.*;
 
 /** Use the real Swing controls and host with a simulated game canvas and native window. */
 public class OnDemandWindowTest {
-    private static final class Preferences implements OuterFrameConfig {
-        boolean pinned, preferFull, vertical;
-        boolean screenshots = true;
-        @Override public boolean includeMapInScreenshots() { return screenshots; }
+    static final class Preferences implements OuterFrameConfig {
+        boolean pinned, preferFull, vertical, invert;
+        int gap = 18;
+        @Override public int mapGap() { return gap; }
+        @Override public boolean invertMapSide() { return invert; }
         String custom = "";
+        String modern = "";
+        @Override public String mapModernBounds() { return modern; }
         @Override public boolean fullScreenDefault() { return preferFull; }
         @Override public boolean verticalMap() { return vertical; }
         @Override public String mapHorizontalBounds() { return custom; }
@@ -39,7 +49,7 @@ public class OnDemandWindowTest {
         @Override public Preset preset() { return scale; }
     }
 
-    private static final class Desktop implements AutoCloseable {
+    static final class Desktop implements AutoCloseable {
         final Preferences prefs = new Preferences();
         final Client client = mock(Client.class);
         final Frame owner = mock(Frame.class);
@@ -97,7 +107,7 @@ public class OnDemandWindowTest {
             assertNull(v.selected());
         }
         void sync() {
-            host.syncFrame(game, view.getSize());
+            host.syncFrame(game, view.getSize(), Mode.CLASSIC);
         }
         void check(boolean ready, boolean visible, boolean expanded) {
             assertEquals(ready, host.canOpen);
@@ -152,6 +162,449 @@ public class OnDemandWindowTest {
         }
     }
 
+    private static BufferedImage paintBracket(DockButton button) {
+        assertEquals(new Dimension(57, 57), button.getSize());
+        var image = new BufferedImage(57, 57, BufferedImage.TYPE_INT_ARGB);
+        var g = image.createGraphics();
+        try {
+            button.paint(g);
+        } finally {
+            g.dispose();
+        }
+        return image;
+    }
+
+    private static void assertOnlyPlusChanged(BufferedImage minus, BufferedImage plus, Rectangle face) {
+        int cx = (int) face.getCenterX(), cy = (int) face.getCenterY();
+        assertEquals(0xff190f0b, minus.getRGB(cx, cy));
+        assertEquals(0xff190f0b, plus.getRGB(cx, cy));
+        assertNotEquals(minus.getRGB(cx, cy - 6), plus.getRGB(cx, cy - 6));
+        assertEquals(0xff190f0b, plus.getRGB(cx, cy - 6));
+        assertEquals(0xff190f0b, plus.getRGB(cx, cy + 6));
+        // Include the shadow beneath the plus. Every other pixel, including the
+        // transparent cutouts around the two rivets, must be identical.
+        Rectangle stroke = new Rectangle(face.x + 20, face.y + 14, 4, 18);
+        for (int y = 0; y < plus.getHeight(); y++) {
+            for (int x = 0; x < plus.getWidth(); x++) {
+                if (!stroke.contains(x, y)) assertEquals(minus.getRGB(x, y), plus.getRGB(x, y));
+            }
+        }
+    }
+
+    private static void hideDock(Desktop d) {
+        d.screen.doLayout();
+        d.screen.sidebar.doLayout();
+        var button = d.screen.minimize;
+        assertTrue(button.isVisible());
+        var minus = paintBracket(button);
+        var bracket = button.getBounds();
+        bracket.translate(d.shown.x, d.shown.y);
+        var bounds = button.face();
+        assertEquals(new Dimension(45, 45), bounds.getSize());
+        assertSame(button, SwingUtilities.getDeepestComponentAt(d.layer,
+            (int) bounds.getCenterX(), (int) bounds.getCenterY()));
+        bounds.translate(d.shown.x, d.shown.y);
+        button.doClick(0);
+        assertTrue(d.host.minimized());
+        assertEquals(bracket, d.shown);
+        assertFalse(SwingUtilities.isDescendingFrom(d.screen, d.layer));
+        var face = d.host.restore.face();
+        bounds.translate(-d.shown.x, -d.shown.y);
+        assertEquals(bounds, face);
+        assertSame(d.host.restore, SwingUtilities.getDeepestComponentAt(d.layer,
+            (int) bounds.getCenterX(), (int) bounds.getCenterY()));
+        assertOnlyPlusChanged(minus, paintBracket(d.host.restore), face);
+    }
+
+    private static AtomicReference<java.awt.Shape> supportCorner(Desktop d) {
+        java.awt.GraphicsConfiguration gc = mock(java.awt.GraphicsConfiguration.class);
+        java.awt.GraphicsDevice device = mock(java.awt.GraphicsDevice.class);
+        when(d.map.getGraphicsConfiguration()).thenReturn(gc);
+        when(gc.getDevice()).thenReturn(device);
+        when(device.isWindowTranslucencySupported(java.awt.GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT))
+            .thenReturn(true);
+        AtomicReference<java.awt.Shape> mask = new AtomicReference<>();
+        doAnswer(i -> {
+            mask.set(i.getArgument(0));
+            return null;
+        }).when(d.map).setShape(any());
+        return mask;
+    }
+
+    @Test public void dockAndBracketStayFlushOnAllSidesAndOnlyRestoreUsesAShape() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                d.prefs.pinned = true;
+                d.game.x = 413;
+                var mask = supportCorner(d);
+                for (boolean portrait : new boolean[]{false, true}) {
+                    d.prefs.vertical = portrait;
+                    for (boolean switchSides : new boolean[]{false, true}) {
+                        d.prefs.invert = switchSides;
+                        d.game.y = switchSides ? 380 : 60;
+                        for (int gap : new int[]{0, 3, 4, 18, 48}) {
+                            d.prefs.gap = gap;
+                            d.sync();
+                            Rectangle game = new Rectangle(d.game);
+                            game.translate(d.view.x, d.view.y);
+                            Rectangle dock = new Rectangle(d.shown);
+                            assertFalse(game.intersects(dock));
+                            assertNull(mask.get());
+                            boolean right = portrait && !switchSides;
+                            boolean bottom = !portrait && switchSides;
+                            if (portrait) {
+                                assertEquals(game.y, dock.y);
+                                assertEquals(game.height, dock.height);
+                                assertEquals(gap, right ? game.x - dock.x - dock.width : dock.x - game.x - game.width);
+                            } else {
+                                assertEquals(game.x, dock.x);
+                                assertEquals(game.width, dock.width);
+                                assertEquals(gap, bottom ? game.y - dock.y - dock.height : dock.y - game.y - game.height);
+                            }
+                            Rectangle target = new Rectangle(right ? dock.width - 45 : 0,
+                                bottom ? dock.height - 45 : 0, 45, 45);
+                            assertEquals(target, d.screen.minimize.face());
+                            assertTrue(d.view.contains(dock));
+                            assertEquals(new Rectangle(right ? dock.width - 57 : 0,
+                                bottom ? dock.height - 57 : 0, 57, 57), d.screen.minimize.getBounds());
+                            hideDock(d);
+                            assertEquals(new Rectangle(right ? dock.x + dock.width - 57 : dock.x,
+                                bottom ? dock.y + dock.height - 57 : dock.y, 57, 57), d.shown);
+                            assertFalse(game.intersects(d.shown));
+                            assertNotNull(mask.get());
+                            var face = d.host.restore.face();
+                            assertTrue(mask.get().contains(face.getCenterX(), face.getCenterY()));
+                            var plus = paintBracket(d.host.restore);
+                            int armX = right ? 7 : 50, armY = bottom ? 7 : 50;
+                            int edgeX = right ? 51 : 6, edgeY = bottom ? 51 : 6;
+                            assertTrue(mask.get().contains(armX, edgeY));
+                            assertTrue(mask.get().contains(edgeX, armY));
+                            assertFalse(mask.get().contains(armX, armY));
+                            assertEquals(MapSidebar.BRONZE.getRGB(), plus.getRGB(armX, edgeY));
+                            assertEquals(MapSidebar.BRONZE.getRGB(), plus.getRGB(edgeX, armY));
+                            d.host.restore.doClick(0);
+                            assertEquals(dock, d.shown);
+                            assertNull(mask.get());
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    @Test public void framedCapturePreservesRivetsAndDoesNotBlackOutAdjacentOverlays() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                d.prefs.pinned = true;
+                when(d.client.getCanvasWidth()).thenReturn(d.view.width);
+                when(d.client.getCanvasHeight()).thenReturn(d.view.height);
+                var mask = supportCorner(d);
+                d.sync();
+                assertNull(mask.get());
+                var panel = paintPanel(d);
+                var capture = new BufferedImage(d.view.width, d.view.height, BufferedImage.TYPE_INT_ARGB);
+                var brush = capture.createGraphics();
+                try {
+                    d.host.panelOverlay.render(brush);
+                } finally {
+                    brush.dispose();
+                }
+                int x = d.shown.x - d.view.x, y = d.shown.y - d.view.y;
+                // Every pixel of the rectangular panel, including both flush edges, is captured.
+                assertEquals(d.game.x, x);
+                assertEquals(d.game.y + d.game.height + d.prefs.gap, y);
+                int w = panel.getWidth(), h = panel.getHeight();
+                assertArrayEquals(panel.getRGB(0, 0, w, h, null, 0, w), capture.getRGB(x, y, w, h, null, 0, w));
+                for (int col = x; col < x + w; col++) {
+                    assertEquals(0, capture.getRGB(col, y - 1));
+                    assertEquals(0, capture.getRGB(col, y + h));
+                }
+                for (int row = y; row < y + h; row++) {
+                    assertEquals(0, capture.getRGB(x - 1, row));
+                    assertEquals(0, capture.getRGB(x + w, row));
+                }
+                for (var p : new java.awt.Point[]{new java.awt.Point(50, 6), new java.awt.Point(6, 50)}) {
+                    assertEquals(MapSidebar.BRONZE.getRGB(), capture.getRGB(x + p.x, y + p.y));
+                }
+                assertNotEquals(MapSidebar.BRONZE.getRGB(), capture.getRGB(x + 6, y + 6));
+                assertEquals(0xff190f0b, panel.getRGB(22, 22));
+                d.host.expandFromPanel();
+                assertNull(mask.get());
+                assertTrue(d.screen.view.dockButton.isEmpty());
+                d.host.expand();
+                assertNull(mask.get());
+                d.host.escape();
+                assertNull(mask.get());
+                verify(d.map, never()).setShape(any(java.awt.Shape.class));
+            }
+        });
+    }
+
+    @Test public void unsupportedShapeOnMinimizeKeepsRestoreTargetAndStopsRetrying() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                d.prefs.pinned = true;
+                supportCorner(d);
+                doThrow(new UnsupportedOperationException()).when(d.map).setShape(any(java.awt.Shape.class));
+                d.sync();
+                assertEquals(d.view.y + d.game.y + d.game.height + d.prefs.gap, d.shown.y);
+                Rectangle dock = new Rectangle(d.shown);
+                verify(d.map, never()).setShape(any(java.awt.Shape.class));
+                hideDock(d);
+                verify(d.map, times(1)).setShape(any(java.awt.Shape.class));
+                d.host.restore.doClick(0);
+                assertEquals(dock, d.shown);
+                hideDock(d);
+                d.host.restore.doClick(0);
+                assertEquals(dock, d.shown);
+                verify(d.map, times(1)).setShape(any(java.awt.Shape.class));
+            }
+        });
+    }
+
+    @Test public void minimizeLeavesOnlyTheSameHitTargetWithoutChangingDockOrRoute() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                d.prefs.pinned = true;
+                d.game.x = 421;
+                d.screen.setRouteClear(() -> fail("Hiding the dock cleared a route"));
+                for (boolean vertical : new boolean[]{false, true}) {
+                    d.prefs.vertical = vertical;
+                    for (boolean invert : new boolean[]{false, true}) {
+                        d.prefs.invert = invert;
+                        d.game.y = invert ? 385 : 60;
+                        d.sync();
+                        for (boolean open : new boolean[]{true, false}) {
+                            d.screen.sidebar.setExpanded(open);
+                            d.browse();
+                            double x = d.screen.view.centerX, y = d.screen.view.centerY, zoom = d.screen.view.zoom;
+                            Rectangle game = new Rectangle(d.game), dock = new Rectangle(d.shown);
+                            hideDock(d);
+                            Rectangle minimized = new Rectangle(d.shown);
+                            for (int i = 0; i < 4; i++) {
+                                d.sync();
+                                assertEquals(minimized, d.shown);
+                                assertEquals(game, d.game);
+                            }
+                            d.host.restore.doClick(0);
+                            assertFalse(d.host.minimized());
+                            assertEquals(dock, d.shown);
+                            assertEquals(game, d.game);
+                            assertEquals(open, d.screen.sidebar.expanded);
+                            assertFalse(d.screen.view.following);
+                            assertEquals(x, d.screen.view.centerX, 0);
+                            assertEquals(y, d.screen.view.centerY, 0);
+                            assertEquals(zoom, d.screen.view.zoom, 0);
+                            assertTrue(d.screen.clearRoute.isVisible());
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    @Test public void minimizingTheCompassPadExitsAndHidesTheDockInOneClick() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                d.prefs.pinned = true;
+                d.game.x = 421;
+                d.screen.setRouteClear(() -> fail("Minimizing the controls cleared a route"));
+                for (boolean vertical : new boolean[]{false, true}) {
+                    d.prefs.vertical = vertical;
+                    for (boolean invert : new boolean[]{false, true}) {
+                        d.prefs.invert = invert;
+                        d.game.y = invert ? 385 : 60;
+                        d.sync();
+                        Rectangle dock = new Rectangle(d.shown);
+                        for (boolean open : new boolean[]{true, false}) {
+                            d.screen.sidebar.setExpanded(open);
+                            d.screen.doLayout();
+                            d.screen.sidebar.doLayout();
+                            Rectangle button = d.screen.minimize.getBounds();
+                            d.host.expandFromPanel();
+                            assertTrue(d.screen.detached);
+                            assertTrue(d.screen.pad.isVisible());
+                            assertEquals(button, d.screen.minimize.getBounds());
+                            assertTrue(d.screen.view.dockButton.isEmpty());
+                            d.browse();
+                            d.screen.search.setText("varrock");
+                            hideDock(d);
+                            assertFalse(d.host.maximised);
+                            assertFalse(d.host.floating);
+                            assertFalse(d.screen.detached);
+                            assertFalse(d.screen.pad.isVisible());
+                            assertTrue(d.screen.search.getText().isEmpty());
+                            assertSame(d.screen, d.screen.view.getParent());
+                            d.checkTracking();
+                            d.sync();
+                            assertTrue(d.host.minimized());
+                            checkCapture(d, null);
+                            d.host.restore.doClick(0);
+                            assertEquals(dock, d.shown);
+                            assertFalse(d.host.maximised);
+                            assertTrue(d.screen.clearRoute.isVisible());
+                            d.checkTracking();
+                            d.host.openDefault();
+                            assertTrue(d.screen.detached);
+                            d.host.escape();
+                            assertFalse(d.host.minimized());
+                            assertEquals(dock, d.shown);
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    @Test public void fullClientMinimizeReturnsToTheDockTargetEvenOnNarrowDocks() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                d.prefs.pinned = true;
+                d.prefs.preferFull = true;
+                d.screen.setRouteClear(() -> fail("Fullscreen exit cleared the route"));
+                for (String size : new String[]{"", "25:640:330:200"}) {
+                    d.prefs.custom = size;
+                    d.sync();
+                    Rectangle dock = new Rectangle(d.shown);
+                    hideDock(d);
+                    Rectangle show = new Rectangle(d.shown);
+                    for (boolean direct : new boolean[]{true, false}) {
+                        if (direct) {
+                            d.host.openDefault();
+                        } else {
+                            d.host.openFloating();
+                            d.host.expand();
+                        }
+                        d.check(true, true, true);
+                        assertFalse(d.host.floating);
+                        assertFalse(d.host.minimized());
+                        assertTrue(d.screen.minimize.isVisible());
+                        var obstruction = SwingUtilities.convertRectangle(d.screen.minimize.getParent(),
+                            d.screen.minimize.getBounds(), d.screen.view);
+                        assertEquals(obstruction.intersection(new Rectangle(d.screen.view.getSize())),
+                            d.screen.view.dockButton);
+                        d.browse();
+                        d.screen.minimize.doClick(0);
+                        d.checkTracking();
+                        assertFalse(d.host.maximised);
+                        assertTrue(d.host.minimized());
+                        assertTrue(d.screen.clearRoute.isVisible());
+                        assertEquals(show, d.shown);
+                    }
+                    d.host.restore.doClick(0);
+                    assertEquals(dock, d.shown);
+                }
+                d.host.expand();
+                d.prefs.pinned = false;
+                d.sync();
+                assertFalse(d.screen.minimize.isVisible());
+                d.host.escape();
+                d.check(true, false, false);
+            }
+        });
+    }
+
+    @Test public void hotkeyRestoresMinimizedDockAndOpensTheRequestedView() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                d.prefs.pinned = true;
+                d.sync();
+                Rectangle dock = new Rectangle(d.shown);
+                MapShortcuts keys = new MapShortcuts(d.client, d.prefs, d.host);
+                for (boolean full : new boolean[]{false, true}) {
+                    d.prefs.preferFull = full;
+                    d.screen.sidebar.setExpanded(false);
+                    hideDock(d);
+                    KeyEvent press = new KeyEvent(d.canvas, KeyEvent.KEY_PRESSED, 0,
+                        KeyEvent.CTRL_DOWN_MASK, KeyEvent.VK_M, 'm');
+                    keys.keyPressed(press);
+                    assertTrue(press.isConsumed());
+                    keys.keyReleased(new KeyEvent(d.canvas, KeyEvent.KEY_RELEASED, 1, 0, KeyEvent.VK_M, 'm'));
+                    d.check(true, true, true);
+                    assertFalse(d.host.minimized());
+                    assertEquals(!full, d.screen.detached);
+                    assertEquals(!full, d.screen.pad.isVisible());
+                    assertFalse(d.screen.sidebar.expanded);
+                    assertTrue(d.screen.minimize.isVisible());
+                    assertEquals(!full, d.screen.view.dockButton.isEmpty());
+                    d.host.escape();
+                    assertEquals(dock, d.shown);
+                    assertFalse(d.screen.sidebar.expanded);
+                    assertTrue(d.screen.minimize.isVisible());
+                }
+            }
+        });
+    }
+
+    private static void clickGlobe(Desktop d, String option) {
+        boolean direct = option.equals("World Map");
+        MapShortcuts keys = new MapShortcuts(d.client, d.prefs, d.host);
+        MenuEntry entry = mock(MenuEntry.class);
+        when(entry.getParam1()).thenReturn(InterfaceID.Orbs.WORLDMAP);
+        when(entry.getType()).thenReturn(MenuAction.CC_OP);
+        when(entry.getOption()).thenReturn(option);
+        if (!direct) keys.onMenuOpened(new MenuOpened());
+        keys.mousePressed(new MouseEvent(d.canvas, MouseEvent.MOUSE_PRESSED, 0,
+            MouseEvent.BUTTON1_DOWN_MASK, 1, 1, 1, false, MouseEvent.BUTTON1));
+        var click = new MenuOptionClicked(entry);
+        keys.onMenuOptionClicked(click);
+        assertTrue(click.isConsumed());
+    }
+
+    @Test public void everyGlobeShortcutRevealsAMinimizedDock() throws Exception {
+        for (String option : new String[]{"World Map", "Floating World Map", "Fullscreen World Map"}) {
+            AtomicReference<Desktop> ref = new AtomicReference<>();
+            SwingUtilities.invokeAndWait(() -> {
+                Desktop d = new Desktop();
+                ref.set(d);
+                d.prefs.pinned = true;
+                d.prefs.preferFull = option.equals("Floating World Map");
+                d.sync();
+                hideDock(d);
+                clickGlobe(d, option);
+            });
+            // The globe's action runs on the event queue after the original click.
+            SwingUtilities.invokeAndWait(() -> {
+                try (Desktop d = ref.get()) {
+                    d.check(true, true, true);
+                    assertFalse(d.host.minimized());
+                    assertEquals(!option.startsWith("Fullscreen"), d.screen.detached);
+                    assertTrue(d.screen.sidebar.expanded);
+                    d.host.escape();
+                    d.check(true, true, false);
+                }
+            });
+        }
+    }
+
+    @Test public void minimizedButtonFollowsOwnerAndRespectsTheDockSetting() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                d.prefs.pinned = true;
+                d.prefs.custom = "12:34:320:200";
+                d.sync();
+                hideDock(d);
+                Rectangle button = new Rectangle(d.shown);
+                d.view.translate(300, 240);
+                button.translate(300, 240);
+                d.sync();
+                assertEquals(button, d.shown);
+                d.prefs.pinned = false;
+                d.host.place();
+                d.check(true, false, false);
+                assertFalse(d.host.minimized());
+                d.host.openDefault();
+                assertFalse(d.screen.detached);
+                d.host.escape();
+                d.check(true, false, false);
+                d.prefs.pinned = true;
+                d.sync();
+                assertEquals(new Dimension(320, 200), d.shown.getSize());
+                assertEquals("12:34:320:200", d.prefs.custom);
+            }
+        });
+    }
+
     @Test public void capturesOnlyTheVisiblePinnedPanel() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             try (Desktop d = new Desktop()) {
@@ -161,16 +614,11 @@ public class OnDemandWindowTest {
                 d.sync();
                 var panel = paintPanel(d);
                 checkCapture(d, panel);
-                d.prefs.screenshots = false;
-                d.host.place();
+                d.screen.minimize.doClick(0);
                 checkCapture(d, null);
-                var direct = paintPanel(d);
+                paintPanel(d);
                 checkCapture(d, null);
-                int w = panel.getWidth(), h = panel.getHeight();
-                assertArrayEquals("Capture should not change the live controls",
-                    direct.getRGB(0, 0, w, h, null, 0, w), panel.getRGB(0, 0, w, h, null, 0, w));
-                d.prefs.screenshots = true;
-                d.host.place();
+                d.host.restore.doClick(0);
                 checkCapture(d, paintPanel(d));
                 d.host.openFloating();
                 checkCapture(d, null);
@@ -184,7 +632,7 @@ public class OnDemandWindowTest {
                 d.prefs.pinned = true;
                 d.sync();
                 checkCapture(d, paintPanel(d));
-                d.host.syncFrame(null, null);
+                d.host.syncFrame(null, null, null);
                 checkCapture(d, null);
             }
         });
@@ -308,6 +756,7 @@ public class OnDemandWindowTest {
                 d.check(true, false, false);
                 d.host.expand();
                 d.check(true, true, true);
+                assertFalse(d.screen.minimize.isVisible());
                 d.host.escape();
                 d.check(true, false, false);
                 for (Dimension tiny : new Dimension[]{new Dimension(319, 503), new Dimension(765, 199)}) {
@@ -348,7 +797,7 @@ public class OnDemandWindowTest {
                 d.mini = false;
                 d.host.place();
                 d.check(true, true, true);
-                d.host.syncFrame(null, null);
+                d.host.syncFrame(null, null, null);
                 d.host.expand();
                 d.host.place();
                 d.check(false, false, false);
@@ -430,7 +879,7 @@ public class OnDemandWindowTest {
                     d.check(true, true, true);
                     assertEquals(dock, d.shown);
                     assertEquals(side, d.screen.sidebar.vertical);
-                    assertTrue(d.screen.sidebar.expanded);
+                    assertFalse(d.screen.sidebar.expanded);
                     assertTrue(d.screen.pad.isVisible());
                     assertSame(d.host.terrain, d.screen.view.getParent());
                     assertFalse(d.screen.closeCorner.isVisible());
@@ -458,7 +907,7 @@ public class OnDemandWindowTest {
         SwingUtilities.invokeAndWait(() -> {
             try (Desktop d = new Desktop()) {
                 Dimension logical = new Dimension(1291, 812);
-                d.host.syncFrame(d.game, logical);
+                d.host.syncFrame(d.game, logical, Mode.CLASSIC);
                 d.host.openDefault();
                 assertTrue(d.host.floating);
                 assertFalse(d.screen.detached);
@@ -492,12 +941,12 @@ public class OnDemandWindowTest {
                 d.browse();
                 d.host.openFloating();
                 assertTrue(d.screen.detached);
-                assertEquals("Exit Map", d.screen.sidebar.window.getText());
+                assertEquals("Back to Dock", d.screen.sidebar.window.getText());
                 assertEquals(0, d.screen.pad.getComponentCount());
                 var full = d.host.terrain.fullScreen;
                 var exit = d.host.terrain.exit;
                 assertEquals("", full.getText());
-                assertEquals("Full Screen", full.getAccessibleContext().getAccessibleName());
+                assertEquals("Fullscreen", full.getAccessibleContext().getAccessibleName());
                 assertEquals(exit.getX(), full.getX());
                 assertEquals(exit.getSize(), full.getSize());
                 assertEquals(exit.getY(), d.host.terrain.getHeight() - full.getY() - full.getHeight());
@@ -559,7 +1008,7 @@ public class OnDemandWindowTest {
                 d.check(true, true, true);
                 assertFalse(d.screen.detached);
                 assertTrue(d.screen.closeCorner.isVisible());
-                d.host.syncFrame(null, null);
+                d.host.syncFrame(null, null, null);
                 d.check(false, false, false);
                 assertFalse(d.host.floating);
                 d.sync();
@@ -585,7 +1034,7 @@ public class OnDemandWindowTest {
                             screen.doLayout();
                             screen.sidebar.doLayout();
                             assertEquals("Expand Map", button.getToolTipText());
-                            assertEquals(expanded || vertical ? "Expand Map" : "", button.getText());
+                            assertEquals(expanded ? "Expand Map" : "", button.getText());
                             if (vertical) assertEquals("ENLARGE", button.glyph);
                             Rectangle panel = new Rectangle(d.shown);
                             Rectangle target = button.getBounds();
@@ -596,8 +1045,8 @@ public class OnDemandWindowTest {
                             assertEquals(panel, d.shown);
                             assertEquals(expanded, screen.sidebar.expanded);
                             assertEquals(target, button.getBounds());
-                            assertEquals("Exit Map (Esc)", button.getToolTipText());
-                            assertEquals(expanded || vertical ? "Exit Map" : "", button.getText());
+                            assertEquals("Back to Dock (Esc)", button.getToolTipText());
+                            assertEquals(expanded ? "Back to Dock" : "", button.getText());
                             if (vertical) assertEquals("RESTORE", button.glyph);
                             assertSame(button, SwingUtilities.getDeepestComponentAt(screen, x, y));
                             d.browse();
@@ -638,11 +1087,11 @@ public class OnDemandWindowTest {
             SwingUtilities.invokeAndWait(() -> {
                 Desktop d = ref.get();
                 var button = d.screen.sidebar.window;
-                assertEquals("Full Screen", button.getText());
+                assertEquals("Fullscreen", button.getText());
                 button.doClick(0);
                 assertFalse(d.host.floating);
                 d.check(true, true, true);
-                assertEquals("Exit Full Screen", button.getText());
+                assertEquals("Exit Fullscreen", button.getText());
                 button.doClick(0);
                 d.host.openFloating();
                 d.browse();
@@ -654,7 +1103,7 @@ public class OnDemandWindowTest {
                 assertTrue(d.screen.detached);
                 assertFalse(d.screen.view.following);
                 var button = d.screen.sidebar.window;
-                assertEquals("Exit Map", button.getText());
+                assertEquals("Back to Dock", button.getText());
                 button.doClick(0);
                 assertEquals("Expand Map", button.getText());
                 d.checkTracking();
@@ -662,6 +1111,36 @@ public class OnDemandWindowTest {
         } finally {
             SwingUtilities.invokeAndWait(() -> ref.get().close());
         }
+    }
+
+    @Test public void reopenWithHotkeyKeepsTheLastFoldInEitherView() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            for (boolean full : new boolean[]{false, true}) {
+                for (boolean pinned : new boolean[]{false, true}) {
+                    try (Desktop d = new Desktop()) {
+                        d.prefs.pinned = pinned;
+                        d.prefs.preferFull = full;
+                        d.sync();
+                        d.host.openDefault();
+                        assertTrue(d.screen.sidebar.expanded);
+                        MapShortcuts keys = new MapShortcuts(d.client, d.prefs, d.host);
+                        for (boolean open : new boolean[]{false, true}) {
+                            d.screen.sidebar.rail.doClick(0);
+                            if (d.screen.detached) d.host.terrain.exit.doClick(0);
+                            else d.screen.closeCorner.doClick(0);
+                            assertFalse(d.host.maximised);
+                            keys.keyPressed(new KeyEvent(d.canvas, KeyEvent.KEY_PRESSED, 0,
+                                KeyEvent.CTRL_DOWN_MASK, KeyEvent.VK_M, 'm'));
+                            keys.keyReleased(new KeyEvent(d.canvas, KeyEvent.KEY_RELEASED, 1, 0, KeyEvent.VK_M, 'm'));
+                            assertTrue(d.host.maximised);
+                            assertEquals(!full, d.host.floating);
+                            assertEquals(open, d.screen.sidebar.expanded);
+                            assertEquals(!open, d.screen.view.controlsFolded);
+                        }
+                    }
+                }
+            }
+        });
     }
 
     @Test public void noPanelKeepsFullScreenBesideTheDedicatedCornerExit() throws Exception {
@@ -674,15 +1153,173 @@ public class OnDemandWindowTest {
                 d.screen.sidebar.doLayout();
                 var corner = d.screen.sidebar.window;
                 assertEquals("", corner.getText());
-                assertEquals("Full Screen", corner.getToolTipText());
+                assertEquals("Fullscreen", corner.getToolTipText());
                 assertEquals(d.screen.closeCorner.getX(), corner.getX());
                 assertEquals(d.screen.closeCorner.getSize(), corner.getSize());
                 d.screen.sidebar.window.doClick(0);
                 d.check(true, true, true);
                 assertFalse(d.host.floating);
-                assertFalse(d.screen.closeCorner.isVisible());
+                assertTrue(d.screen.closeCorner.isVisible());
                 d.screen.sidebar.window.doClick(0);
                 d.check(true, false, false);
+            }
+        });
+    }
+
+    private static void standalone(Desktop d, Mode mode) {
+        d.view.setSize(765, 503);
+        d.game.setBounds(0, 0, 765, 503);
+        d.host.syncFrame(d.game, d.view.getSize(), mode);
+    }
+
+    private static void checkFixedMap(Desktop d) {
+        d.check(true, true, true);
+        assertTrue(d.host.floating);
+        assertFalse(d.host.minimized());
+        assertFalse(d.screen.detached);
+        assertNull(d.host.sideDock());
+        assertFalse(d.screen.minimize.isVisible());
+        assertTrue(d.screen.closeCorner.isVisible());
+        var corner = d.screen.sidebar.window;
+        assertFalse(corner.isVisible());
+        assertFalse(corner.isEnabled());
+        assertTrue(corner.getBounds().isEmpty());
+        int x = d.screen.getWidth() - FloatingMapPane.INSET - FloatingMapPane.BUTTON / 2;
+        int y = d.screen.getHeight() - FloatingMapPane.INSET - FloatingMapPane.BUTTON / 2;
+        assertNotSame(corner, SwingUtilities.getDeepestComponentAt(d.screen, x, y));
+        assertSame(d.screen.closeCorner, SwingUtilities.getDeepestComponentAt(d.screen, x, d.screen.getHeight() - y));
+    }
+
+    @Test public void fixedHasOneViewEvenWithFullscreenDefaultOrExplicitMapOnly() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            for (var scale : new OuterFrameConfig.Preset[]{OuterFrameConfig.Preset.OFF, OuterFrameConfig.Preset.CLASSIC}) {
+                try (Desktop d = new Desktop()) {
+                    d.prefs.scale = scale;
+                    d.prefs.pinned = true;
+                    d.prefs.preferFull = true;
+                    d.prefs.custom = "12:34:320:200";
+                    standalone(d, Mode.FIXED);
+                    d.check(true, false, false);
+                    d.host.openDefault();
+                    checkFixedMap(d);
+                    d.screen.sidebar.rail.doClick(0);
+                    d.screen.doLayout();
+                    d.screen.sidebar.doLayout();
+                    assertFalse(d.screen.sidebar.expanded);
+                    checkFixedMap(d);
+                    d.screen.closeCorner.doClick(0);
+                    d.check(true, false, false);
+                    d.host.expand();
+                    checkFixedMap(d);
+                    assertFalse(d.screen.sidebar.expanded);
+                    d.screen.sidebar.rail.doClick(0);
+                    d.screen.doLayout();
+                    d.screen.sidebar.doLayout();
+                    d.screen.sidebar.icons.doClick(0);
+                    d.screen.doLayout();
+                    d.screen.sidebar.doLayout();
+                    assertTrue(d.screen.iconsShown);
+                    checkFixedMap(d);
+                    assertTrue(d.host.escape());
+                    d.check(true, false, false);
+                    assertTrue(d.prefs.preferFull);
+                    assertEquals(scale, d.prefs.scale);
+                }
+            }
+        });
+    }
+
+    @Test public void fixedGlobeEntriesOpenTheSameMapAndExitDirectly() throws Exception {
+        for (String option : new String[]{"World Map", "Floating World Map", "Fullscreen World Map"}) {
+            AtomicReference<Desktop> ref = new AtomicReference<>();
+            SwingUtilities.invokeAndWait(() -> {
+                Desktop d = new Desktop();
+                ref.set(d);
+                d.prefs.preferFull = true;
+                standalone(d, Mode.FIXED);
+                clickGlobe(d, option);
+            });
+            SwingUtilities.invokeAndWait(() -> {
+                try (Desktop d = ref.get()) {
+                    checkFixedMap(d);
+                    d.screen.closeCorner.doClick(0);
+                    d.check(true, false, false);
+                }
+            });
+        }
+    }
+
+    @Test public void fixedHotkeyLeavesMinimizedClassicDockAndRouteIntact() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                d.prefs.pinned = true;
+                d.prefs.preferFull = true;
+                d.prefs.custom = "12:34:320:200";
+                d.sync();
+                var originalGame = new Rectangle(d.game);
+                var originalCanvas = d.view.getSize();
+                var dock = new Rectangle(d.shown);
+                hideDock(d);
+                var restore = new Rectangle(d.shown);
+                d.screen.setRouteClear(() -> fail("Changing layouts must preserve the route"));
+                standalone(d, Mode.FIXED);
+                d.check(true, false, false);
+                MapShortcuts keys = new MapShortcuts(d.client, d.prefs, d.host);
+                for (int i = 0; i < 2; i++) {
+                    var press = new KeyEvent(d.canvas, KeyEvent.KEY_PRESSED, 0,
+                        KeyEvent.CTRL_DOWN_MASK, KeyEvent.VK_M, 'm');
+                    keys.keyPressed(press);
+                    assertTrue(press.isConsumed());
+                    keys.keyReleased(new KeyEvent(d.canvas, KeyEvent.KEY_RELEASED, 1, 0, KeyEvent.VK_M, 'm'));
+                    if (i == 0) checkFixedMap(d);
+                    else d.check(true, false, false);
+                }
+                d.view.setSize(originalCanvas);
+                d.game.setBounds(originalGame);
+                d.sync();
+                assertTrue(d.host.minimized());
+                assertEquals(restore, d.shown);
+                d.host.restore.doClick(0);
+                assertEquals(dock, d.shown);
+                assertTrue(d.screen.clearRoute.isVisible());
+                assertEquals("12:34:320:200", d.prefs.custom);
+            }
+        });
+    }
+
+    @Test public void sameSizeModernAndFixedSwitchUpdatesButtonsDuringNavigation() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                d.prefs.preferFull = true;
+                d.prefs.pinned = true;
+                d.prefs.custom = "12:34:320:200";
+                standalone(d, Mode.MODERN);
+                d.check(true, false, false);
+                d.host.openDefault();
+                d.screen.doLayout();
+                d.screen.sidebar.doLayout();
+                assertFalse(d.host.floating);
+                assertEquals("Exit Fullscreen", d.screen.sidebar.window.getText());
+                d.browse();
+                standalone(d, Mode.FIXED);
+                checkFixedMap(d);
+                standalone(d, Mode.MODERN);
+                assertTrue(d.screen.sidebar.window.isEnabled());
+                assertTrue(d.screen.sidebar.window.isVisible());
+                assertEquals("Fullscreen", d.screen.sidebar.window.getToolTipText());
+                assertTrue(d.screen.closeCorner.isVisible());
+                standalone(d, Mode.FIXED);
+                checkFixedMap(d);
+                assertEquals(3000.5, d.screen.view.centerX, 0);
+                assertEquals(9550.5, d.screen.view.centerY, 0);
+                d.screen.closeCorner.doClick(0);
+                d.check(true, false, false);
+                standalone(d, Mode.MODERN);
+                d.host.openDefault();
+                d.screen.doLayout();
+                d.screen.sidebar.doLayout();
+                assertFalse(d.host.floating);
+                assertEquals("Exit Fullscreen", d.screen.sidebar.window.getText());
             }
         });
     }

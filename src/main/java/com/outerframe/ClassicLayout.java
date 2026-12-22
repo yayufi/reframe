@@ -34,6 +34,7 @@ final class ClassicLayout
     private boolean dirty = true;
     private boolean fault;
     private boolean largeBank;
+    private boolean allowMinimization;
 
     ClassicLayout(Client client, OuterFrameConfig config)
     {
@@ -108,21 +109,22 @@ final class ClassicLayout
         if (dirty || target == null || cw != target.canvasWidth || ch != target.canvasHeight
             || vw != viewWidth || vh != viewHeight)
         {
-            target = Frame.fit(cw, ch, config.dx(), config.dy());
+            boolean docked = config.pinnedMap() && OuterFrameConfig.panelEnabled(config);
+            target = docked ? Frame.fit(cw, ch, 0, 0) : Frame.fit(cw, ch, config.dx(), config.dy());
             viewWidth = vw;
             viewHeight = vh;
-            if (target != null && config.pinnedMap() && OuterFrameConfig.panelEnabled(config))
+            if (target != null && docked)
             {
                 Rectangle aligned = new Rectangle(target.x, target.y, target.width, target.height);
                 MapPlacement.alignGame(aligned, new Dimension(cw, ch), new Dimension(vw, vh),
-                    OuterFrameConfig.Snap.from(config), config.mapGap());
+                    OuterFrameConfig.Snap.from(config), config.mapGap(), config.dx(), config.dy());
                 if (aligned.x != target.x || aligned.y != target.y)
                 {
-                    target = Frame.fit(cw, ch, aligned.x - (cw - target.width) / 2,
-                        aligned.y - (ch - target.height) / 2);
+                    target = Frame.fit(cw, ch, aligned.x - target.x, aligned.y - target.y);
                 }
             }
             largeBank = config.largeBank();
+            allowMinimization = config.allowChatMinimization();
             dirty = false;
         }
         if (target == null)
@@ -163,8 +165,13 @@ final class ClassicLayout
                 throw new IllegalStateException("Another layout or the client overrode the game bounds");
             }
         }
-        panels.apply(largeBank);
+        panels.apply(largeBank, allowMinimization);
         return target;
+    }
+
+    boolean chatTab(boolean reselected)
+    {
+        return panels.chatTab(reselected);
     }
 
     boolean expanded()

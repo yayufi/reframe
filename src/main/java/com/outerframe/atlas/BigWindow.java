@@ -4,6 +4,7 @@ import static javax.swing.SwingUtilities.*;
 
 import com.outerframe.OuterFrameConfig;
 import com.outerframe.OuterFrameConfig.Snap;
+import com.outerframe.PinnedMapHost.Mode;
 import java.awt.*;
 import java.awt.event.*;
 import javax.swing.*;
@@ -25,11 +26,18 @@ class BigWindow {
     final MapResize resize = new MapResize(this);
     private Rectangle game;
     private Dimension logicalCanvas;
+    private Mode mode = Mode.CLASSIC;
     private boolean disposed, firstShow = true;
     JWindow window, terrainWindow;
     final FloatingMapPane terrain;
     boolean floating;
-    private boolean restoreFold;
+    // A session-only view state. It never changes the setting that reserves space for the dock.
+    private boolean dockMinimized;
+    private Snap corner = Snap.BOTTOM;
+    private boolean restoreShaped;
+    private boolean shapeUnavailable;
+    private JPanel frame;
+    final DockButton restore = new DockButton(true);
     Canvas watchedCanvas;
     Window watchedFrame;
     /** The client's globe and key listeners can read these without touching Swing from another thread. */
@@ -63,6 +71,12 @@ class BigWindow {
         panelOverlay = new MapPanelOverlay(client);
         terrain = new FloatingMapPane(screen.view);
         screen.view.windowControls = this;
+        restore.setToolTipText("Restore the docked map");
+        restore.addActionListener(e -> {
+            if (disposed || !minimized()) return;
+            dockMinimized = false;
+            updatePresentation();
+        });
         screen.layOut();
         screen.view.addMouseListener(new MouseAdapter() {
             public void mouseReleased(MouseEvent e) {
@@ -96,15 +110,19 @@ class BigWindow {
     }
 
     /** A null game temporarily suspends the map while OSRS changes layout, loads, or logs out. */
-    void syncFrame(Rectangle game, Dimension canvasSize) {
+    void syncFrame(Rectangle game, Dimension canvasSize, Mode mode) {
         if (disposed) {
             return;
         }
+        this.mode = mode;
         this.game = game == null ? null : new Rectangle(game);
         this.logicalCanvas = canvasSize == null ? null : new Dimension(canvasSize);
         // A map opened on demand must not reopen over the next session.
         if (game == null || canvasSize == null) {
             endPresentation();
+        } else if (fixedMode() && maximised) {
+            // Keep an open map, its route and the browsed location across layout switches.
+            floating = true;
         }
         open();
     }
@@ -126,6 +144,8 @@ class BigWindow {
                 disposeTerrain();
                 window.dispose();
                 window = null;
+                restoreShaped = false;
+                shapeUnavailable = false;
             }
             watch(canvas);
         }
@@ -187,34 +207,70 @@ class BigWindow {
         }
     }
 
+    boolean fixedMode() {
+        return mode == Mode.FIXED;
+    }
+
+    boolean modernFloating() {
+        return mode == Mode.MODERN && maximised && floating;
+    }
+
+    boolean canMinimizeDock() {
+        // A full-window map can cover the dock. A standalone map has no dock to hide.
+        return mode == Mode.CLASSIC && OuterFrameConfig.panelEnabled(screen.config)
+            && (!maximised || screen.detached || (!floating && resize.sideDock() != null));
+    }
+
+    void minimizeDock() {
+        if (disposed || minimized() || !isOpen() || !screen.minimize.isVisible() || !canMinimizeDock()) return;
+        dockMinimized = true;
+        if (maximised) {
+            // Use the normal exit path, going straight from the expanded view to the restore button.
+            escape();
+        } else {
+            screen.sidebar.releaseSearch();
+            updatePresentation();
+        }
+        giveKeysBack();
+    }
+
+    boolean minimized() {
+        // Opening an undocked map in another layout leaves the Classic dock as it was.
+        return dockMinimized && mode == Mode.CLASSIC && !maximised;
+    }
+
     void openDefault() {
         if (screen.config.fullScreenDefault()) expand();
         else openFloating();
     }
 
     void openFloating() {
-        openLarge(true, true);
+        openLarge(true);
     }
 
     /** The same panel button must remain under the pointer, even with the rail folded. */
     void expandFromPanel() {
-        openLarge(true, false);
+        openFloating();
     }
 
     void expand() {
-        openLarge(false, false);
+        openLarge(false);
     }
 
     /** A change of surface preserves the selected chart, center and zoom. */
-    private void openLarge(boolean asFloating, boolean revealControls) {
+    private void openLarge(boolean asFloating) {
+        // Both globe entries, the hotkey and the fullscreen preference share this path.
+        if (fixedMode()) asFloating = true;
         if (disposed || maximised && floating == asFloating) return;
         if (client != null && currentCanvas() == null) {
             suspend();
             return;
         }
-        if (!maximised && revealControls && !screen.sidebar.expanded) {
-            restoreFold = !firstShow;
-            screen.sidebar.setExpanded(true);
+        // Restore the dock itself without overriding the divider the player folded.
+        // MapScreen.opened() initializes the controls on first display only.
+        if (minimized()) {
+            dockMinimized = false;
+            if (screen.iconsShown) screen.showIcons(false);
         }
         floating = asFloating;
         maximised = true;
@@ -223,8 +279,6 @@ class BigWindow {
 
     private void endPresentation() {
         maximised = floating = false;
-        if (restoreFold) screen.sidebar.setExpanded(false);
-        restoreFold = false;
     }
 
     /**
@@ -371,18 +425,56 @@ class BigWindow {
     }
 
     JPanel frame() {
-        JPanel root = new JPanel(new BorderLayout()) {
+        JPanel root = new JPanel(null) {
+            @Override public boolean isOptimizedDrawingEnabled() {
+                return false; // The bracket overlaps the inner map and the stone frame.
+            }
+
+            @Override public void doLayout() {
+                int w = getWidth(), h = getHeight();
+                if (minimized()) {
+                    restore.position(w, h, corner, false);
+                    return;
+                }
+                screen.setBounds(EDGE, TOP, w - 2 * EDGE, h - TOP - BOTTOM);
+                screen.minimize.position(w, h, corner, resize.canEdit());
+            }
+
             @Override protected void paintComponent(Graphics graphics) {
                 super.paintComponent(graphics);
-                paintFrame(graphics, getWidth(), getHeight());
-                resize.paint(graphics, getWidth());
+                if (minimized()) return;
+                Graphics g = graphics.create();
+                paintFrame(g, getWidth(), getHeight());
+                resize.paint(g, getWidth());
+                g.dispose();
             }
         };
-        root.setBackground(FRAME);
-        root.setBorder(BorderFactory.createEmptyBorder(TOP, EDGE, BOTTOM, EDGE));
-        root.add(screen, BorderLayout.CENTER);
+        frame = root;
+        showContent();
         resize.attach(root);
         return root;
+    }
+
+    // Shrink the actual window to the button. A black panel would intercept clicks
+    // in the rest of the margin and continue rendering terrain underneath it.
+    private void showContent() {
+        if (frame == null) return;
+        boolean small = minimized();
+        JComponent child = small ? restore : screen;
+        if (child.getParent() == frame) return;
+        frame.removeAll();
+        frame.setBackground(small ? Color.BLACK : FRAME);
+        if (!small) frame.add(screen.minimize);
+        frame.add(child);
+        frame.revalidate();
+        frame.repaint();
+    }
+
+    private boolean supportsShape() {
+        if (shapeUnavailable) return false;
+        GraphicsConfiguration config = window.getGraphicsConfiguration();
+        return config != null && config.getDevice().isWindowTranslucencySupported(
+            GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT);
     }
 
     /** Two bevels with a recessed inner lip. Keep all ornamentation outside the terrain. */
@@ -449,7 +541,9 @@ class BigWindow {
             return;
         }
         canOpen = true;
-        boolean panel = OuterFrameConfig.panelEnabled(screen.config);
+        boolean panel = mode == Mode.CLASSIC && OuterFrameConfig.panelEnabled(screen.config);
+        if (mode == Mode.CLASSIC && !panel) dockMinimized = false;
+        boolean minimized = minimized();
         if (!maximised && !panel) {
             hideWindow();
             return;
@@ -457,10 +551,13 @@ class BigWindow {
         Boolean previousSide = sideDock();
         Rectangle actual = MapPlacement.physical(game, logicalCanvas, view);
         Rectangle dock = null;
-        if (panel && (!maximised || floating)) {
+        boolean hadDock = resize.sideDock() != null;
+        if (panel) {
             Rectangle snap = MapPlacement.resolve(game, logicalCanvas, view, false,
                 Snap.from(screen.config), screen.config.mapGap());
             dock = resize.place(view, actual, snap);
+        } else if (modernFloating()) {
+            actual = resize.placeModern(view, actual);
         } else {
             resize.clear();
         }
@@ -474,27 +571,67 @@ class BigWindow {
             && actual.height >= MapPlacement.MIN_HEIGHT;
         boolean split = compact && dock != null && !dock.intersects(actual);
         Rectangle bounds = !maximised || split ? dock : compact ? actual : view;
-        int column = compact && !split ? inventoryColumn(view, actual) : 0;
+        int column = compact && !split ? (modernFloating() ? MapSidebar.COLUMN : inventoryColumn(view, actual)) : 0;
         if (!split && terrainWindow != null && terrainWindow.isVisible()) terrainWindow.setVisible(false);
         boolean changed = screen.present(split, column, terrain);
         if (split) placeTerrain(actual);
         if (window == null) {
             createWindow();
         }
-        if (changed || !java.util.Objects.equals(previousSide, sideDock())) {
+        if (firstShow) {
+            // Lay out the correct column before the first frame becomes visible.
+            firstShow = false;
+            screen.opened();
+        }
+        showContent();
+        boolean docked = !maximised || split;
+        // Derive the side from the actual panel, including a fallback or a custom
+        // layout moved across the game. A client-wide map has its controls on the right.
+        Snap next = Snap.BOTTOM;
+        if (docked) {
+            if (Boolean.TRUE.equals(sideDock())) {
+                next = dock.getCenterX() < actual.getCenterX() ? Snap.LEFT : Snap.RIGHT;
+            } else {
+                next = dock.getCenterY() < actual.getCenterY() ? Snap.TOP : Snap.BOTTOM;
+            }
+        }
+        // The dock always fits inside its frame. Only the small restore window
+        // needs a shape so clicks outside the iron bracket reach the client.
+        if (minimized) bounds = DockButton.target(bounds, next);
+        boolean shaped = minimized && supportsShape();
+        boolean moved = next != corner || shaped != restoreShaped;
+        if (moved) {
+            corner = next;
+            if (shaped) {
+                try {
+                    window.setShape(DockButton.restoreOutline(corner));
+                    restoreShaped = true;
+                } catch (UnsupportedOperationException ex) {
+                    shapeUnavailable = true;
+                    if (restoreShaped) window.setShape(null);
+                    restoreShaped = false;
+                }
+            } else if (restoreShaped) {
+                window.setShape(null);
+                restoreShaped = false;
+            }
+        }
+        if (changed || hadDock != (dock != null) || !java.util.Objects.equals(previousSide, sideDock())) {
             // A custom width and height can stay identical across a dock change.
             screen.revalidate();
             screen.repaint();
         }
-        if (maximised || !screen.config.includeMapInScreenshots()) {
+        if (maximised || minimized) {
             panelOverlay.clear();
         } else if (panelOverlay.place(view, logicalCanvas, bounds)) {
-            // Re-enabling capture may leave the window at exactly the same size and position.
+            // Repaint even if the restored panel has the same bounds as the last capture.
             screen.repaint();
         }
         setHostBounds(bounds);
-        if (changed) {
-            // The panel keeps exactly the same bounds when it changes into a controller.
+        if (moved || changed || hadDock != (dock != null)) {
+            // The panel can keep the same size when its facing edge changes.
+            frame.doLayout();
+            frame.repaint();
             screen.doLayout();
             screen.sidebar.doLayout();
             window.validate();
@@ -503,10 +640,6 @@ class BigWindow {
             window.setVisible(true);
             visible = window.isShowing();
             invokeLater(this::place);
-            if (firstShow) {
-                firstShow = false;
-                screen.opened();
-            }
         }
     }
 

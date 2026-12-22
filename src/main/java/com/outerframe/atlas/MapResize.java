@@ -13,10 +13,12 @@ import javax.swing.SwingUtilities;
 
 import static java.lang.Math.*;
 
-/** Docking and direct manipulation of the map's outer frame. All mutations run on the EDT. */
+/** Direct manipulation of the Classic dock and Modern floating window on the EDT. */
 final class MapResize extends MouseAdapter {
     private static final int GRIP_HALF = 45;
     private static final Point MOVE = new Point();
+    // Keep room for the right-hand controls and a usable map beside them.
+    private static final int MODERN_WIDTH = 480, MODERN_HEIGHT = 280;
 
     private final BigWindow host;
     private JPanel frame;
@@ -67,6 +69,7 @@ final class MapResize extends MouseAdapter {
     }
 
     private String stored() {
+        if (edge == null) return host.screen.config.mapModernBounds();
         return sideDock() ? host.screen.config.mapVerticalBounds() : host.screen.config.mapHorizontalBounds();
     }
 
@@ -94,22 +97,30 @@ final class MapResize extends MouseAdapter {
 
     /** Only the displayed rectangle is clamped. The user's preferred bounds survive a smaller client. */
     static Rectangle fit(Rectangle canvas, Rectangle wanted, boolean vertical) {
-        int w = clamp(wanted.width, MapPlacement.MIN_WIDTH, canvas.width);
-        int h = clamp(wanted.height, minimumHeight(vertical), canvas.height);
+        return fit(canvas, wanted, MapPlacement.MIN_WIDTH, minimumHeight(vertical));
+    }
+
+    private static Rectangle fit(Rectangle canvas, Rectangle wanted, int minW, int minH) {
+        int w = clamp(wanted.width, minW, canvas.width);
+        int h = clamp(wanted.height, minH, canvas.height);
         return new Rectangle(clamp(wanted.x, 0, canvas.width - w), clamp(wanted.y, 0, canvas.height - h), w, h);
     }
 
     /** Keep each opposite edge fixed while dragging. The zero vector represents the move grip. */
     static Rectangle drag(Rectangle canvas, Rectangle box, Point handle, int dx, int dy, boolean vertical) {
+        return drag(canvas, box, handle, dx, dy, MapPlacement.MIN_WIDTH, minimumHeight(vertical));
+    }
+
+    private static Rectangle drag(Rectangle canvas, Rectangle box, Point handle, int dx, int dy, int minW, int minH) {
         if (handle.equals(MOVE)) {
             return new Rectangle(clamp(box.x + dx, 0, canvas.width - box.width),
                 clamp(box.y + dy, 0, canvas.height - box.height), box.width, box.height);
         }
         int left = box.x, top = box.y, right = left + box.width, bottom = top + box.height;
-        if (handle.x < 0) left = clamp(left + dx, 0, right - MapPlacement.MIN_WIDTH);
-        if (handle.x > 0) right = clamp(right + dx, left + MapPlacement.MIN_WIDTH, canvas.width);
-        if (handle.y < 0) top = clamp(top + dy, 0, bottom - minimumHeight(vertical));
-        if (handle.y > 0) bottom = clamp(bottom + dy, top + minimumHeight(vertical), canvas.height);
+        if (handle.x < 0) left = clamp(left + dx, 0, max(0, right - minW));
+        if (handle.x > 0) right = clamp(right + dx, left + minW, canvas.width);
+        if (handle.y < 0) top = clamp(top + dy, 0, max(0, bottom - minH));
+        if (handle.y > 0) bottom = clamp(bottom + dy, top + minH, canvas.height);
         return new Rectangle(left, top, right - left, bottom - top);
     }
 
@@ -125,7 +136,18 @@ final class MapResize extends MouseAdapter {
         // A compact dock may temporarily fall back to another edge. A free window's
         // orientation always comes from the checkbox, even when it is wider than tall.
         Snap next = free ? Snap.from(config) : edgeOf(game, base);
-        boolean enable = free && !config.lockMapSize();
+        prepare(view, next, free && !config.lockMapSize());
+        if (!free) return mode == MapSizing.FILL ? fill(view, base, edge) : new Rectangle(base);
+        return placeFree(view, base);
+    }
+
+    Rectangle placeModern(Rectangle view, Rectangle nativeBounds) {
+        // A null edge distinguishes the floating map from either Classic dock.
+        prepare(view, null, true);
+        return placeFree(view, nativeBounds);
+    }
+
+    private void prepare(Rectangle view, Snap next, boolean enable) {
         if (edge != next || editable != enable || !view.equals(canvas)) {
             cancel();
             edge = next;
@@ -135,8 +157,9 @@ final class MapResize extends MouseAdapter {
                 listen(enable);
             }
         }
-        if (!free) return mode == MapSizing.FILL ? fill(view, base, edge) : new Rectangle(base);
+    }
 
+    private Rectangle placeFree(Rectangle view, Rectangle base) {
         String text = stored();
         if (!Objects.equals(saved, text)) {
             cancel();
@@ -150,13 +173,15 @@ final class MapResize extends MouseAdapter {
             }
             wanted = new Rectangle(base.x - view.x, base.y - view.y, base.width, base.height);
         }
-        current = fit(view, wanted, sideDock());
+        current = edge == null ? fit(view, wanted, MODERN_WIDTH, MODERN_HEIGHT) : fit(view, wanted, sideDock());
         return new Rectangle(view.x + current.x, view.y + current.y, current.width, current.height);
     }
 
-    private boolean canEdit() {
+    boolean canEdit() {
+        if (!editable) return false;
+        if (edge == null) return host.modernFloating() && Objects.equals(saved, stored());
         OuterFrameConfig config = host.screen.config;
-        return editable && !host.maximised && config.mapSizing() == MapSizing.CUSTOM
+        return !host.maximised && !host.minimized() && config.mapSizing() == MapSizing.CUSTOM
             && !config.lockMapSize() && edge == Snap.from(config) && Objects.equals(saved, stored());
     }
 
@@ -201,6 +226,7 @@ final class MapResize extends MouseAdapter {
             frame.removeMouseListener(this);
             frame.removeMouseMotionListener(this);
         }
+        frame.revalidate();
         frame.repaint();
     }
 
@@ -253,7 +279,9 @@ final class MapResize extends MouseAdapter {
     @Override public void mouseDragged(MouseEvent e) {
         if (start == null) return;
         if (canEdit()) {
-            preview = drag(canvas, initial, direction, e.getXOnScreen() - start.x, e.getYOnScreen() - start.y, sideDock());
+            int dx = e.getXOnScreen() - start.x, dy = e.getYOnScreen() - start.y;
+            preview = edge == null ? drag(canvas, initial, direction, dx, dy, MODERN_WIDTH, MODERN_HEIGHT)
+                : drag(canvas, initial, direction, dx, dy, sideDock());
         } else {
             cancel();
         }
@@ -275,14 +303,16 @@ final class MapResize extends MouseAdapter {
                 result.y = old.y;
                 result.height = old.height;
             }
-            save.accept(sideDock() ? "mapVerticalBounds" : "mapHorizontalBounds",
+            String key = edge == null ? OuterFrameConfig.MAP_MODERN_BOUNDS
+                : sideDock() ? "mapVerticalBounds" : "mapHorizontalBounds";
+            save.accept(key,
                 result.x + ":" + result.y + ":" + result.width + ":" + result.height);
         }
         host.place();
     }
 
     void paint(Graphics graphics, int w) {
-        if (!editable || host.maximised) return;
+        if (!editable || host.maximised && edge != null) return;
         int center = w / 2;
         graphics.setColor(MapSidebar.INK);
         graphics.fillRoundRect(center - GRIP_HALF, 1, GRIP_HALF * 2, 7, 5, 5);

@@ -59,12 +59,7 @@ class PlayerMarker {
         return new Ellipse2D.Double(x - r, y - r, r * 2, r * 2);
     }
 
-    /**
-     * An arrow at {@code (x, y)} pointing at {@code angle} (radians, screen coordinates), {@code scale} times its size;
-     * {@code label} may be null.
-     */
-    static RoundRectangle2D pointer(Graphics2D g, TextSprites text, double x, double y, double angle, double scale, Color color,
-        String label) {
+    private static Shape arrow(double x, double y, double angle, double scale) {
         var arrow = new Path2D.Double();
         arrow.moveTo(12, 0);
         arrow.lineTo(-8, -9);
@@ -74,7 +69,22 @@ class PlayerMarker {
         var at = AffineTransform.getTranslateInstance(x, y);
         at.rotate(angle);
         at.scale(scale, scale);
-        Shape shape = at.createTransformedShape(arrow);
+        return at.createTransformedShape(arrow);
+    }
+
+    /** Use the same rotated shape and label positions when reserving space and painting. */
+    static Rectangle bounds(FontMetrics metrics, Point2D at, double angle, String label) {
+        double x = at.getX(), y = at.getY();
+        return hit(arrow(x, y, angle, 1), metrics, label, x - cos(angle) * 22, y - sin(angle) * 22 + 4).getBounds();
+    }
+
+    /**
+     * An arrow at {@code (x, y)} pointing at {@code angle} (radians, screen coordinates), {@code scale} times its size;
+     * {@code label} may be null.
+     */
+    static RoundRectangle2D pointer(Graphics2D g, TextSprites text, double x, double y, double angle, double scale, Color color,
+        String label) {
+        Shape shape = arrow(x, y, angle, scale);
         g.setColor(SHADOW);
         g.setStroke(new BasicStroke(4f, CAP_ROUND, JOIN_ROUND));
         g.draw(shape);
@@ -86,9 +96,12 @@ class PlayerMarker {
         if (label == null) return null;
         double labelX = x - cos(angle) * 22, labelY = y - sin(angle) * 22 + 4;
         label(g, text, label, labelX, labelY);
+        return hit(shape, g.getFontMetrics(FONT), label, labelX, labelY);
+    }
+
+    private static RoundRectangle2D hit(Shape shape, FontMetrics metrics, String label, double labelX, double labelY) {
         // Use the same label origin and rotated arrow as the painter, with a few
         // spare pixels for the shadow and a comfortable click near the edge.
-        FontMetrics metrics = g.getFontMetrics(FONT);
         double width = metrics.stringWidth(label);
         Rectangle2D bounds = shape.getBounds2D();
         bounds.add(new Rectangle2D.Double(labelX - width / 2, labelY - metrics.getAscent() / 2.0,

@@ -147,6 +147,8 @@ class MapView extends JComponent {
     volatile boolean mapUnavailable;
     Control pressedControl, hoveredControl, playerArrow, routeArrow;
     boolean cornerButtons;
+    // Shared by the marker and control painters. Empty when the dock button is not over the terrain.
+    final Rectangle dockButton = new Rectangle();
     Rectangle routeFlag, visiblePlayer;
     boolean controlsFolded;
     Control centerButton;
@@ -1564,7 +1566,7 @@ class MapView extends JComponent {
         }
         var at = shown(player);
         double x = screenX(at.getX() + 0.5), y = screenY(at.getY() + 0.5);
-        var edge = pointerEdge(x, y, 22);
+        var edge = pointerEdge(x, y, true);
         if (edge.distanceSq(x, y) < 0.01) {
             if (!following) {
                 int halfWidth = at.getPlane() == plane ? 32 : 56;
@@ -1577,8 +1579,12 @@ class MapView extends JComponent {
             return;
         }
         // The player is beyond the visible terrain.
-        var button = PlayerMarker.pointer(g, text, edge.getX(), edge.getY(),
-            atan2(y - edge.getY(), x - edge.getX()), 1, PlayerMarker.YELLOW, "You");
+        double angle = atan2(y - edge.getY(), x - edge.getX());
+        if (!dockButton.isEmpty()) {
+            Rectangle hit = PlayerMarker.bounds(getFontMetrics(PlayerMarker.FONT), edge, angle, "You");
+            fitDockPointer(edge, hit, routeArrow == null ? null : routeArrow.shape.getBounds());
+        }
+        var button = PlayerMarker.pointer(g, text, edge.getX(), edge.getY(), angle, 1, PlayerMarker.YELLOW, "You");
         playerArrow = new Control(button, centerAction, null, "Center Map");
     }
 
@@ -1615,12 +1621,36 @@ class MapView extends JComponent {
         d.dispose();
     }
 
+    boolean obstructed(double x, double y, double w, double h) {
+        return dockButton.intersects(x, y, w, h)
+            || cornerButtons && FloatingMapPane.obstructed(getWidth(), getHeight(), x, y, w, h);
+    }
+
     // Includes room for the arrow shadow, its label and the click target.
-    private static final int POINTER_INSET = FloatingMapPane.CORNER + 28;
+    private static final int POINTER_PAD = 28;
+    private static final int POINTER_INSET = FloatingMapPane.CORNER + POINTER_PAD;
+
+    private boolean dockLeft() {
+        return dockButton.getCenterX() < getWidth() / 2.0;
+    }
+
+    private boolean dockTop() {
+        return dockButton.getCenterY() < getHeight() / 2.0;
+    }
 
     /** Slide along the nearer edge when a corner is occupied. */
-    private Point2D pointerEdge(double x, double y, int margin) {
+    private Point2D pointerEdge(double x, double y, boolean forPlayer) {
+        int margin = forPlayer ? 22 : 24;
         Point2D at = edge(x, y, margin, margin);
+        // A player still on the map can be hidden by a docked control. Point back to the
+        // covered tile. Off-map pointers are fitted using their actual labels below.
+        if (forPlayer && at.distanceSq(x, y) < .01 && dockButton.intersects(x - 23, y - 23, 46, 62)) {
+            double dx = dockLeft() ? x : getWidth() - x;
+            double dy = dockTop() ? y : getHeight() - y;
+            double clearX = dockLeft() ? dockButton.getMaxX() + POINTER_PAD : dockButton.x - POINTER_PAD;
+            if (dy <= dx && clearX >= margin && clearX <= getWidth() - margin) at.setLocation(clearX, y);
+            else at.setLocation(x, dockTop() ? dockButton.getMaxY() + POINTER_PAD : dockButton.y - 40);
+        }
         if (cornerButtons && getWidth() - at.getX() < POINTER_INSET) {
             double end = min(at.getY(), getHeight() - at.getY());
             if (end < POINTER_INSET) {
@@ -1632,15 +1662,50 @@ class MapView extends JComponent {
         return at;
     }
 
+    /** Move the painted arrow and its click target together, only as far as needed. */
+    private void fitDockPointer(Point2D at, Rectangle hit, Rectangle other) {
+        int x = hit.x, y = hit.y;
+        hit.x = max(3, min(getWidth() - hit.width - 3, x));
+        hit.y = max(3, min(getHeight() - hit.height - 3, y));
+        AtlasService.separatePins(hit, other == null ? List.of(dockButton) : List.of(dockButton, other),
+            getWidth(), getHeight());
+        // On a narrow strip the player may be midway between the only two available
+        // slots. Put the route at the free end and let the player slide beside it.
+        if (hit.intersects(dockButton) || other != null && hit.intersects(other)) {
+            if (getHeight() > getWidth()) hit.y = dockTop() ? getHeight() - hit.height - 3 : 3;
+            else hit.x = dockLeft() ? getWidth() - hit.width - 3 : 3;
+        }
+        at.setLocation(at.getX() + hit.x - x, at.getY() + hit.y - y);
+    }
+
     /** Route lines paint below the player. Predict the player's edge position from
      * this frame, so colliding red and yellow pointers stay separately clickable. */
-    Point2D placeRouteArrow(double x, double y) {
-        var at = pointerEdge(x, y, 24);
-        if (!onThisMap(mapOf(player))) return at;
-        var me = shown(player);
-        double px = screenX(me.getX() + .5), py = screenY(me.getY() + .5);
-        var you = pointerEdge(px, py, 22);
-        if (you.distanceSq(px, py) < .01 || Math.abs(at.getX() - you.getX()) >= 72
+    Point2D placeRouteArrow(double x, double y, boolean flag) {
+        var at = pointerEdge(x, y, false);
+        Point2D you = null;
+        double playerAngle = 0;
+        if (onThisMap(mapOf(player))) {
+            var me = shown(player);
+            double px = screenX(me.getX() + .5), py = screenY(me.getY() + .5);
+            var edge = pointerEdge(px, py, true);
+            if (edge.distanceSq(px, py) >= .01) {
+                you = edge;
+                playerAngle = atan2(py - edge.getY(), px - edge.getX());
+            }
+        }
+        if (!dockButton.isEmpty()) {
+            var metrics = getFontMetrics(PlayerMarker.FONT);
+            Rectangle playerHit = null;
+            if (you != null) {
+                playerHit = PlayerMarker.bounds(metrics, you, playerAngle, "You");
+                fitDockPointer(you, playerHit, null);
+            }
+            Rectangle hit = flag ? RoutePreview.flagHit((int) round(at.getX()), (int) round(at.getY())).getBounds()
+                : PlayerMarker.bounds(metrics, at, atan2(y - getHeight() * .5, x - getWidth() * .5), "Route");
+            fitDockPointer(at, hit, playerHit);
+            return at;
+        }
+        if (you == null || Math.abs(at.getX() - you.getX()) >= 72
             || Math.abs(at.getY() - you.getY()) >= 72) return at;
         double ax = at.getX(), ay = at.getY();
         boolean vertical = ax <= 25 || ax >= getWidth() - 25;
@@ -1766,7 +1831,7 @@ class MapView extends JComponent {
         if (r == null) return null;
         var shape = new RoundRectangle2D.Double(r.x, r.y, r.width, r.height, 6, 6);
         centerStamp.setSize(r.width, r.height);
-        centerStamp.setText(r.width == 36 ? "" : "Center Map");
+        centerStamp.setText(r.width <= 36 ? "" : "Center Map");
         centerStamp.getModel().setRollover(isHovered(shape));
         centerStamp.getModel().setPressed(centerPressed && pressedButton == MouseEvent.BUTTON1);
         Graphics2D local = (Graphics2D) g.create(r.x, r.y, r.width, r.height);
@@ -1783,8 +1848,11 @@ class MapView extends JComponent {
         if ((width < 108 && width != 36) || width > getWidth() - 12) return null;
         int top = max(12, min(26, getHeight() / 14));
         int limit = min(getHeight() / 2 - 18, max(110, getHeight() / 4));
+        // The icon-only fallback can use the far edge of a crowded short dock.
+        boolean compact = width == 36 && !dockButton.isEmpty();
+        if (compact) limit = getHeight() - 42;
         int center = (getWidth() - width) / 2;
-        int shift = min(center - 6, width / 2 + 42);
+        int shift = compact ? center - 6 : min(center - 6, width / 2 + 42);
         Rectangle area = new Rectangle(0, 0, width + 10, 46);
         for (int x : new int[]{center, center - shift, center + shift}) {
             for (int y = top; y <= limit; y += 6) {
@@ -1792,12 +1860,22 @@ class MapView extends JComponent {
                 if (centerSpaceFree(area)) return new Rectangle(x, y, width, 36);
             }
         }
+        // On an 82 px strip two arrows can leave only a corner for the crosshair.
+        if (compact) {
+            for (int size : new int[]{32, 28, 24, 22}) {
+                for (int y : new int[]{2, getHeight() - size - 2}) {
+                    for (int x : new int[]{2, getWidth() - size - 2}) {
+                        area.setBounds(x, y, size, size);
+                        if (centerSpaceFree(area)) return area;
+                    }
+                }
+            }
+        }
         return null;
     }
 
     private boolean centerSpaceFree(Rectangle area) {
-        if (cornerButtons && FloatingMapPane.obstructed(getWidth(), getHeight(),
-            area.x, area.y, area.width, area.height)) return false;
+        if (obstructed(area.x, area.y, area.width, area.height)) return false;
         if (visiblePlayer != null && visiblePlayer.intersects(area)) return false;
         if (routeFlag != null && routeFlag.intersects(area)) return false;
         for (Control marker : controls) if (marker.shape.intersects(area)) return false;

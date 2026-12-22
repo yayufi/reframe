@@ -252,10 +252,12 @@ public class FixedPanelsTest
         assertEquals(242, s.world.top + s.world.height / 2);
         box(front, 4, 4, 512, 476);
         box(hud, 0, 0, 512, 476);
-        box(chat, 0, 480, 519, 23);
-        box(area, 0, 23, 519, 142);
-        box(buttons, 0, 0, 519, 23);
-        assertEquals(chat.top, s.world.top + s.world.height);
+        boolean hidden = area.widget.isSelfHidden();
+        box(chat, 0, hidden ? 338 : 480, 519, hidden ? 165 : 23);
+        box(area, 0, hidden ? 0 : 23, 519, 142);
+        box(buttons, 0, hidden ? 142 : 0, 519, 23);
+        assertEquals(480, chat.top + buttons.top);
+        assertEquals(s.world.top + s.world.height, chat.top + (hidden ? area.height : 0));
         verify(area.widget, never()).setHidden(anyBoolean());
         verify(s.client, never()).setVarcIntValue(anyInt(), anyInt());
     }

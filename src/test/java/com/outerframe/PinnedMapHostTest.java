@@ -51,17 +51,17 @@ public class PinnedMapHostTest
             host.layout(game);
         }
         flush();
-        verify(window).syncFrame(bounds, canvas);
+        verify(window).syncFrame(bounds, canvas, PinnedMapHost.Mode.CLASSIC);
         verifyNoMoreInteractions(window);
         host.configure(true);
         flush();
-        verify(window, times(2)).syncFrame(bounds, canvas);
+        verify(window, times(2)).syncFrame(bounds, canvas, PinnedMapHost.Mode.CLASSIC);
         host.layout(null);
         flush();
-        verify(window).syncFrame(null, null);
+        verify(window).syncFrame(null, null, null);
         host.layout(game);
         flush();
-        verify(window, times(3)).syncFrame(bounds, canvas);
+        verify(window, times(3)).syncFrame(bounds, canvas, PinnedMapHost.Mode.CLASSIC);
         assertEquals(1, opened.get());
         host.configure(false);
         flush();
@@ -97,12 +97,15 @@ public class PinnedMapHostTest
         ConfigDescriptor desc = manager.getConfigDescriptor(defaults);
         assertEquals("outerframe", desc.getGroup().value());
         var sections = List.copyOf(desc.getSections());
-        assertEquals(2, sections.size());
-        assertEquals("map", sections.get(0).getKey());
-        assertEquals("Map Options", sections.get(0).getSection().name());
-        assertEquals("mapPanelLayout", sections.get(1).getKey());
-        assertEquals("Map Panel Layout", sections.get(1).getSection().name());
-        sections.forEach(s -> assertTrue(s.getSection().closedByDefault()));
+        assertEquals(3, sections.size());
+        assertEquals("generalSettings", sections.get(0).getKey());
+        assertEquals("General Settings", sections.get(0).getSection().name());
+        assertFalse(sections.get(0).getSection().closedByDefault());
+        assertEquals("map", sections.get(1).getKey());
+        assertEquals("Map Options", sections.get(1).getSection().name());
+        assertEquals("mapPanelLayout", sections.get(2).getKey());
+        assertEquals("Docked Map", sections.get(2).getSection().name());
+        sections.stream().skip(1).forEach(s -> assertTrue(s.getSection().closedByDefault()));
         Set<String> keys = new HashSet<>();
         Map<String, List<String>> visible = new HashMap<>();
         for (var field : desc.getItems())
@@ -115,11 +118,11 @@ public class PinnedMapHostTest
             }
         }
         assertEquals(Map.of(
-            "", List.of("setupNote", "preset", "percent", "largeBank", "allowChatMinimization", "dx", "dy",
-                OuterFrameConfig.MAP_OPT_IN),
-            "map", List.of("pinMapStrip", "mapHotkey", "globeExpands", "fullScreenDefault", "defaultZoom", "routeNote"),
-            "mapPanelLayout", List.of("verticalMap", "invertMapSide", "mapGap", "mapSizing", "lockMapSize",
-                "includeMapInScreenshots")),
+            "", List.of("setupNote"),
+            "generalSettings", List.of("preset", "percent", "scaleSpacing", "dx", "dy", "bankSpacing", "largeBank", "allowChatMinimization"),
+            "map", List.of(OuterFrameConfig.MAP_OPT_IN, "mapHotkey", "globeExpands", "fullScreenDefault",
+                "zoomSpacing", "defaultZoom", "routeNote"),
+            "mapPanelLayout", List.of("pinMapStrip", "verticalMap", "invertMapSide", "mapGap", "mapSizing", "lockMapSize")),
             visible);
         assertTrue(keys.contains("routeStyle"));
         assertFalse(keys.contains("routeHeading"));
@@ -146,7 +149,7 @@ public class PinnedMapHostTest
         assertFalse(defaults.verticalMap());
         assertFalse(defaults.invertMapSide());
         assertFalse(defaults.lockMapSize());
-        assertTrue(defaults.includeMapInScreenshots());
+        assertFalse(keys.contains("includeMapInScreenshots"));
         assertFalse(keys.contains("mapSnap"));
         assertFalse(keys.contains("customMapWidth"));
         assertFalse(keys.contains("customMapHeight"));

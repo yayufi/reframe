@@ -19,7 +19,8 @@ public class MapGapTest {
         }
     }
 
-    private static void verifyGap(Rectangle game, Dimension logical, Rectangle view, Snap edge, int padding) {
+    private static void verifyGap(Rectangle game, Dimension logical, Rectangle view, Snap edge, int padding,
+                                  int dx, int dy) {
         int gap = Math.max(0, Math.min(256, padding));
         boolean side = edge == Snap.LEFT || edge == Snap.RIGHT;
         double scale = side ? view.width / (double) logical.width : view.height / (double) logical.height;
@@ -28,7 +29,7 @@ public class MapGapTest {
             ? (int) Math.round(((side ? logical.width : logical.height) - (side ? 765 : 503)) * scale)
             : length - (int) Math.round((side ? 765 : 503) * scale);
         int minimum = side ? 320 : 200;
-        MapPlacement.alignGame(game, logical, view.getSize(), edge, padding);
+        MapPlacement.alignGame(game, logical, view.getSize(), edge, padding, dx, dy);
         Rectangle actual = MapPlacement.physical(game, logical, view);
         Rectangle map = MapPlacement.resolve(game, logical, view, false, edge, padding);
         if (map != null) {
@@ -53,7 +54,7 @@ public class MapGapTest {
         Dimension logical = new Dimension(1497, 916);
         for (int gap : new int[]{Integer.MIN_VALUE, 0, 7, 40, 64, 112, 192, 256, Integer.MAX_VALUE}) {
             for (Snap edge : Snap.values()) {
-                verifyGap(new Rectangle(366, 72, 765, 503), logical, view, edge, gap);
+                verifyGap(new Rectangle(366, 72, 765, 503), logical, view, edge, gap, 0, 0);
             }
         }
     }
@@ -68,9 +69,48 @@ public class MapGapTest {
             for (Snap edge : Snap.values()) {
                 Rectangle game = new Rectangle(random.nextInt(logical.width - 764),
                     random.nextInt(logical.height - 502), 765, 503);
-                verifyGap(game, logical, view, edge, random.nextInt(257));
+                verifyGap(game, logical, view, edge, random.nextInt(257), 0, 0);
+                Rectangle center = new Rectangle((logical.width - 765) / 2, (logical.height - 503) / 2, 765, 503);
+                verifyGap(center, logical, view, edge, random.nextInt(257), random.nextInt(), random.nextInt());
             }
         }
+    }
+
+    @Test
+    public void offsetsStartAtTheFittedOriginOnEveryEdge() {
+        Dimension logical = new Dimension(1247, 899);
+        Dimension view = new Dimension(1592, 1148);
+        Rectangle center = new Rectangle(241, 198, 765, 503);
+        for (Snap edge : Snap.values()) {
+            Rectangle fitted = new Rectangle(center);
+            MapPlacement.alignGame(fitted, logical, view, edge);
+            assertNotEquals(center, fitted);
+            for (int step : new int[]{-1, 0, 1}) {
+                Rectangle moved = new Rectangle(center);
+                MapPlacement.alignGame(moved, logical, view, edge, MapPlacement.DEFAULT_GAP, step, -step);
+                assertEquals(fitted.x + step, moved.x);
+                assertEquals(fitted.y - step, moved.y);
+            }
+        }
+    }
+
+    @Test
+    public void offsetsFollowTheFallbackDockOrUseCenterIfThereIsNoRoom() {
+        Dimension shortView = new Dimension(1251, 680);
+        Rectangle center = new Rectangle(243, 88, 765, 503);
+        Rectangle fitted = new Rectangle(center);
+        MapPlacement.alignGame(fitted, shortView, shortView, Snap.BOTTOM);
+        assertTrue(fitted.x < center.x);
+        Rectangle moved = new Rectangle(center);
+        MapPlacement.alignGame(moved, shortView, shortView, Snap.BOTTOM, MapPlacement.DEFAULT_GAP, -1, 1);
+        assertEquals(fitted.x - 1, moved.x);
+        assertEquals(center.y + 1, moved.y);
+
+        Dimension small = new Dimension(965, 603);
+        Rectangle noDock = new Rectangle(100, 50, 765, 503);
+        MapPlacement.alignGame(noDock, small, small, Snap.BOTTOM, 48, 12, -5);
+        assertEquals(new Rectangle(112, 45, 765, 503), noDock);
+        assertNull(MapPlacement.resolve(noDock, small, new Rectangle(small), false, Snap.BOTTOM, 48));
     }
 
     @Test

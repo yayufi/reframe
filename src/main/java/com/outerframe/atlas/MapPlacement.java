@@ -67,7 +67,6 @@ public final class MapPlacement {
 
     /**
      * Adjust only the axis next to a chosen dock, using the smallest change that leaves a usable panel.
-     * The caller always starts from the configured offsets, so the saved game position is untouched.
      * Calculations use the very same screen-pixel scale as the Swing window, including odd canvas sizes.
      */
     public static void alignGame(Rectangle game, Dimension logical, Dimension view, Snap snap) {
@@ -75,30 +74,38 @@ public final class MapPlacement {
     }
 
     public static void alignGame(Rectangle game, Dimension logical, Dimension view, Snap snap, int gap) {
-        if (view.width < MIN_WIDTH || view.height < MIN_HEIGHT) {
-            return;
-        }
-        gap = clampGap(gap);
+        alignGame(game, logical, view, snap, gap, 0, 0);
+    }
+
+    /** Fit the dock first. Offsets start at the resulting game position, even on a fallback edge. */
+    public static void alignGame(Rectangle game, Dimension logical, Dimension view, Snap snap, int gap,
+                                 int dx, int dy) {
         Rectangle screen = physical(game, logical, new Rectangle(view));
         if (screen == null) {
             return;
         }
-        if (snap == null) {
-            snap = Snap.BOTTOM;
+        Rectangle room = new Rectangle(logical);
+        if (view.width >= MIN_WIDTH && view.height >= MIN_HEIGHT) {
+            gap = clampGap(gap);
+            if (snap == null) {
+                snap = Snap.BOTTOM;
+            }
+            if (!reserveAxis(game, logical, view, screen, snap, gap, room)) {
+                // Pick the fallback before applying offsets so a single step cannot flip the dock.
+                boolean side = snap == Snap.LEFT || snap == Snap.RIGHT;
+                Snap alternative = side
+                    ? (screen.y > view.height - screen.y - screen.height ? Snap.TOP : Snap.BOTTOM)
+                    : (screen.x > view.width - screen.x - screen.width ? Snap.LEFT : Snap.RIGHT);
+                reserveAxis(game, logical, view, screen, alternative, gap, room);
+            }
         }
-        if (!reserveAxis(game, logical, view, screen, snap, gap)) {
-            // A short window may have enough space across both sides combined, yet
-            // neither existing margin is wide enough. Use the larger margin first.
-            boolean side = snap == Snap.LEFT || snap == Snap.RIGHT;
-            Snap alternative = side
-                ? (screen.y > view.height - screen.y - screen.height ? Snap.TOP : Snap.BOTTOM)
-                : (screen.x > view.width - screen.x - screen.width ? Snap.LEFT : Snap.RIGHT);
-            reserveAxis(game, logical, view, screen, alternative, gap);
-        }
+        // Imported offsets can exceed the normal spinner limits.
+        game.x = (int) max(room.x, min(room.x + room.width - game.width, (long) game.x + dx));
+        game.y = (int) max(room.y, min(room.y + room.height - game.height, (long) game.y + dy));
     }
 
     private static boolean reserveAxis(Rectangle game, Dimension logical, Dimension view, Rectangle screen,
-                                       Snap snap, int gap) {
+                                       Snap snap, int gap, Rectangle room) {
         boolean side = snap == Snap.LEFT || snap == Snap.RIGHT;
         int logicalLength = side ? logical.width : logical.height;
         int spare = logicalLength - (side ? game.width : game.height);
@@ -121,12 +128,18 @@ public final class MapPlacement {
         // Leave some space for an overlay on the opposite side even on smaller displays.
         int oppositeMargin = oppositeMargin(available - minimum - gap - PAD, scale);
         int reserve = min(spare, (int) Math.ceil(min(ideal, available - oppositeMargin) / scale));
-        switch (snap) {
-            case LEFT:   game.x = max(game.x, reserve); break;
-            case RIGHT:  game.x = min(game.x, spare - reserve); break;
-            case TOP:    game.y = max(game.y, reserve); break;
-            case BOTTOM: game.y = min(game.y, spare - reserve); break;
-            default: return false;
+        // A manual offset may use the dock's extra space. Keep its minimum size and
+        // as much requested padding as fits, using desktop pixels for both.
+        int required = min(spare, (int) Math.ceil((minimum + gap) / scale));
+        boolean before = snap == Snap.LEFT || snap == Snap.TOP;
+        if (side) {
+            game.x = before ? max(game.x, reserve) : min(game.x, spare - reserve);
+            room.width -= required;
+            room.x = before ? required : 0;
+        } else {
+            game.y = before ? max(game.y, reserve) : min(game.y, spare - reserve);
+            room.height -= required;
+            room.y = before ? required : 0;
         }
         return true;
     }

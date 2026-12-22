@@ -29,6 +29,7 @@ class MapScreen extends JPanel {
     final MapView view;
     final PanPad pad;
     final MapSidebar.RuneButton closeCorner;
+    final DockButton minimize = new DockButton(false);
     boolean detached;
     int inlineColumn;
     final HintField search = new HintField(() -> "Search places...");
@@ -114,6 +115,10 @@ class MapScreen extends JPanel {
         closeCorner = FloatingMapPane.closeButton(view);
         closeCorner.setVisible(false);
         add(closeCorner, 0);
+        minimize.setVisible(false);
+        minimize.addActionListener(e -> {
+            if (view.windowControls != null) view.windowControls.minimizeDock();
+        });
         pad = new PanPad(view);
         pad.setVisible(false);
         add(pad);
@@ -122,12 +127,23 @@ class MapScreen extends JPanel {
 
     /** Move the one live map between parents, keeping routes and the tile cache intact. */
     boolean present(boolean split, int column, FloatingMapPane terrain) {
-        if (detached == split && inlineColumn == column) return false;
+        // A native Fixed map already covers the canvas. On a same-size layout
+        // switch the corner action can change even if the column does not.
+        BigWindow host = view.windowControls;
+        boolean showAction = host == null || !host.fixedMode();
+        // The split map has its own X on the terrain. All other open maps
+        // share this exit, including the client-wide view without an inline column.
+        boolean showClose = !split && host != null && host.maximised;
+        if (detached == split && inlineColumn == column && sidebar.window.isVisible() == showAction
+            && closeCorner.isVisible() == showClose) return false;
+        sidebar.window.setVisible(showAction);
+        sidebar.window.setEnabled(showAction);
         inlineColumn = column;
-        closeCorner.setVisible(column > 0);
+        closeCorner.setVisible(showClose);
         if (split != detached) {
             detached = split;
             view.cornerButtons = split;
+            view.dockButton.setBounds(0, 0, 0, 0);
             view.setVisible(true);
             if (split) terrain.add(view);
             else add(view);
@@ -164,6 +180,12 @@ class MapScreen extends JPanel {
     @Override public void doLayout() {
         int w = getWidth(), h = getHeight();
         sidebar.vertical = sidePanel();
+        BigWindow host = view.windowControls;
+        minimize.setVisible(host != null && minimize.getParent() != null && host.canMinimizeDock());
+        if (minimize.isVisible()) {
+            minimize.setToolTipText(host.maximised ? "Close the map and minimize the dock"
+                : "Minimize the docked map without moving the game");
+        }
         Dimension preferred = sidebar.getPreferredSize();
         sidebar.setBounds(w - preferred.width, h - preferred.height, preferred.width, preferred.height);
         if (filtersOpen() && (icons.needsLayout(iconSpace(), iconHeight(), iconMode())
@@ -172,10 +194,20 @@ class MapScreen extends JPanel {
         }
         int details = filtersOpen() && !sidebar.vertical && icons.detail() ? detailWidth() : 0;
         detailScroll.setVisible(details > 0);
-        detailScroll.setBounds(w - preferred.width - details, 0, details, h);
+        int space = detailInset(details);
+        int top = space > 0 && minimize.getY() == 0 ? space : 0;
+        detailScroll.setBounds(w - preferred.width - details, top, details, h - space);
         Rectangle terrain = sidebar.vertical
             ? new Rectangle(0, 0, w, max(0, h - preferred.height))
             : new Rectangle(0, 0, max(0, w - preferred.width - details), h);
+        // The bracket is attached to the frame. Reserve only its intersection
+        // with this map, never space on a separate floating map.
+        view.dockButton.setBounds(0, 0, 0, 0);
+        if (!detached && minimize.isVisible()) {
+            Rectangle button = minimize.getBounds();
+            button.translate(-getX(), -getY());
+            if (button.intersects(terrain)) view.dockButton.setBounds(button.intersection(terrain));
+        }
         pad.setVisible(detached && !terrain.isEmpty());
         if (detached) pad.setBounds(terrain);
         else {
@@ -216,6 +248,12 @@ class MapScreen extends JPanel {
         // Don't leave a sliver of terrain narrower than a usable map.
         int minimumMap = options ? MapSidebar.MIN_TERRAIN : 180;
         return room >= wanted + minimumMap ? wanted : room;
+    }
+
+    private int detailInset(int details) {
+        // The list may replace the whole map. Keep its first or last row accessible.
+        return details > 0 && details == getWidth() - filterWidth() && minimize.isVisible()
+            ? DockButton.SIZE - BigWindow.TOP + 3 : 0;
     }
 
     private int iconSpace() {
@@ -274,7 +312,7 @@ class MapScreen extends JPanel {
         detailPanel.removeAll();
         if (icons.detail() && iconMode() != IconPanel.Mode.SIDE) {
             int space = max(192, lastDetailWidth - 16);
-            int height = getHeight() - 12 - (lastDetailWidth < 208 ? 18 : 0);
+            int height = getHeight() - detailInset(lastDetailWidth) - 12 - (lastDetailWidth < 208 ? 18 : 0);
             JComponent choices = icons.details(space, height);
             SidebarSkin.apply(choices);
             detailPanel.add(choices, BorderLayout.NORTH);

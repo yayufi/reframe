@@ -1,6 +1,7 @@
 package com.outerframe;
 
 import com.google.inject.Provides;
+import com.outerframe.PinnedMapHost.Mode;
 import com.outerframe.atlas.AtlasService;
 import java.awt.Canvas;
 import java.awt.Container;
@@ -253,7 +254,8 @@ public class OuterFramePlugin extends Plugin
             }
             if (!placement && !visibility
                 && !"preset".equals(key) && !"percent".equals(key)
-                && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key))
+                && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key)
+                && !OuterFrameConfig.ALLOW_CHAT_MINIMIZATION.equals(key))
             {
                 return;
             }
@@ -300,24 +302,49 @@ public class OuterFramePlugin extends Plugin
         {
             return;
         }
-        int view = client.getVarcIntValue(VarClientID.CHAT_VIEW);
-        if (view < 0 || view >= CHAT_TABS.length || event.getParam1() != CHAT_TABS[view]
-            || !client.isResized()
+        if (!client.isResized()
             || client.getTopLevelInterfaceId() != InterfaceID.TOPLEVEL_OSRS_STRETCH)
         {
             return;
         }
-        // Let OSRS own the actual collapse and restore. A temporary bank fold
-        // alone must never turn into a lasting collapse on the selected tab.
-        if (config.allowChatMinimization() && (layout == null || !layout.expanded()))
+        int view = client.getVarcIntValue(VarClientID.CHAT_VIEW);
+        if (view != FixedPanels.COLLAPSED_CHAT && (view < 0 || view >= CHAT_TABS.length))
         {
             return;
         }
-        Widget area = client.getWidget(Chatbox.CHATAREA);
-        if (area != null && !area.isHidden())
+        for (int tab = 0; tab < CHAT_TABS.length; tab++)
         {
-            event.consume();
+            if (event.getParam1() != CHAT_TABS[tab])
+            {
+                continue;
+            }
+            Widget area = client.getWidget(Chatbox.CHATAREA);
+            boolean reselected = tab == view && area != null && !area.isHidden();
+            // The game still selects other channels and reopens natively minimized chat.
+            // For a bank fold, change only the available space, never the native selection.
+            boolean handled = layout != null && layout.chatTab(reselected);
+            if (handled || (reselected && !config.allowChatMinimization()))
+            {
+                event.consume();
+            }
+            return;
         }
+    }
+
+    // Only use a standalone map for recognized game interfaces. A missing
+    // Classic frame can also mean a transient resize or failed layout check.
+    private Mode standaloneMode()
+    {
+        int id = client.getTopLevelInterfaceId();
+        if (!client.isResized())
+        {
+            return id == InterfaceID.TOPLEVEL ? Mode.FIXED : null;
+        }
+        if (id == InterfaceID.TOPLEVEL_PRE_EOC)
+        {
+            return Mode.MODERN;
+        }
+        return mapOnly && id == InterfaceID.TOPLEVEL_OSRS_STRETCH ? Mode.CLASSIC : null;
     }
 
     @Subscribe(priority = 10)
@@ -340,10 +367,14 @@ public class OuterFramePlugin extends Plugin
             PinnedMapHost map = pinned;
             if (map != null && state != GameState.LOADING)
             {
-                if (!showPanel && frame == null && map.enabled() && state == GameState.LOGGED_IN)
+                Mode mode = frame == null && map.enabled() && state == GameState.LOGGED_IN ? standaloneMode() : null;
+                if (mode != null)
                 {
-                    // Only a client without a compact game frame should use the entire canvas.
-                    map.layoutCanvas(client.getCanvasWidth(), client.getCanvasHeight());
+                    // Read the native floating area only on the client thread. The
+                    // map never moves this widget or writes the game's map settings.
+                    Widget floater = mode == Mode.MODERN ? client.getWidget(InterfaceID.ToplevelPreEoc.FLOATER) : null;
+                    map.layoutCanvas(client.getCanvasWidth(), client.getCanvasHeight(), mode,
+                        floater == null ? null : floater.getBounds());
                 }
                 else
                 {

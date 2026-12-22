@@ -6,20 +6,17 @@ import net.runelite.api.Constants;
 final class Frame
 {
     final int canvasWidth, canvasHeight, x, y, width, height;
+    final PinnedMapHost.Mode mode;
 
-    private Frame(int cw, int ch, int x, int y, int width, int height)
+    Frame(int cw, int ch, int x, int y, int width, int height, PinnedMapHost.Mode mode)
     {
+        this.mode = mode;
         this.canvasWidth = cw;
         this.canvasHeight = ch;
         this.x = x;
         this.y = y;
         this.width = width;
         this.height = height;
-    }
-
-    static Frame forCanvas(int width, int height)
-    {
-        return width > 0 && height > 0 ? new Frame(width, height, 0, 0, width, height) : null;
     }
 
     static Frame fit(int cw, int ch, int dx, int dy)
@@ -32,7 +29,7 @@ final class Frame
         int h = Constants.GAME_FIXED_HEIGHT;
         int x = place(cw - w, dx);
         int y = place(ch - h, dy);
-        return new Frame(cw, ch, x, y, w, h);
+        return new Frame(cw, ch, x, y, w, h, PinnedMapHost.Mode.CLASSIC);
     }
 
     private static int place(int spare, int offset)

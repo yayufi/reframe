@@ -27,51 +27,61 @@ public interface OuterFrameConfig extends Config
     String MAP_OPT_IN = "localMapEnabled";
     // Stable profile key used by earlier versions, independent of the label.
     String SHOW_MAP_PANEL = "pinMapStrip";
+    String MAP_MODERN_BOUNDS = "mapModernBounds";
 
-    @ConfigItem(position = 6, keyName = MAP_OPT_IN, name = MAP_TITLE,
-        description = "Uses bundled map pictures and game data on this client.<br>Show it beside the game or open it on demand.")
+    // Swing shrinks the empty cell as the scrollbar takes space. RuneLite appends
+    // a colon and a line break to the name in tooltips, so close the table at
+    // the start of the description to keep the colon beside the label.
+    String SUBSETTING = "<html><body><table cellpadding=0 cellspacing=0><tr><td width=100></td>"
+        + "<td nowrap style='padding-right:7px'>";
+    String SUBSETTING_HELP = "</td></tr></table>";
+
+    @ConfigSection(name = "General Settings", description = "Set the game scale, position, bank and chat layout.",
+        position = 0, closedByDefault = false)
+    String generalSettings = "generalSettings";
+
+    @ConfigSection(name = "Map Options", description = "Set map shortcuts, fullscreen behavior and default zoom.",
+        position = 7, closedByDefault = true)
+    String mapDisplay = "map";
+
+    @ConfigSection(name = "Docked Map",
+        description = "Choose where the map docks and how much space it uses.",
+        position = 8, closedByDefault = true)
+    String mapPanelLayout = "mapPanelLayout";
+
+    @ConfigItem(position = 0, keyName = MAP_OPT_IN, name = MAP_TITLE, section = mapDisplay,
+        description = "Uses bundled map pictures and game data on this client.<br>"
+            + "Dock it in Resizable - Classic or open it on demand in any layout.")
     default boolean pinnedMap()
     {
         return false;
     }
 
-    @ConfigSection(name = "Map Options", description = "Set map visibility, shortcuts and default zoom.",
-        position = 7, closedByDefault = true)
-    String mapDisplay = "map";
-
-    @ConfigSection(name = "Map Panel Layout",
-        description = "Adjust the map panel beside the game.<br>Requires Show map panel and an active Classic scale.",
-        position = 8, closedByDefault = true)
-    String mapPanelLayout = "mapPanelLayout";
-
-    @ConfigItem(position = 0, keyName = SHOW_MAP_PANEL, name = "Show map panel", section = mapDisplay,
-        description = "Show a map panel in the margin beside the game.<br>Requires an active Classic scale.")
-    default boolean showMapPanel()
-    {
-        return true;
-    }
-
-    @ConfigItem(position = 1, keyName = "mapHotkey", name = "Toggle map hotkey", section = mapDisplay,
-        description = "Open the map in your default view or close either view.<br>Closing it restores the map panel when enabled.")
+    @ConfigItem(position = 1, keyName = "mapHotkey", name = "Map hotkey", section = mapDisplay,
+        description = "Open the map in your default view or close either view.<br>Closing it restores the docked map when enabled.")
     default Keybind mapHotkey()
     {
         return Keybind.NOT_SET;
     }
 
-    @ConfigItem(position = 2, keyName = "globeExpands", name = "Replace globe shortcuts", section = mapDisplay,
+    @ConfigItem(position = 2, keyName = "globeExpands", name = "Use OSRS globe", section = mapDisplay,
         description = "Left-click the OSRS globe to open Reframe's map.<br>"
             + "Right-click and choose Floating World Map or<br>"
             + "Fullscreen World Map to open that view in Reframe.<br>"
+            + "Both open the same map in Fixed Mode.<br>"
             + "Other globe actions stay unchanged.")
     default boolean globeExpands()
     {
         return true;
     }
 
-    @ConfigItem(position = 3, keyName = "fullScreenDefault", name = "Open full screen by default", section = mapDisplay,
-        description = "Expands the map across the entire RuneLite window,<br>"
+    @ConfigItem(position = 3, keyName = "fullScreenDefault", section = mapDisplay,
+        name = "Fullscreen spans entire client",
+        description = "By default, open the map across the entire RuneLite window,<br>"
             + "including the black margins. The RuneLite sidebar stays visible.<br>"
-            + "Applies to the panel button, hotkey and OSRS globe shortcut.")
+            + "Applies to the panel button, hotkey and OSRS globe shortcut.<br>"
+            + "Leave off in Modern for a movable, resizable map.<br>"
+            + "Fixed Mode already fills the game canvas and ignores this setting.")
     default boolean fullScreenDefault()
     {
         return false;
@@ -111,15 +121,23 @@ public interface OuterFrameConfig extends Config
         }
     }
 
-    @ConfigItem(position = 0, keyName = "verticalMap", name = "Vertical layout", section = mapPanelLayout,
-        description = "Place the panel on the left with controls below the map.<br>When off, it starts below the game with controls on the right.")
+    @ConfigItem(position = 0, keyName = SHOW_MAP_PANEL, name = "Enable Docked Map", section = mapPanelLayout,
+        description = "Show the map in a margin beside the game.<br>Minimize hides the dock without moving the game.<br>"
+            + "Requires Resizable - Classic, Reframe's map and an active Classic scale.")
+    default boolean showMapPanel()
+    {
+        return true;
+    }
+
+    @ConfigItem(position = 1, keyName = "verticalMap", name = "Portrait mode", section = mapPanelLayout,
+        description = "Dock a tall map on the left with controls below it.<br>Turn off for a wide map below the game with controls on the right.")
     default boolean verticalMap()
     {
         return false;
     }
 
-    @ConfigItem(position = 1, keyName = "invertMapSide", name = "Invert default side", section = mapPanelLayout,
-        description = "Switch the panel to the top or, in vertical layout, the right.<br>Saved Resizable positions take priority.")
+    @ConfigItem(position = 2, keyName = "invertMapSide", name = "Switch sides", section = mapPanelLayout,
+        description = "Move the map from bottom to top.<br>In Portrait mode, move it from left to right.<br>Saved Resizable positions take priority.")
     default boolean invertMapSide()
     {
         return false;
@@ -127,7 +145,7 @@ public interface OuterFrameConfig extends Config
 
     @Range(min = 0, max = MapPlacement.MAX_GAP)
     @Units(Units.PIXELS)
-    @ConfigItem(position = 2, keyName = "mapGap", name = "Panel padding", section = mapPanelLayout,
+    @ConfigItem(position = 3, keyName = "mapGap", name = "Panel padding", section = mapPanelLayout,
         description = "Gap in pixels between the game and the map panel.<br>Try 48 for a row of infoboxes. The gap shrinks in tight spaces.")
     default int mapGap()
     {
@@ -150,25 +168,19 @@ public interface OuterFrameConfig extends Config
         }
     }
 
-    @ConfigItem(position = 3, keyName = "mapSizing", name = "Panel size", section = mapPanelLayout,
+    @ConfigItem(position = 4, keyName = "mapSizing", name = "Panel size", section = mapPanelLayout,
         description = "Compact aligns the panel with the game.<br>Fill to edge uses the remaining space.<br>Resizable lets you move and resize the panel.")
     default MapSizing mapSizing()
     {
         return MapSizing.FIT;
     }
 
-    @ConfigItem(position = 4, keyName = "lockMapSize", name = "Lock position and size", section = mapPanelLayout,
-        description = "Keep a Resizable panel in place at its current size.<br>You can still drag the map to pan.")
+    @ConfigItem(position = 5, keyName = "lockMapSize", section = mapPanelLayout,
+        name = SUBSETTING + "Lock position and size",
+        description = SUBSETTING_HELP + "Lock the position and size of a Resizable map panel.<br>You can still drag the map to pan.")
     default boolean lockMapSize()
     {
         return false;
-    }
-
-    @ConfigItem(position = 5, keyName = "includeMapInScreenshots", name = "Include in screenshots", section = mapPanelLayout,
-        description = "Include the pinned map panel in RuneLite screenshots.<br>Turn this off to reduce rendering work.")
-    default boolean includeMapInScreenshots()
-    {
-        return true;
     }
 
     @ConfigItem(keyName = "mapHorizontalBounds", name = "", description = "", hidden = true)
@@ -183,15 +195,29 @@ public interface OuterFrameConfig extends Config
         return "";
     }
 
+    @ConfigItem(keyName = MAP_MODERN_BOUNDS, name = "", description = "", hidden = true)
+    default String mapModernBounds()
+    {
+        return "";
+    }
+
+    // Blank label rows keep each control aligned with its own caption.
+    // As with the setup note, Void and a null default leave profiles untouched.
+    @ConfigItem(position = 4, keyName = "zoomSpacing", section = mapDisplay, name = "\u00a0", description = "")
+    default Void zoomSpacing()
+    {
+        return null;
+    }
+
     @Range(min = 1, max = 9)
-    @ConfigItem(position = 4, keyName = "defaultZoom", name = "Default zoom", section = mapDisplay,
+    @ConfigItem(position = 5, keyName = "defaultZoom", name = "Default zoom", section = mapDisplay,
         description = "Zoom used by Center Map. 1 is far out and 9 is close up.")
     default int defaultZoom()
     {
         return 6;
     }
 
-    @ConfigItem(position = 5, keyName = "routeNote", description = "", section = mapDisplay,
+    @ConfigItem(position = 6, keyName = "routeNote", description = "", section = mapDisplay,
         name = "<html>&nbsp;<br><font color='#FFFFFF'>If using "
             + "<font color='#FF981F'>Shortest Path Plugin</font>,<br>"
             + "Shift + left-click to set<br>or clear a route.</font></html>")
@@ -203,18 +229,18 @@ public interface OuterFrameConfig extends Config
     enum Preset
     {
         OFF("Off (map only)", -2),
-        CLASSIC("100%  (native)", 100),
+        CLASSIC("100% (native)", 100),
         SMALL("110%", 110),
         PROPORTIONAL("118%", 118),
         ROOMY("125%", 125),
         MEDIUM("150%", 150),
         LARGE("175%", 175),
-        DOUBLE("200%  (2x)", 200),
+        DOUBLE("200%", 200),
         XL("250%", 250),
-        TRIPLE("300%  (3x)", 300),
-        QUAD("400%  (4x)", 400),
-        CUSTOM("Custom %", -1),
-        AUTO("Auto (fit window)", 0);
+        TRIPLE("300%", 300),
+        QUAD("400%", 400),
+        CUSTOM("Custom", -1),
+        AUTO("Auto", 0);
 
         private final String label;
         final int percent;
@@ -234,20 +260,22 @@ public interface OuterFrameConfig extends Config
 
     // RuneLite renders a label without an editor for Void. A null default
     // leaves no preference to save or migrate when the user resets the panel.
-    // Set both colors explicitly so RuneLite's row hover cannot recolor this note.
+    // Explicit colors keep this label unchanged on hover. The small space after
+    // each dash keeps both steps on one line in RuneLite's narrow sidebar.
     @ConfigItem(position = -1, keyName = "setupNote", description = "",
-        name = "<html><font color='#FF981F'>In-game setup</font><br>"
-            + "<font color='#FFFFFF'>Select Resizable - Classic Layout.<br>"
-            + "Turn off Transparent Chatbox<br>"
-            + "for the classic look, or leave it on<br>"
-            + "with click-through.</font><br>&nbsp;</html>")
+        name = "<html><div style='padding-bottom:4px'><font color='#FFFFFF'><b>In-game instructions:</b></font></div>"
+            + "<div style='padding-bottom:3px'><font color='#FFFFFF'>-<span style='font-size:6pt'>&nbsp;</span>"
+            + "Select [Resizable - Classic Layout]</font></div>"
+            + "<font color='#FFFFFF'>-<span style='font-size:6pt'>&nbsp;</span>"
+            + "Disable [Transparent Chatbox]</font><br>&nbsp;</html>")
     default Void setupNote()
     {
         return null;
     }
 
-    @ConfigItem(position = 0, keyName = "preset", name = "Classic scale",
-        description = "Set the size of the game frame.<br>Auto picks the largest preset that fits the window<br>"
+    @ConfigItem(position = 0, section = generalSettings, keyName = "preset", name = "Classic scale",
+        description = "100% (native) uses the original 765 x 503 game frame.<br>Off leaves the map available without changing the game layout.<br>"
+            + "Auto picks the largest preset that fits the window<br>"
             + "with room for the margins and any visible map panel.")
     default Preset preset()
     {
@@ -256,41 +284,57 @@ public interface OuterFrameConfig extends Config
 
     @Range(min = 100, max = 400)
     @Units(Units.PERCENT)
-    @ConfigItem(position = 1, keyName = "percent", name = "Custom scale",
-        description = "Used with Custom %. The game always uses 765 x 503 logical pixels.")
+    @ConfigItem(position = 1, section = generalSettings, keyName = "percent",
+        name = SUBSETTING + "Custom",
+        description = SUBSETTING_HELP + "Choose Custom under Classic scale.<br>Enter a value from 100% to 400%.")
     default int percent()
     {
         return 118;
     }
 
-    @ConfigItem(position = 2, keyName = "largeBank", name = "Large bank",
-        description = "Extend the bank down to the chat buttons. Chat returns for prompts and when the bank closes.")
-    default boolean largeBank()
+    @ConfigItem(position = 2, section = generalSettings, keyName = "scaleSpacing", name = "\u00a0", description = "")
+    default Void scaleSpacing()
     {
-        return true;
-    }
-
-    @ConfigItem(position = 3, keyName = ALLOW_CHAT_MINIMIZATION, name = "Allow chat minimization",
-        description = "Click the active chat tab to hide messages and enlarge the game view. Click a tab to reopen chat.")
-    default boolean allowChatMinimization()
-    {
-        return false;
+        return null;
     }
 
     @Range(min = -7680, max = 7680)
-    @ConfigItem(position = 4, keyName = "dx", name = "Horizontal offset",
-        description = "Pixels from center. Positive moves right. Zero centers the game.")
+    @ConfigItem(position = 3, section = generalSettings, keyName = "dx", name = "Horizontal offset",
+        description = "Positive moves right. Negative moves left.<br>Zero is the center adjusted to fit a docked map.")
     default int dx()
     {
         return 0;
     }
 
     @Range(min = -4320, max = 4320)
-    @ConfigItem(position = 5, keyName = "dy", name = "Vertical offset",
-        description = "Pixels from center. Positive moves down. Zero centers the game.")
+    @ConfigItem(position = 4, section = generalSettings, keyName = "dy", name = "Vertical offset",
+        description = "Positive moves down. Negative moves up.<br>Zero is the center adjusted to fit a docked map.")
     default int dy()
     {
         return 0;
+    }
+
+    @ConfigItem(position = 5, section = generalSettings, keyName = "bankSpacing", name = "\u00a0", description = "")
+    default Void bankSpacing()
+    {
+        return null;
+    }
+
+    @ConfigItem(position = 6, section = generalSettings, keyName = "largeBank", name = "Large bank",
+        description = "Use the chat area for extra bank rows.<br>Click a chat tab to show messages.<br>"
+            + "Click the active tab again to expand the bank.")
+    default boolean largeBank()
+    {
+        return true;
+    }
+
+    @ConfigItem(position = 7, section = generalSettings, keyName = ALLOW_CHAT_MINIMIZATION, name = "Minimizable chat",
+        description = "Click the active tab to hide chat and enlarge the game view.<br>"
+            + "Click a tab to reopen chat. With this on, closing the bank<br>"
+            + "restores your previous chat visibility.")
+    default boolean allowChatMinimization()
+    {
+        return false;
     }
 
     /** The map's Icons panel: kinds of icons hidden (one per line). */

@@ -13,10 +13,12 @@ import net.runelite.api.gameval.InterfaceID.Bankmain;
 import net.runelite.api.gameval.InterfaceID.Chatbox;
 import net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch;
 import net.runelite.api.gameval.VarClientID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.input.MouseManager;
 import net.runelite.client.ui.overlay.OverlayManager;
 import org.junit.After;
@@ -33,6 +35,8 @@ public class ChatTabsTest
     private final Root chat = new Root(false);
     private final Root messages = new Root(false);
     private boolean allow;
+    private boolean largeBank = true;
+    private final Root modal = new Root(false);
 
     private void add(int id, Widget widget)
     {
@@ -51,6 +55,7 @@ public class ChatTabsTest
             b.bind(OverlayManager.class).toProvider(() -> mock(OverlayManager.class));
             b.bind(MouseManager.class).toProvider(() -> mock(MouseManager.class));
             b.bind(OuterFrameConfig.class).toInstance(new OuterFrameConfig() {
+                @Override public boolean largeBank() { return largeBank; }
                 @Override public boolean allowChatMinimization() { return allow; }
             });
         }).injectMembers(plugin);
@@ -130,8 +135,16 @@ public class ChatTabsTest
         assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
     }
 
-    @Test
-    public void largeBankAndSearchOperateIndependentlyOfTabClicks()
+    private void settingsChanged(String key)
+    {
+        ConfigChanged event = new ConfigChanged();
+        event.setGroup(OuterFrameConfig.GROUP);
+        event.setKey(key);
+        bus.post(event);
+        bus.post(new BeforeRender());
+    }
+
+    private void openBank()
     {
         Widget bank = mock(Widget.class);
         when(bank.getParentId()).thenReturn(Bankmain.INFINITE);
@@ -140,28 +153,227 @@ public class ChatTabsTest
         Widget prompt = mock(Widget.class);
         when(prompt.isSelfHidden()).thenReturn(true);
         add(Chatbox.MES_LAYER, prompt);
+        add(Chatbox.CHATDISPLAY, new Root(false).widget);
+        add(Chatbox.MES_LAYER_HIDE, new Root(false).widget);
+        modal.w = 512;
+        modal.h = 334;
+        modal.wm = modal.hm = 0;
+        modal.widget.revalidate();
+        add(ToplevelOsrsStretch.MAINMODAL, modal.widget);
         for (int id : new int[]{Bankmain.INFINITE, Bankmain.ITEMS, Bankmain.SCROLLBAR,
-            ToplevelOsrsStretch.VIEWPORT_TRACKER_FRONT, ToplevelOsrsStretch.HUD_CONTAINER_FRONT,
-            ToplevelOsrsStretch.MAINMODAL})
+            ToplevelOsrsStretch.VIEWPORT_TRACKER_FRONT, ToplevelOsrsStretch.HUD_CONTAINER_FRONT})
         {
             add(id, new Root(false).widget);
         }
+        render(false);
+        assertEquals(476, modal.height);
+    }
+
+    private void render(boolean open)
+    {
         bus.post(new BeforeRender());
-        assertEquals(23, chat.height);
-        allow = true;
-        assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
-        assertFalse(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
-        when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(11);
-        bus.post(new BeforeRender());
-        assertEquals(165, chat.height);
-        when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(0);
-        bus.post(new BeforeRender());
-        assertEquals(23, chat.height);
+        int hiddenHeight = messages.widget.isSelfHidden() ? messages.height : 0;
+        assertEquals(open ? 165 : 23, chat.height - hiddenHeight);
+        assertEquals(503, chat.top + chat.height);
+        verify(client, never()).setVarcIntValue(anyInt(), anyInt());
+        verify(messages.widget, never()).setHidden(anyBoolean());
+    }
+
+    private void closeBank(boolean open)
+    {
         add(Bankmain.UNIVERSE, null);
-        bus.post(new BeforeRender());
-        assertEquals(165, chat.height);
-        assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
-        allow = false;
+        render(open);
+        assertEquals(334, modal.height);
+    }
+
+    private void nativeView(int channel)
+    {
+        when(client.getVarcIntValue(VarClientID.CHAT_VIEW)).thenReturn(channel);
+        when(messages.widget.isHidden()).thenReturn(channel == 1337);
+        when(messages.widget.isSelfHidden()).thenReturn(channel == 1337);
+    }
+
+    @Test
+    public void bankTabTogglesSpaceWithoutChangingTheDefaultAfterClosing()
+    {
+        openBank();
+        closeBank(true);
+        openBank();
         assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        render(true);
+        assertEquals(334, modal.height);
+        closeBank(true);
+        openBank();
+        assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        render(true);
+        assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        render(false);
+        assertEquals(476, modal.height);
+        closeBank(true);
+        assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        render(true);
+    }
+
+    @Test
+    public void everyOtherChannelOpensChatWithoutSwallowingTheSwitch()
+    {
+        openBank();
+        int[] tabs = {Chatbox.CHAT_ALL, Chatbox.CHAT_GAME, Chatbox.CHAT_PUBLIC, Chatbox.CHAT_PRIVATE,
+            Chatbox.CHAT_FRIENDSCHAT, Chatbox.CHAT_CLAN, Chatbox.CHAT_TRADE};
+        for (int n = 1; n <= tabs.length; n++)
+        {
+            int channel = n % tabs.length;
+            assertFalse(blocked(tabs[channel], 1, MenuAction.CC_OP));
+            nativeView(channel); // The unconsumed game action selects this tab.
+            render(true);
+            assertTrue(blocked(tabs[channel], 1, MenuAction.CC_OP));
+            render(false);
+        }
+        assertFalse(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
+        nativeView(1);
+        render(true);
+        assertFalse(blocked(Chatbox.CHAT_PUBLIC, 1, MenuAction.CC_OP));
+        nativeView(2);
+        render(true);
+        closeBank(true);
+    }
+
+    @Test
+    public void filtersAndPromptsLeaveTheBankChoiceIntact()
+    {
+        openBank();
+        assertFalse(blocked(Chatbox.CHAT_ALL, 2, MenuAction.CC_OP));
+        assertFalse(blocked(Chatbox.CHAT_GAME, 1, MenuAction.RUNELITE));
+        assertFalse(blocked(Chatbox.REPORTABUSE, 1, MenuAction.CC_OP));
+        assertFalse(blocked(Bankmain.ITEMS, 1, MenuAction.CC_OP));
+        render(false);
+        checkPrompt(11, false);
+        assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        render(true);
+        checkPrompt(1, true);
+        closeBank(true);
+    }
+
+    private void checkPrompt(int mode, boolean openAfterPrompt)
+    {
+        when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(mode);
+        render(true);
+        assertEquals(334, modal.height);
+        assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(0);
+        render(openAfterPrompt);
+    }
+
+    @Test
+    public void transparentChatReturnsWithTheFullSceneAndANewBankStartsFolded()
+    {
+        when(client.getVarbitValue(VarbitID.CHATBOX_TRANSPARENCY)).thenReturn(1);
+        openBank();
+        assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        render(true);
+        assertEquals(334, modal.height);
+        assertEquals(476, client.getWidget(ToplevelOsrsStretch.VIEWPORT).getHeight());
+        // A replacement bank can arrive without an intermediate empty frame.
+        openBank();
+        closeBank(true);
+        assertEquals(476, client.getWidget(ToplevelOsrsStretch.VIEWPORT).getHeight());
+        verify(client, never()).setVarbit(anyInt(), anyInt());
+    }
+
+    @Test
+    public void restoredFoldClearsWhenTheLayoutIsReleased()
+    {
+        allow = true;
+        settingsChanged(OuterFrameConfig.ALLOW_CHAT_MINIMIZATION);
+        nativeView(1337);
+        openBank();
+        assertFalse(blocked(Chatbox.CHAT_PUBLIC, 1, MenuAction.CC_OP));
+        nativeView(2);
+        render(true);
+        closeBank(false);
+        when(client.isResized()).thenReturn(false);
+        bus.post(new BeforeRender());
+        when(client.isResized()).thenReturn(true);
+        render(true);
+        assertFalse(blocked(Chatbox.CHAT_PUBLIC, 1, MenuAction.CC_OP));
+    }
+
+    @Test
+    public void restoreOpenChatEvenWhenRefoldedInBankWithMinimizationEnabled()
+    {
+        allow = true;
+        settingsChanged(OuterFrameConfig.ALLOW_CHAT_MINIMIZATION);
+        openBank();
+        assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        render(true);
+        assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        render(false);
+        closeBank(true);
+        assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+    }
+
+    @Test
+    public void restoreMinimizedAfterTemporaryChatAndAllowAnotherBankVisit()
+    {
+        allow = true;
+        settingsChanged(OuterFrameConfig.ALLOW_CHAT_MINIMIZATION);
+        nativeView(1337);
+        openBank();
+        assertFalse(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
+        nativeView(1);
+        render(true);
+        closeBank(false);
+        assertEquals(476, client.getWidget(ToplevelOsrsStretch.VIEWPORT).getHeight());
+        when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(1);
+        render(true);
+        when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(0);
+        render(false);
+        openBank();
+        assertTrue(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
+        render(true);
+        closeBank(false);
+        assertTrue(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
+        render(true);
+        assertEquals(334, client.getWidget(ToplevelOsrsStretch.VIEWPORT).getHeight());
+        assertFalse(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
+    }
+
+    @Test
+    public void aDifferentChannelReopensTheRestoredFoldAndSettingsCanCancelIt()
+    {
+        allow = true;
+        settingsChanged(OuterFrameConfig.ALLOW_CHAT_MINIMIZATION);
+        nativeView(1337);
+        openBank();
+        assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        nativeView(0);
+        render(true);
+        closeBank(false);
+        assertFalse(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
+        nativeView(1);
+        render(true);
+        nativeView(1337);
+        openBank();
+        assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        nativeView(0);
+        render(true);
+        allow = false;
+        settingsChanged(OuterFrameConfig.ALLOW_CHAT_MINIMIZATION);
+        closeBank(true);
+    }
+
+    @Test
+    public void disablingLargeBankRestoresTheUsualTabRules()
+    {
+        openBank();
+        largeBank = false;
+        settingsChanged("largeBank");
+        render(true);
+        assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        render(true);
+        allow = true;
+        settingsChanged(OuterFrameConfig.ALLOW_CHAT_MINIMIZATION);
+        assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        closeBank(true);
     }
 }

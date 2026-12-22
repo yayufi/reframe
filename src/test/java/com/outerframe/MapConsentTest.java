@@ -66,10 +66,12 @@ public class MapConsentTest
         var manager = profile("true", "true");
         manager.setConfiguration(GROUP, SHOW_MAP_PANEL, "false");
         manager.setConfiguration(GROUP, "mapHotkey", "77:128");
+        manager.setConfiguration(GROUP, "fullScreenDefault", "true");
         manager.setConfiguration(GROUP, "verticalMap", "true");
         var config = new OuterFramePlugin().provideConfig(manager);
         assertTrue(config.pinnedMap());
         assertFalse(config.showMapPanel());
+        assertTrue(config.fullScreenDefault());
         assertTrue(config.verticalMap());
         assertEquals("77:128", manager.getConfiguration(GROUP, "mapHotkey"));
     }

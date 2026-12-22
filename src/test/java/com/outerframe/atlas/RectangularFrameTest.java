@@ -38,7 +38,7 @@ public class RectangularFrameTest {
                             assertEquals(vertical, screen.sidebar.vertical);
                             assertEquals(new Rectangle(BigWindow.EDGE, BigWindow.TOP, width - 2 * BigWindow.EDGE,
                                 height - BigWindow.TOP - BigWindow.BOTTOM), screen.getBounds());
-                            checkRim(frame);
+                            checkRim(frame, screen.minimize.getBounds());
                         }
                     }
                 }
@@ -49,7 +49,7 @@ public class RectangularFrameTest {
         });
     }
 
-    private static void checkRim(JPanel frame) {
+    private static void checkRim(JPanel frame, Rectangle bracket) {
         int w = frame.getWidth(), h = frame.getHeight();
         var image = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = image.createGraphics();
@@ -58,16 +58,16 @@ public class RectangularFrameTest {
         } finally {
             g.dispose();
         }
-        int rim = image.getRGB(0, 0);
+        int rim = image.getRGB(w - 1, h - 1);
         assertEquals(255, rim >>> 24);
         assertNotEquals(0xff000000, rim);
         for (int x = 0; x < w; ++x) {
-            assertEquals(rim, image.getRGB(x, 0));
-            assertEquals(rim, image.getRGB(x, h - 1));
+            if (!bracket.contains(x, 0)) assertEquals(rim, image.getRGB(x, 0));
+            if (!bracket.contains(x, h - 1)) assertEquals(rim, image.getRGB(x, h - 1));
         }
         for (int y = 0; y < h; ++y) {
-            assertEquals(rim, image.getRGB(0, y));
-            assertEquals(rim, image.getRGB(w - 1, y));
+            if (!bracket.contains(0, y)) assertEquals(rim, image.getRGB(0, y));
+            if (!bracket.contains(w - 1, y)) assertEquals(rim, image.getRGB(w - 1, y));
         }
     }
 

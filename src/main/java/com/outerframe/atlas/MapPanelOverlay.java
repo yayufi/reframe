@@ -46,9 +46,7 @@ final class MapPanelOverlay extends Overlay {
             return false;
         }
         boolean resize = target == null || target.width != next.width || target.height != next.height;
-        if (resize) {
-            front = back = null;
-        }
+        if (resize) front = back = null;
         canvas = new Dimension(logical);
         target = next;
         return resize;

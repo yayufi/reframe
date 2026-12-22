@@ -1,12 +1,14 @@
 package com.outerframe;
 
 import net.runelite.api.Client;
+import net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch;
 import net.runelite.api.widgets.Widget;
 
 /** A reversible claim on one component. A reopened interface can reuse the same ID. */
 final class PanelSlot
 {
     private final int id;
+    private final boolean movable;
     private final int x, y, w, h, sprite;
     private RootBounds saved;
     private int oldSprite;
@@ -24,6 +26,9 @@ final class PanelSlot
     PanelSlot(int id, int x, int y, int w, int h, int sprite)
     {
         this.id = id;
+        movable = id == ToplevelOsrsStretch.MAP_CONTAINER
+            || id == ToplevelOsrsStretch.CHAT_CONTAINER
+            || id == ToplevelOsrsStretch.SIDE_MENU;
         this.x = x;
         this.y = y;
         this.w = w;
@@ -59,7 +64,10 @@ final class PanelSlot
         {
             widget.setSpriteId(sprite);
         }
-        if (saved.matches(left, top, width, height))
+        // For draggable parents we supply the default layout. RuneLite owns the
+        // resolved position, which can legitimately differ after a drag or snap.
+        if (movable ? saved.matchesLayout(left, top, width, height)
+            : saved.matches(left, top, width, height))
         {
             return false;
         }

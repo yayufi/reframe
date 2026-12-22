@@ -13,9 +13,13 @@ import org.slf4j.LoggerFactory;
  */
 public final class PinnedMapHost
 {
+    // A 765 x 503 canvas can be a native Fixed game, a small resizable
+    // window or a Classic frame. The dimensions cannot identify the mode.
+    public enum Mode { CLASSIC, MODERN, FIXED }
+
     public interface Window
     {
-        void syncFrame(Rectangle game, Dimension canvas);
+        void syncFrame(Rectangle game, Dimension canvas, Mode mode);
         void stop();
     }
 
@@ -55,13 +59,38 @@ public final class PinnedMapHost
         schedule();
     }
 
-    void layoutCanvas(int width, int height)
+    void layoutCanvas(int width, int height, Mode mode, Rectangle floater)
     {
+        if (width <= 0 || height <= 0)
+        {
+            layout(null);
+            return;
+        }
+        int x = 0, y = 0, w = width, h = height;
+        if (mode == Mode.MODERN)
+        {
+            if (floater != null && !floater.isEmpty() && floater.x >= 0 && floater.y >= 0
+                && floater.getMaxX() <= width && floater.getMaxY() <= height)
+            {
+                x = floater.x;
+                y = floater.y;
+                w = floater.width;
+                h = floater.height;
+            }
+            else
+            {
+                // During a layout switch the native parent can lag one frame.
+                // Use Modern's default inventory and chat insets until it settles.
+                w = Math.max(1, width - 215);
+                h = Math.max(1, height - 165);
+            }
+        }
         Frame previous = frame;
-        if (previous == null || !previous.fillsCanvas()
+        if (previous == null || previous.mode != mode || previous.x != x || previous.y != y
+            || previous.width != w || previous.height != h
             || previous.canvasWidth != width || previous.canvasHeight != height)
         {
-            layout(Frame.forCanvas(width, height));
+            layout(new Frame(width, height, x, y, w, h, mode));
         }
     }
 
@@ -121,7 +150,7 @@ public final class PinnedMapHost
             if (window != null)
             {
                 window.syncFrame(f == null ? null : new Rectangle(f.x, f.y, f.width, f.height),
-                    f == null ? null : new Dimension(f.canvasWidth, f.canvasHeight));
+                    f == null ? null : new Dimension(f.canvasWidth, f.canvasHeight), f == null ? null : f.mode);
             }
         }
         catch (Exception | LinkageError error)

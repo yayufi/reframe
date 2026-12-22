@@ -170,6 +170,29 @@ public class LayoutTest
     }
 
     @Test
+    public void offsetsMoveImmediatelyFromTheFittedDockPosition()
+    {
+        Scene scene = new Scene();
+        OuterFrameConfig cfg = mock(OuterFrameConfig.class);
+        when(cfg.pinnedMap()).thenReturn(true);
+        when(cfg.showMapPanel()).thenReturn(true);
+        when(cfg.mapGap()).thenReturn(18);
+        ClassicLayout layout = new ClassicLayout(scene.client, cfg);
+        Frame fitted = layout.update();
+        assertEquals(154, fitted.y); // game 503 + padding 18 + map 325 + edge 8
+        for (int offset : new int[]{-1, -2, -3, 0, 1, 2, 3, 0})
+        {
+            when(cfg.dy()).thenReturn(offset);
+            layout.invalidate();
+            Frame moved = layout.update();
+            assertEquals(fitted.y + offset, moved.y);
+            assertEquals(moved.y, scene.game.top);
+            assertEquals(moved.y, scene.control.top);
+            assertSame(moved, layout.update());
+        }
+    }
+
+    @Test
     public void choosingASnapMakesRoomAndDisablingItRestoresStoredOffsets()
     {
         Scene scene = new Scene();
@@ -184,7 +207,8 @@ public class LayoutTest
         when(cfg.invertMapSide()).thenReturn(false);
         when(cfg.mapGap()).thenReturn(7);
         when(cfg.dx()).thenReturn(0);
-        when(cfg.dy()).thenReturn(-134);
+        // Here the fitted dock puts zero at y=74 instead of the undocked y=206.
+        when(cfg.dy()).thenReturn(-2);
         ClassicLayout layout = new ClassicLayout(scene.client, cfg);
         Frame original = layout.update();
         assertEquals(366, original.x);
@@ -204,12 +228,12 @@ public class LayoutTest
         assertSame(padded, layout.update());
         when(cfg.showMapPanel()).thenReturn(false);
         layout.invalidate();
-        assertEquals(original.y, layout.update().y);
+        assertEquals(204, layout.update().y);
         when(cfg.showMapPanel()).thenReturn(true);
         when(cfg.pinnedMap()).thenReturn(false);
         layout.invalidate();
         assertEquals(original.x, layout.update().x);
-        assertEquals(original.y, layout.update().y);
+        assertEquals(204, layout.update().y);
         when(cfg.pinnedMap()).thenReturn(true);
         when(cfg.invertMapSide()).thenReturn(false);
         when(cfg.mapGap()).thenReturn(7);
