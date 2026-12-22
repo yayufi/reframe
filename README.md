@@ -25,7 +25,7 @@ We'd like to thank everyone who has helped with testing and feedback so far.
 
 ## Large bank
 
-Automatically minimizes chat while banking so you can see more rows at once.
+The **Large bank** option automatically minimizes chat while banking.
 
 <img src="docs/Large-bank.webp" alt="Large bank shows extra rows with chat minimized and RuneLite overlays in the margins" width="760">
 
@@ -45,11 +45,33 @@ The map can dock on any side of the game frame.
 
 ### Expanded world map
 
-The docked panel becomes your control hub for the full screen map.
+The docked panel becomes your control hub for the expanded map. Optionally, the full screen map can be set to fill the entire RuneLite window for peak routemaxxing.
 
 <img src="docs/Expanded-map.webp" alt="Expanded map with a yellow route from Lumbridge and RuneLite overlays in the 48 px gap above the map controls" width="760">
 
-*Shown with 48 px of adjustable padding to accommodate overlays. Route provided by the optional [Shortest Path](https://github.com/Skretzo/shortest-path) plugin.*
+*Shown with 48 px of adjustable padding to accommodate overlays. If you have the [Shortest Path](https://github.com/Skretzo/shortest-path) plugin enabled, Reframe can display your route on the map.*
+
+### On-demand map
+
+Undocked map enjoyers get a collapsible control panel right on the map.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/On-demand-map.webp" width="366" alt="Undocked map of Lumbridge with the controls open on the right"></td>
+    <td width="50%"><img src="docs/Folded-controls.webp" width="366" alt="The same map with controls folded away and more terrain visible"></td>
+  </tr>
+</table>
+
+### Map search
+
+Search by name or browse alphabetically with **Quick Search**.
+
+<table>
+  <tr>
+    <td width="54%"><img src="docs/Search-places.webp" width="398" alt="Searching for asga suggests Asgarnia Ice Cave and nearby entrances"></td>
+    <td width="46%"><img src="docs/Quick-search.webp" width="338" alt="Quick Search with the A–C menu open and Asgarnia Ice Cave highlighted"></td>
+  </tr>
+</table>
 
 ### Icon filters
 
