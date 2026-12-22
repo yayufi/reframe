@@ -10,8 +10,6 @@ Choose from preset scales, set your own custom percentage, or automatically fit 
 
 [User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Large bank](#large-bank) · [Dockable world map](#dockable-world-map) · [Patch notes](CHANGELOG.md) · [Build and test](#development)
 
-**Availability** · Reframe is awaiting review for the RuneLite Plugin Hub.
-
 We'd like to thank everyone who has helped with testing and feedback so far.
 
 ## Set up the classic view
