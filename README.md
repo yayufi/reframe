@@ -79,7 +79,7 @@ Search by name or browse alphabetically with **Quick Search**.
 
 ## Plugin compatibility
 
-Have feedback or want Reframe to support your plugin? Message `@pk27` on Discord or **Yayufi** in game.
+Have feedback or want Reframe to support your plugin? Message `yayufi` on Discord or **Yayufi** in game.
 
 ## Development
 
