@@ -53,11 +53,11 @@ Click **Expand Map** on the dock to open the floating map. The same button becom
 
 ![Pinned map with Expand Map](Expand-map.png)
 
-![Compass pad with Back to Dock in the control column](Exit-map.png)
+![Compass pad with a red Back to Dock icon in the control column](Exit-map.png)
 
 The controls stay in the margin, where the old map area becomes a compass pad. Drag anywhere on the pad to pan and scroll over it to zoom about the center. Click on the map itself to choose an entrance, marker or route destination. You can still pan and zoom directly on the map. The control panel stays in place during floating mode.
 
-![Side-mounted compass pad controlling a single map](Floating-side.png)
+![A portrait dock with a compass pad and red Back to Dock arrows beside the expanded map](Floating-side.png)
 
 **Without a panel in Classic**, the controls occupy the inventory column. Reframe also uses this layout when the panel cannot fit or a manually placed panel overlaps the game. Your saved panel bounds stay unchanged.
 
@@ -114,7 +114,12 @@ RuneLite and Dink screenshots automatically include the visible docked map. Mini
 
 ![Center Map above the terrain with the controls folded](Horizontal-folded.png)
 
-![Portrait mode with Icons and Expand Map](Vertical.png)
+<table>
+  <tr>
+    <td width="50%"><img src="Vertical.png" width="352" alt="Portrait dock with the four-square Map Icons button and Expand Map below an active route"></td>
+    <td width="50%"><img src="Vertical-folded.png" width="352" alt="Same route with both rows folded away. Clear route stays on the left and the gold expand arrows stay on the right."></td>
+  </tr>
+</table>
 
 ## Finding a dungeon entrance
 

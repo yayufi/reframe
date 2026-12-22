@@ -8,9 +8,9 @@ Choose from preset scales, set your own custom percentage, or automatically fit 
 
 *Quest Helper, target health, infoboxes, latency and other RuneLite overlays can all sit outside the game frame. The entire black space is your canvas.*
 
-[User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Large bank](#large-bank) · [Dockable world map](#dockable-world-map) · [Build and test](#development)
+[User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Large bank](#large-bank) · [Dockable world map](#dockable-world-map) · [Patch notes](CHANGELOG.md) · [Build and test](#development)
 
-**Availability** · Reframe is awaiting review for the RuneLite Plugin Hub. Screenshots preview the settings and map controls in 0.6.29.
+**Availability** · Reframe is awaiting review for the RuneLite Plugin Hub.
 
 We'd like to thank everyone who has helped with testing and feedback so far.
 
@@ -47,7 +47,7 @@ The map can dock on any side of the game frame.
 
 The docked panel becomes your control hub for the expanded map. Optionally, the fullscreen map can be set to fill the entire RuneLite window for peak routemaxxing.
 
-<img src="docs/Expanded-map.webp" alt="Expanded map with a yellow route from Lumbridge and RuneLite overlays in the 48 px gap above the map controls" width="760">
+<img src="docs/Expanded-map.webp" alt="Expanded map with a route near Lumbridge, overlays in the 48 px gap and red Back to Dock arrows below" width="760">
 
 *Shown with 48 px of adjustable padding to accommodate overlays. If you have the [Shortest Path](https://github.com/Skretzo/shortest-path) plugin enabled, Reframe can display your route on the map.*
 
