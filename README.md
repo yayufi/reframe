@@ -8,6 +8,8 @@ Choose your scale and position the game frame anywhere in RuneLite.
 
 ## Known issues
 
+**Boss health bar** — At Brutus, you may only be able to drag the OSRS boss health bar within a small area near the top-left corner of the game view. We’re working on a fix.
+
 **Missing Quick Search options in 0.6.35** — We’ve fixed this for the next update with shortcuts to official maps and entrances. For now, try typing a shorter name like **Barrows** in **Search places**.
 
 Overlays placed in the margins can drift over the game when you resize RuneLite.
