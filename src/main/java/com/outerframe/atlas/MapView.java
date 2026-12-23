@@ -755,13 +755,17 @@ class MapView extends JComponent {
             browseOnExpand();
             return;
         }
-        var parent = maps.byId(context.anchorMap);
+        showLocation(maps.byId(context.anchorMap), context.anchor, true);
+    }
+
+    /** Jump to the projected tile without moving the player or changing the route. */
+    void showLocation(BaseMap destination, WorldPoint position, boolean highlightIcon) {
         clearPresentation();
         setFollowing(false);
-        plane = context.anchor.getPlane();
-        map = parent;
-        jumpOrAnimate(true, context.anchor.getX() + .5, context.anchor.getY() + .5, getWidth() >= 1050 ? 3 : 2);
-        highlightedEntrance = context.anchor;
+        plane = position.getPlane();
+        map = destination;
+        jumpOrAnimate(true, position.getX() + .5, position.getY() + .5, getWidth() >= 1050 ? 3 : 2);
+        if (highlightIcon) highlightedEntrance = position;
         stateChanged.run();
     }
 

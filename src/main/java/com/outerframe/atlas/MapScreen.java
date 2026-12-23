@@ -358,15 +358,14 @@ class MapScreen extends JPanel {
     JPopupMenu quickSearch(BaseMaps maps) {
         var menu = new JPopupMenu();
         if (maps == null) return menu;
-        var rest = new ArrayList<>(maps.sorted);
-        rest.sort(java.util.Comparator.comparing(m -> m.name, String.CASE_INSENSITIVE_ORDER));
         for (String range : t("msRanges").split(" ")) {
             var sub = new JMenu(range);
-            char from = range.charAt(0), to = range.charAt(2);
-            for (var map : rest) {
-                char first = map.name.isEmpty() ? ' ' : Character.toUpperCase(map.name.charAt(0));
+            char from = range.charAt(0), to = range.charAt(range.length() - 1);
+            for (var entry : maps.quickSearch.entries.entrySet()) {
+                String name = entry.getKey();
+                char first = name.isEmpty() ? ' ' : Character.toUpperCase(name.charAt(0));
                 if (first >= from && first <= to || to == 'Z' && (first < 'A' || first > 'Z')) {
-                    sub.add(mapItem(map.name, map));
+                    sub.add(mapItem(name, entry.getValue()));
                 }
             }
             if (sub.getItemCount() > 0) {
@@ -377,9 +376,17 @@ class MapScreen extends JPanel {
         return menu;
     }
 
-    JMenuItem mapItem(String label, BaseMap map) {
+    private JMenuItem mapItem(String label, QuickSearch.Target target) {
         var item = plainItem(label);
-        item.addActionListener(e -> openMap(map));
+        item.addActionListener(e -> {
+            if (target.map.maps != view.maps()) return; // The atlas reloaded while the menu was open.
+            if (target.position == null) {
+                openMap(target.map);
+            } else {
+                finishSearch();
+                view.showLocation(target.map, target.position, target.highlightIcon);
+            }
+        });
         return item;
     }
 

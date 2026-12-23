@@ -19,7 +19,7 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Reframe 0.6.35 - local RuneLite development client
+echo Reframe 0.6.36 - local RuneLite development client
 echo Run Test-Reframe.cmd to check the plugin without logging in.
 echo The classic layout remains inactive outside OSRS revision 243.
 echo Select Resizable - Classic Layout in game. For the classic look, turn off

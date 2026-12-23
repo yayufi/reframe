@@ -155,6 +155,7 @@ final class LocalMapIndex {
         // Named links take precedence over the same unnamed game markers at identical positions.
         if (matching) {
             addLandmarks();
+            maps.quickSearch.entrances(this);
             maps.entrances.finish();
         }
         links.forEach(Runnable::run);
@@ -278,6 +279,7 @@ final class LocalMapIndex {
             if (area.name != null && !area.name.isBlank()) {
                 var label = new MapData.Place(point, area.name, area.kind());
                 data.labels.add(label);
+                maps.quickSearch.label(map, label.name, new WorldPoint(x, y, 0));
                 if ("settlement".equals(label.kind)) {
                     towns.computeIfAbsent(point.getRegionID(), k -> new ArrayList<>()).add(label);
                 }
@@ -375,6 +377,7 @@ final class LocalMapIndex {
                 }
                 boolean fairy = id == transport && ring >= 0 && label != null && label.startsWith("Fairy ring:");
                 var icon = addIcon(point, fairy ? ring : id, label, move, fairy ? "Fairy ring" : row[6], exit);
+                if (icon != null) maps.quickSearch.landmark(row[6], row[7], icon, exit, landing);
                 if (exit != null && exit.map.id != SURFACE && icon != null) {
                     maps.entrances.add(icon.map, icon.drawn, exit.map, landing, icon.poi);
                     // Index the return link before the unlinked map symbol at this tile.

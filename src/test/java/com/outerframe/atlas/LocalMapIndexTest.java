@@ -374,7 +374,7 @@ public class LocalMapIndexTest {
     }
 
     /** Only the native sections of interest, using the real bundled landmarks and artwork. */
-    private static LocalMapIndex dungeons(MapCatalog pack, int tombsY) {
+    static LocalMapIndex dungeons(MapCatalog pack, int tombsY) {
         var details = new HashMap<Integer, byte[]>();
         var charts = Map.of(
             0, squares(new int[]{52,42,52,42}, new int[]{20,52,20,52}, new int[]{41,37,41,37},
@@ -392,6 +392,53 @@ public class LocalMapIndexTest {
         }
         return LocalMapIndex.decode(details, charts, Map.of(13, icon(1062, 1534), 14, icon(1063, 1535),
             5, icon(1055, 1453), 7, icon(1716, 1533), 8, icon(1062, 1460)), Map.of(), pack);
+    }
+
+    @Test public void quickSearchUsesOfficialEntrancesAndDoesNotAddPrivateMaps() {
+        var catalog = MapCatalog.load(new Gson());
+        var index = LocalMapIndex.decode(
+            Map.of(0, title("Gielinor Surface", packed(1233, 3573, 0)),
+                6, title("Dwarven Mines", packed(3761, 5666, 0)),
+                34, title("Prifddinas Underground", packed(3032, 6129, 0))),
+            Map.of(0, squares(new int[]{19,55,19,55}, new int[]{57,50,57,50}, new int[]{39,54,39,54}),
+                6, squares(new int[]{58,88,48,151}),
+                34, squares(new int[]{47,95,50,195})),
+            Map.of(1, icon(1062, 1460), 2, icon(1087, 1486), 3, icon(1055, 1453)), Map.of(), catalog);
+        var picker = index.maps.quickSearch.entries;
+        var cox = picker.get("Chambers of Xeric");
+        assertSame(index.maps.surface(), cox.map);
+        assertEquals(new WorldPoint(1233, 3573, 0), cox.position);
+        assertTrue(cox.highlightIcon);
+        assertEquals(new WorldPoint(3677, 3219, 0), picker.get("Theatre of Blood").position);
+        assertEquals(new WorldPoint(2511, 3463, 0), picker.get("Waterfall Dungeon").position);
+        assertEquals(new WorldPoint(3121, 9698, 0), picker.get("Motherlode Mine").position);
+        var lobby = picker.get("The Gauntlet");
+        assertSame(index.maps.byId(34), lobby.map);
+        assertEquals(new WorldPoint(3224, 12505, 0), lobby.position);
+        assertEquals(lobby.position, picker.get("The Corrupted Gauntlet").position);
+        assertFalse(picker.containsKey("Full Map"));
+        assertFalse(picker.containsKey("Tombs of Amascut")); // neither lobby nor pyramid in these sections
+        assertEquals(3, index.maps.sorted.size());
+        assertNull(index.maps.byId(11001));
+        assertNull(index.maps.find(new WorldPoint(3279, 5238, 0)));
+        for (var target : picker.values()) {
+            assertSame(index.maps.byId(target.map.id), target.map);
+            if (target.position == null) continue;
+            var at = target.position;
+            assertNotNull(index.source(target.map.id, at.getX(), at.getY(), at.getPlane()));
+        }
+    }
+
+    @Test public void missingInteriorUsesMappedEntranceOnly() {
+        var index = LocalMapIndex.decode(
+            Map.of(0, title("Gielinor Surface", packed(3358, 2711, 1))),
+            Map.of(0, region(3358, 2711)), Map.of(13, icon(1062, 1534)),
+            Map.of(), MapCatalog.load(new Gson()));
+        var tombs = index.maps.quickSearch.entries.get("Tombs of Amascut");
+        assertSame(index.maps.surface(), tombs.map);
+        assertEquals(new WorldPoint(3358, 2711, 1), tombs.position);
+        assertTrue(tombs.highlightIcon);
+        assertFalse(index.maps.quickSearch.entries.containsKey("Chambers of Xeric"));
     }
 
     @Test public void movedPicturesUseOriginalSourcesAndDoNotLeaveDuplicates() throws Exception {

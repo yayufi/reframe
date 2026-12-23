@@ -2,6 +2,13 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
+## 0.6.36
+
+- Fixed a bug that could prevent Reframe’s settings cog from opening when a saved dropdown value was missing or invalid. Reframe checks each dropdown against its supported values and keeps valid selections.
+- Fixed a layout bug that restricted the standard boss health overlay to the top-left corner. You can now Alt-drag the bar to the edges of the game view.
+- Restored missing **Quick Search** shortcuts to official maps, lobbies and dungeon entrances. Both Gauntlet entries open the lobby.
+- Minimize the dock to leave a bronze **+** in the same spot. The game and dock now have matching trim and a soft shadow. At zero padding they share one outline.
+
 ## 0.6.35
 
 ### Game frame and overlays

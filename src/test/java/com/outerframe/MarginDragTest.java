@@ -36,6 +36,7 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.ui.overlay.OverlayPanel;
+import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.ui.overlay.OverlayRenderer;
 import net.runelite.client.ui.overlay.components.LineComponent;
 import net.runelite.client.ui.overlay.tooltip.TooltipOverlay;
@@ -62,6 +63,7 @@ public final class MarginDragTest {
     private final Canvas source = new Canvas();
     private final BufferedImage image = new BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB);
     private final Dimension display;
+    private int[] backdrop;
     private final int percent;
 
     public MarginDragTest(int percent) {
@@ -124,6 +126,27 @@ public final class MarginDragTest {
         }
     }
 
+    static Injector overlayInjector(Client client, ConfigManager config, EventBus bus) {
+        return Guice.createInjector(b -> {
+            b.bind(Client.class).toProvider(() -> client);
+            b.bind(ConfigManager.class).toProvider(() -> config);
+            b.bind(RuneLiteConfig.class).toInstance(new RuneLiteConfig() {});
+            b.bind(EventBus.class).toInstance(bus);
+            b.bind(ClientUI.class).toProvider(() -> mock(ClientUI.class));
+            b.bind(ChatMessageManager.class).toProvider(() -> mock(ChatMessageManager.class));
+            b.bind(TooltipOverlay.class).toProvider(() -> stubOverlay(TooltipOverlay.class));
+            b.bind(WorldMapOverlay.class).toProvider(() -> stubOverlay(WorldMapOverlay.class));
+        });
+    }
+
+    private static <T extends Overlay> T stubOverlay(Class<T> type) {
+        T overlay = mock(type);
+        when(overlay.getLayer()).thenReturn(OverlayLayer.ALWAYS_ON_TOP);
+        when(overlay.getPosition()).thenReturn(OverlayPosition.DYNAMIC);
+        when(overlay.getName()).thenReturn(type.getSimpleName());
+        return overlay;
+    }
+
     @Test
     public void nativeOverlayAndInfoboxMoveToAllFourMarginsAndBack() {
         Client client = mock(Client.class);
@@ -159,16 +182,7 @@ public final class MarginDragTest {
         when(config.getConfiguration(anyString(), anyString(), any(Type.class))).thenAnswer(i ->
             profile.get(i.getArgument(0) + "." + i.getArgument(1)));
         EventBus bus = new EventBus();
-        Injector injector = Guice.createInjector(b -> {
-            b.bind(Client.class).toProvider(() -> client);
-            b.bind(ConfigManager.class).toProvider(() -> config);
-            b.bind(RuneLiteConfig.class).toInstance(new RuneLiteConfig() {});
-            b.bind(EventBus.class).toInstance(bus);
-            b.bind(ClientUI.class).toProvider(() -> mock(ClientUI.class));
-            b.bind(ChatMessageManager.class).toProvider(() -> mock(ChatMessageManager.class));
-            b.bind(TooltipOverlay.class).toProvider(() -> mock(TooltipOverlay.class));
-            b.bind(WorldMapOverlay.class).toProvider(() -> mock(WorldMapOverlay.class));
-        });
+        Injector injector = overlayInjector(client, config, bus);
         OverlayRenderer renderer = injector.getInstance(OverlayRenderer.class);
         OverlayManager overlays = injector.getInstance(OverlayManager.class);
         KeyManager keys = injector.getInstance(KeyManager.class);
@@ -190,6 +204,10 @@ public final class MarginDragTest {
             checkWheel(mouse, W / 2, FRAME.y + delta);
             checkWheel(mouse, W / 2, FRAME.y + FRAME.height + delta);
         }
+        // Sample the undecorated canvas before adding the draggable panels. It includes
+        // the shadow in the narrow infobox lanes directly adjacent to the game.
+        frame(bus, renderer);
+        backdrop = image.getRGB(0, 0, W, H, null, 0, W);
         overlays.add(panel);
         testMoves(bus, renderer, keys, mouse, overlays, panel);
         overlays.remove(panel);
@@ -257,11 +275,10 @@ public final class MarginDragTest {
                 overlays.add(panel);
                 frame(bus, renderer);
             }
-            int expected = (inside ? Color.CYAN : OuterFrameConfig.Background.ESPRESSO.color).getRGB();
             // Sample away from the 3 px game trim when an infobox is just to its right.
             int sampleX = bounds.x >= FRAME.x + FRAME.width ? bounds.x + bounds.width + 2 : bounds.x - 2;
-            require(image.getRGB(sampleX, bounds.y) == expected, "Unexpected background");
-            require(image.getRGB(bounds.x + 3, bounds.y + 3) != expected, "Missing panel pixels");
+            require(image.getRGB(sampleX, bounds.y) == backdrop[bounds.y * W + sampleX], "Unexpected background");
+            require(image.getRGB(bounds.x + 3, bounds.y + 3) != backdrop[(bounds.y + 3) * W + bounds.x + 3], "Missing panel pixels");
         }
     }
 }

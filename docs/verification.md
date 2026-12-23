@@ -1,4 +1,16 @@
-# Reframe 0.6.35 verification notes
+# Reframe verification notes
+
+## 0.6.36 verification notes
+
+The clean build passed 382 tests across 59 suites against RuneLite 1.13.10. Dock checks cover all four edges, the 45 × 45 restore target, hover and press states, trim, shadows, narrow gaps and resized panels.
+
+The cog tests open RuneLite’s configuration panel with missing dropdowns and check recovery from invalid values. A separate check preserved all 156 combinations of Classic scale, Background and Panel size.
+
+In a simulated client, RuneLite’s overlay renderer placed the standard boss health bar against the chat and minimap edges. The drag checks covered 240 sequences across 48 layouts. Eight separate checks confirmed that custom anchors stayed in place.
+
+With OSRS revision 243 and OpenRS2 snapshot 2807, an offline Swing check opened all 130 Quick Search entries. These include 52 official map titles, an alias for The Abyss and 77 shortcuts to specific locations. The shortcuts use 76 distinct positions because both Gauntlets share one lobby. Every position was checked against the projected map and rendered terrain. These checks do not test a live game session.
+
+## 0.6.35 verification notes
 
 [Back to Reframe](../README.md) · [Patch notes](../CHANGELOG.md) · [Previous checks for 0.6.33](https://github.com/yayufi/reframe/blob/5ea6c71f8133f03bb23eb14702fec5cd738aa32f/docs/verification.md)
 

@@ -1,6 +1,6 @@
 # Third-party notices
 
-## Reframe 0.6.35
+## Reframe 0.6.36
 
 Reframe adapts the renderer, tile cache, map catalogue and transforms in [World Map Plus](https://github.com/KingKj52/world-map-plus/tree/76908ed45f5e619fd5f1dd44f00c7f0c69404cb6) by KingKj52, copyright 2026. See LICENSE-World-Map-Plus.txt and NOTICE-World-Map-Plus.txt in this directory, and com/outerframe/atlas/plus/DATA-LICENCE.txt in the JAR. These original notices describe upstream packaging. Reframe includes locally repacked imagery from [maps-3](https://github.com/KingKj52/world-map-plus-maps/releases/tag/maps-3), including all 4,164 detailed images. Each overview is split across four PNGs. Reframe does not contact the map host. The maps.json picture version is 2026-08-12_a.
 

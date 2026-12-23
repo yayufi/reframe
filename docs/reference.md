@@ -38,7 +38,7 @@ Under **Map Options**, turn on **Enable Reframe's Map**. The map starts off on f
 
 **Fixed Mode** has a single view. The floating map fills the game area, so there’s no extra **Fullscreen** button or **Exit Fullscreen** panel. Both globe choices and the map hotkey open the same map. Click **X**, press **Esc** or use your map hotkey again to close it.
 
-**In Classic**, look for the dark iron bracket with two rivets at the corner of the dock facing the game. It sits flush inside the dock frame at any padding. Click **−** to minimize the dock, then **+** in the same spot to restore it. The game and both rivets stay in place. Opening the map with any shortcut also restores an enabled dock when there’s room.
+**In Classic**, look for the dark iron bracket with two rivets at the corner of the dock facing the game. It sits flush inside the dock frame at any padding. Click **−** to minimize the dock. The iron corner disappears with the map, leaving a bronze **+** in the same spot. Click it to restore the dock. The game stays in place. Opening the map with any shortcut also restores an enabled dock when there’s room.
 
 **Set a shortcut for on-demand use.** Open **Map Options** in Reframe’s settings. Assign a key to **Map hotkey** or turn on **Use OSRS globe**. The hotkey starts unassigned. The globe shortcuts default to Reframe once the map is enabled. An explicit saved preference takes priority. Without a dock, you need at least one shortcut to open the map.
 
@@ -106,7 +106,7 @@ RuneLite and Dink screenshots automatically include the visible docked map. Mini
 
 **Leave room for overlays.** In Compact and Fill to edge, hold Alt and drag an infobox group into the gap. Increase padding if needed. On a small canvas, the panel shrinks first, then the gap narrows. If a panel cannot fit at the chosen edge, the map may temporarily use another edge or hide until there is room.
 
-RuneLite panels, infoboxes, menus and tooltips can appear above the dock. On desktops that lack support for shaped windows the dock may still intercept mouse input. A three-pixel trim surrounds the game. An aligned dock at zero padding shares the outline.
+RuneLite panels, infoboxes, menus and tooltips can appear above the dock. On desktops that lack support for shaped windows the dock may still intercept mouse input. The game and dock have matching three-pixel trim and a soft shadow. At zero padding an aligned dock shares the game's outline.
 
 ## Finding your way
 
@@ -116,7 +116,7 @@ RuneLite panels, infoboxes, menus and tooltips can appear above the dock. On des
 
 **Floor controls** show the level you’re viewing. Use **↓** and **↑** to change it. When the viewed floor differs from your character’s, a gold return arrow appears on the left. Click the arrow or the floor label to return to your floor and keep the same map position and zoom. Tracking stays paused until you use **Center Map**.
 
-**Search.** Click anywhere in **Search places**, including the magnifying glass, to type. Suggestions appear above or below the field, with up to eight visible at once. Scroll or use the arrow keys for more matches. The arrow next to the field opens the alphabetical list. Choosing a result goes directly to that location. Try Lumbridge, Varrock or Asgarnia Ice Cave.
+**Search.** Click anywhere in **Search places**, including the magnifying glass, to type. Suggestions appear above or below the field, with up to eight visible at once. Scroll or use the arrow keys for more matches. The arrow next to the field opens **Quick Search**. Choose a map or jump straight to a location on an official OSRS map. For example, **Tombs of Amascut** takes you to the lobby and **Chambers of Xeric** takes you to the entrance. Use **Center Map** to follow your character again.
 
 **Map Icons** opens the key. In **Portrait mode**, look for the four squares beside **Expand Map**. The **Icons** label appears when there’s room. Turn off unwanted icon groups using their checkboxes. Select a group name to change individual icons. Use **Back to Map** (**Back** on narrow panels) to restore the controls. The divider folds the controls away.
 

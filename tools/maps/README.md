@@ -10,7 +10,7 @@ Everything needed to build Reframe is in src. The developer tools in this direct
 python3 tools/maps/check_packs.py packs
 java -Xmx512m tools/maps/PackMaps.java packs src/main/resources/com/outerframe/atlas/terrain.dat
 bash gradlew -PruneLiteVersion=1.13.10 clean build
-java -Xmx512m -Djava.awt.headless=true -cp build/libs/reframe-0.6.35.jar tools/maps/VerifyMaps.java packs
+java -Xmx512m -Djava.awt.headless=true -cp build/libs/reframe-0.6.36.jar tools/maps/VerifyMaps.java packs
 ```
 
 For landmarks, run tools/build_landmarks.py with the upstream resources and decompressed map elements from the same cache revision (OpenRS2 snapshot 2807). See the first lines of that script. It derives only the marker index. The game key supplies additional names. The [Shortest Path message handler](https://github.com/Skretzo/shortest-path/blob/3db1ae8cfb91b4a4eea0dfa1eee48df3eb10b6f9/src/main/java/shortestpath/api/PluginMessageHandler.java) is a separate optional integration.
@@ -19,6 +19,6 @@ The source archive keeps the original picture set. For the 2026-08-12_a edition,
 
 Reframe uses the game's map definitions to decide which charts can be opened. Additional area names can still appear on the illustrated panels.
 
-The [supplementary entrance data](entrances.md) and its source table are retained for reference. Reframe no longer loads `extra-entrances.tsv` or offers those extra maps in search. The active entrance links come from the game’s map definitions and the landmark index.
+Quick Search uses the outside end of selected [supplementary entrances](entrances.md) in `extra-entrances.tsv` when the game maps the parent tile and floor. The inner destination supplies a name only. It never becomes a chart or a navigation link. Ordinary entrance links still come from the game’s map definitions and the landmark index.
 
 Retain the [map notices](../../src/main/resources/META-INF/map-notices.md) and related upstream licenses. Game imagery belongs to Jagex Limited and originated with the Old School RuneScape Wiki. The source code license does not cover map imagery. This build is for non-commercial testing. Review rights to redistribute the data and imagery before a public release.

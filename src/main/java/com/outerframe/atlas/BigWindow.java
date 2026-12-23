@@ -5,8 +5,10 @@ import static javax.swing.SwingUtilities.*;
 import com.outerframe.OuterFrameConfig;
 import com.outerframe.OuterFrameConfig.Snap;
 import com.outerframe.PinnedMapHost.Mode;
+import com.outerframe.SceneClip;
 import java.awt.*;
 import java.awt.event.*;
+import java.awt.geom.AffineTransform;
 import javax.swing.*;
 import javax.swing.plaf.*;
 import javax.swing.text.*;
@@ -34,8 +36,7 @@ class BigWindow {
     // A session-only view state. It never changes the setting that reserves space for the dock.
     private boolean dockMinimized;
     private Snap corner = Snap.BOTTOM;
-    private boolean restoreShaped;
-    private boolean shapeUnavailable;
+    private AffineTransform restoreTransform;
     private JPanel frame;
     final DockButton restore = new DockButton(true);
     Canvas watchedCanvas;
@@ -115,6 +116,10 @@ class BigWindow {
             return;
         }
         this.mode = mode;
+        // A free dock can stay pinned while the far edge of the game moves under its key.
+        if (this.game == null || game == null || this.game.width != game.width || this.game.height != game.height) {
+            restoreTransform = null;
+        }
         this.game = game == null ? null : new Rectangle(game);
         this.logicalCanvas = canvasSize == null ? null : new Dimension(canvasSize);
         // A map opened on demand must not reopen over the next session.
@@ -144,8 +149,6 @@ class BigWindow {
                 disposeTerrain();
                 window.dispose();
                 window = null;
-                restoreShaped = false;
-                shapeUnavailable = false;
             }
             watch(canvas);
         }
@@ -443,10 +446,17 @@ class BigWindow {
 
             @Override protected void paintComponent(Graphics graphics) {
                 super.paintComponent(graphics);
-                if (minimized()) return;
-                Graphics g = graphics.create();
-                paintFrame(g, getWidth(), getHeight());
-                resize.paint(g, getWidth());
+                Graphics2D g = (Graphics2D) graphics.create();
+                if (minimized()) {
+                    // Continue the game's border and shadow behind the key. The key casts neither.
+                    if (restoreTransform != null && game != null) {
+                        g.transform(restoreTransform);
+                        SceneClip.drawFramedGame(g, game.width, game.height, getBackground());
+                    }
+                } else {
+                    paintFrame(g, getWidth(), getHeight());
+                    resize.paint(g, getWidth());
+                }
                 g.dispose();
             }
         };
@@ -472,18 +482,11 @@ class BigWindow {
         frame.repaint();
     }
 
-    // Desktops without shaped windows expose the corners of the restore button.
+    // Match the margin around the bronze key without requiring window translucency.
     void refreshRestoreBackground() {
         if (frame == null || !minimized()) return;
         OuterFrameConfig.Background style = screen.config.background();
         frame.setBackground(style == null ? OuterFrameConfig.Background.ESPRESSO.color : style.color);
-    }
-
-    private boolean supportsShape() {
-        if (shapeUnavailable) return false;
-        GraphicsConfiguration config = window.getGraphicsConfiguration();
-        return config != null && config.getDevice().isWindowTranslucencySupported(
-            GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT);
     }
 
     /** Two bevels with a recessed inner lip. Keep all ornamentation outside the terrain. */
@@ -604,25 +607,18 @@ class BigWindow {
                 next = dock.getCenterY() < actual.getCenterY() ? Snap.TOP : Snap.BOTTOM;
             }
         }
-        // Drop any dock cutouts before installing the restore button's own outline.
+        // The restore window is exactly the 45 px hit target. No invisible arms intercept clicks.
         if (maximised || minimized) panelOverlay.clear();
-        if (minimized) bounds = DockButton.target(bounds, next);
-        boolean shaped = minimized && supportsShape();
-        boolean moved = next != corner || shaped != restoreShaped;
-        if (moved) {
-            corner = next;
-            if (shaped) {
-                try {
-                    window.setShape(DockButton.restoreOutline(corner));
-                    restoreShaped = true;
-                } catch (UnsupportedOperationException ex) {
-                    shapeUnavailable = true;
-                    if (restoreShaped) window.setShape(null);
-                    restoreShaped = false;
-                }
-            } else if (restoreShaped) {
-                window.setShape(null);
-                restoreShaped = false;
+        boolean moved = next != corner;
+        corner = next;
+        if (minimized) {
+            bounds = DockButton.target(bounds, next);
+            var transform = AffineTransform.getTranslateInstance(view.x - bounds.x, view.y - bounds.y);
+            transform.scale((double) view.width / logicalCanvas.width, (double) view.height / logicalCanvas.height);
+            transform.translate(game.x, game.y);
+            if (!transform.equals(restoreTransform)) {
+                restoreTransform = transform;
+                frame.repaint();
             }
         }
         if (changed || hadDock != (dock != null) || !java.util.Objects.equals(previousSide, sideDock())) {

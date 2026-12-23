@@ -2,6 +2,7 @@ package com.outerframe.atlas;
 
 import com.outerframe.OuterFrameConfig;
 import com.outerframe.PinnedMapHost.Mode;
+import com.outerframe.SceneClip;
 import java.awt.Canvas;
 import java.awt.Dimension;
 import java.awt.Frame;
@@ -43,6 +44,7 @@ public class OnDemandWindowTest {
         @Override public boolean fullScreenDefault() { return preferFull; }
         @Override public boolean verticalMap() { return vertical; }
         @Override public String mapHorizontalBounds() { return custom; }
+        @Override public String mapVerticalBounds() { return custom; }
         @Override public MapSizing mapSizing() { return custom.isEmpty() ? MapSizing.FIT : MapSizing.CUSTOM; }
         Preset scale = Preset.CLASSIC;
         @Override public boolean pinnedMap() { return true; }
@@ -134,7 +136,7 @@ public class OnDemandWindowTest {
         }
     }
 
-    private static BufferedImage paintPanel(Desktop d) {
+    static BufferedImage paintPanel(Desktop d) {
         var panel = new BufferedImage(d.shown.width, d.shown.height, BufferedImage.TYPE_INT_RGB);
         var g = panel.createGraphics();
         try {
@@ -143,6 +145,32 @@ public class OnDemandWindowTest {
             g.dispose();
         }
         return panel;
+    }
+
+    // Compare all exposed pixels of the restore window with the same area of the game canvas.
+    static void assertRestoreBackdrop(Desktop d, double scale) {
+        var actual = paintPanel(d);
+        var background = d.prefs.style == null ? OuterFrameConfig.Background.ESPRESSO.color : d.prefs.style.color;
+        var canvas = new BufferedImage((int) Math.round(d.view.width / scale),
+            (int) Math.round(d.view.height / scale), BufferedImage.TYPE_INT_RGB);
+        var g = canvas.createGraphics();
+        try {
+            g.setColor(background);
+            g.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+            g.translate(d.game.x, d.game.y);
+            SceneClip.drawFramedGame(g, d.game.width, d.game.height, background);
+        } finally {
+            g.dispose();
+        }
+        var bronze = new Rectangle(8, 8, 29, 29);
+        for (int y = 0; y < actual.getHeight(); y++) {
+            for (int x = 0; x < actual.getWidth(); x++) {
+                if (bronze.contains(x, y)) continue;
+                int u = (int) ((d.shown.x - d.view.x + x + .5) / scale);
+                int v = (int) ((d.shown.y - d.view.y + y + .5) / scale);
+                assertEquals(canvas.getRGB(u, v), actual.getRGB(x, y));
+            }
+        }
     }
 
     private static void checkCapture(Desktop d, BufferedImage panel) {
@@ -164,9 +192,8 @@ public class OnDemandWindowTest {
         }
     }
 
-    private static BufferedImage paintBracket(DockButton button) {
-        assertEquals(new Dimension(57, 57), button.getSize());
-        var image = new BufferedImage(57, 57, BufferedImage.TYPE_INT_ARGB);
+    private static BufferedImage paintButton(DockButton button) {
+        var image = new BufferedImage(button.getWidth(), button.getHeight(), BufferedImage.TYPE_INT_ARGB);
         var g = image.createGraphics();
         try {
             button.paint(g);
@@ -176,19 +203,18 @@ public class OnDemandWindowTest {
         return image;
     }
 
-    private static void assertOnlyPlusChanged(BufferedImage minus, BufferedImage plus, Rectangle face) {
-        int cx = (int) face.getCenterX(), cy = (int) face.getCenterY();
-        assertEquals(0xff190f0b, minus.getRGB(cx, cy));
-        assertEquals(0xff190f0b, plus.getRGB(cx, cy));
-        assertNotEquals(minus.getRGB(cx, cy - 6), plus.getRGB(cx, cy - 6));
-        assertEquals(0xff190f0b, plus.getRGB(cx, cy - 6));
-        assertEquals(0xff190f0b, plus.getRGB(cx, cy + 6));
-        // Include the shadow beneath the plus. Every other pixel, including the
-        // transparent cutouts around the two rivets, must be identical.
-        Rectangle stroke = new Rectangle(face.x + 20, face.y + 14, 4, 18);
+    private static void assertFloatingPlus(BufferedImage minus, Rectangle face, BufferedImage plus) {
+        assertEquals(0xff190f0b, minus.getRGB(face.x + 22, face.y + 22));
+        assertEquals(0xff190f0b, plus.getRGB(22, 22));
+        assertEquals(0xff190f0b, plus.getRGB(22, 16));
+        assertEquals(0xff190f0b, plus.getRGB(22, 28));
+        // Preserve every pixel of bronze except the new vertical stroke and its shadow.
+        Rectangle key = new Rectangle(8, 8, 29, 29);
+        Rectangle stroke = new Rectangle(20, 14, 4, 18);
         for (int y = 0; y < plus.getHeight(); y++) {
             for (int x = 0; x < plus.getWidth(); x++) {
-                if (!stroke.contains(x, y)) assertEquals(minus.getRGB(x, y), plus.getRGB(x, y));
+                if (!key.contains(x, y)) assertEquals(0, plus.getRGB(x, y));
+                else if (!stroke.contains(x, y)) assertEquals(minus.getRGB(face.x + x, face.y + y), plus.getRGB(x, y));
             }
         }
     }
@@ -198,24 +224,23 @@ public class OnDemandWindowTest {
         d.screen.sidebar.doLayout();
         var button = d.screen.minimize;
         assertTrue(button.isVisible());
-        var minus = paintBracket(button);
-        var bracket = button.getBounds();
-        bracket.translate(d.shown.x, d.shown.y);
+        var minus = paintButton(button);
         var bounds = button.face();
+        var key = new Rectangle(bounds);
+        key.translate(-button.getX(), -button.getY());
         assertEquals(new Dimension(45, 45), bounds.getSize());
         assertSame(button, SwingUtilities.getDeepestComponentAt(d.layer,
             (int) bounds.getCenterX(), (int) bounds.getCenterY()));
         bounds.translate(d.shown.x, d.shown.y);
         button.doClick(0);
         assertTrue(d.host.minimized());
-        assertEquals(bracket, d.shown);
+        assertEquals(bounds, d.shown);
         assertFalse(SwingUtilities.isDescendingFrom(d.screen, d.layer));
-        var face = d.host.restore.face();
-        bounds.translate(-d.shown.x, -d.shown.y);
-        assertEquals(bounds, face);
-        assertSame(d.host.restore, SwingUtilities.getDeepestComponentAt(d.layer,
-            (int) bounds.getCenterX(), (int) bounds.getCenterY()));
-        assertOnlyPlusChanged(minus, paintBracket(d.host.restore), face);
+        assertEquals(new Rectangle(0, 0, 45, 45), d.host.restore.getBounds());
+        for (int x : new int[]{0, 22, 44}) for (int y : new int[]{0, 22, 44}) {
+            assertSame(d.host.restore, SwingUtilities.getDeepestComponentAt(d.layer, x, y));
+        }
+        assertFloatingPlus(minus, key, paintButton(d.host.restore));
     }
 
     private static AtomicReference<java.awt.Shape> supportCorner(Desktop d) {
@@ -233,7 +258,7 @@ public class OnDemandWindowTest {
         return mask;
     }
 
-    @Test public void dockAndBracketStayFlushOnAllSidesAndOnlyRestoreUsesAShape() throws Exception {
+    @Test public void floatingKeyKeepsTheSameTargetAndBorderOnAllSides() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             try (Desktop d = new Desktop()) {
                 d.prefs.pinned = true;
@@ -244,7 +269,7 @@ public class OnDemandWindowTest {
                     for (boolean switchSides : new boolean[]{false, true}) {
                         d.prefs.invert = switchSides;
                         d.game.y = switchSides ? 380 : 60;
-                        for (int gap : new int[]{0, 3, 4, 18, 48}) {
+                        for (int gap : new int[]{0, 1, 2, 3, 4, 18, 48}) {
                             d.prefs.gap = gap;
                             d.sync();
                             Rectangle game = new Rectangle(d.game);
@@ -269,21 +294,17 @@ public class OnDemandWindowTest {
                             assertTrue(d.view.contains(dock));
                             assertEquals(new Rectangle(right ? dock.width - 57 : 0,
                                 bottom ? dock.height - 57 : 0, 57, 57), d.screen.minimize.getBounds());
-                            hideDock(d);
-                            assertEquals(new Rectangle(right ? dock.x + dock.width - 57 : dock.x,
-                                bottom ? dock.y + dock.height - 57 : dock.y, 57, 57), d.shown);
-                            assertFalse(game.intersects(d.shown));
-                            assertNotNull(mask.get());
-                            var face = d.host.restore.face();
-                            assertTrue(mask.get().contains(face.getCenterX(), face.getCenterY()));
-                            var plus = paintBracket(d.host.restore);
+                            var minus = paintButton(d.screen.minimize);
                             int armX = right ? 7 : 50, armY = bottom ? 7 : 50;
                             int edgeX = right ? 51 : 6, edgeY = bottom ? 51 : 6;
-                            assertTrue(mask.get().contains(armX, edgeY));
-                            assertTrue(mask.get().contains(edgeX, armY));
-                            assertFalse(mask.get().contains(armX, armY));
-                            assertEquals(MapSidebar.BRONZE.getRGB(), plus.getRGB(armX, edgeY));
-                            assertEquals(MapSidebar.BRONZE.getRGB(), plus.getRGB(edgeX, armY));
+                            assertEquals(MapSidebar.BRONZE.getRGB(), minus.getRGB(armX, edgeY));
+                            assertEquals(MapSidebar.BRONZE.getRGB(), minus.getRGB(edgeX, armY));
+                            hideDock(d);
+                            target.translate(dock.x, dock.y);
+                            assertEquals(target, d.shown);
+                            assertFalse(game.intersects(d.shown));
+                            assertNull(mask.get());
+                            assertRestoreBackdrop(d, 1);
                             d.host.restore.doClick(0);
                             assertEquals(dock, d.shown);
                             assertNull(mask.get());
@@ -346,6 +367,7 @@ public class OnDemandWindowTest {
         SwingUtilities.invokeAndWait(() -> {
             try (Desktop d = new Desktop()) {
                 d.prefs.pinned = true;
+                d.prefs.gap = 3; // The shadow crosses the key's background.
                 d.sync();
                 Rectangle dock = new Rectangle(d.shown);
                 hideDock(d);
@@ -355,6 +377,7 @@ public class OnDemandWindowTest {
                     d.prefs.style = style;
                     d.host.refreshRestoreBackground();
                     assertEquals(style.color, d.layer.getView().getBackground());
+                    assertRestoreBackdrop(d, 1);
                     assertTrue(d.host.minimized());
                     assertEquals(button, d.shown);
                 }
@@ -364,24 +387,24 @@ public class OnDemandWindowTest {
         });
     }
 
-    @Test public void unsupportedShapeOnMinimizeKeepsRestoreTargetAndStopsRetrying() throws Exception {
+    @Test public void restoreRequiresNeitherWindowShapesNorTranslucency() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             try (Desktop d = new Desktop()) {
                 d.prefs.pinned = true;
-                supportCorner(d);
-                doThrow(new UnsupportedOperationException()).when(d.map).setShape(any(java.awt.Shape.class));
+                d.prefs.style = null;
                 d.sync();
                 assertEquals(d.view.y + d.game.y + d.game.height + d.prefs.gap, d.shown.y);
                 Rectangle dock = new Rectangle(d.shown);
                 verify(d.map, never()).setShape(any(java.awt.Shape.class));
                 hideDock(d);
-                verify(d.map, times(1)).setShape(any(java.awt.Shape.class));
+                assertRestoreBackdrop(d, 1);
                 d.host.restore.doClick(0);
                 assertEquals(dock, d.shown);
                 hideDock(d);
                 d.host.restore.doClick(0);
                 assertEquals(dock, d.shown);
-                verify(d.map, times(1)).setShape(any(java.awt.Shape.class));
+                verify(d.map, never()).setShape(any());
+                verify(d.map, never()).setOpacity(anyFloat());
             }
         });
     }

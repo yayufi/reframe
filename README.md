@@ -6,12 +6,6 @@ Enjoy the classic **765 × 503** fixed-mode experience at any scale, with the fa
 
 Choose your scale and position the game frame anywhere in RuneLite.
 
-## Known issues
-
-**Boss health bars** — Placement may be restricted. A fix is in testing for the next release.
-
-**Missing Quick Search options in 0.6.35** — We’ve fixed this for the next update with shortcuts to official maps and entrances.
-
 > **Tip from the Reframe devs**
 >
 > Want your overlays to stay in place when resizing? Shift + right-click an overlay and select **Overlay Origin → Minimap**.
@@ -51,6 +45,8 @@ Inspired by other map plugins, we handpicked only the essential features for a f
 
 <img src="docs/Map-enabled.webp" alt="Map docked below the game with the riveted minimize button in its upper-left corner" width="760">
 
+*Map screenshots show an earlier version of the controls and search menu.*
+
 ### Flexible layouts
 
 The map can dock on any side of the game frame. New profiles use **0 px** panel padding so the game and dock share a border. Increase **Panel padding** to make room for overlays.
@@ -78,12 +74,12 @@ Undocked map enjoyers get a collapsible control panel right on the map.
 
 ### Map search
 
-Search by name or browse alphabetically with **Quick Search**.
+Search by name or use **Quick Search** to jump to a map, lobby or dungeon entrance.
 
 <table>
   <tr>
     <td width="54%"><img src="docs/Search-places.webp" width="398" alt="Searching for asga suggests Asgarnia Ice Cave and nearby entrances"></td>
-    <td width="46%"><img src="docs/Quick-search.webp" width="338" alt="Quick Search with the A–C menu open and Asgarnia Ice Cave highlighted"></td>
+    <td width="46%"><img src="docs/Quick-search.webp" width="338" alt="Quick Search with Asgarnia Ice Cave highlighted"></td>
   </tr>
 </table>
 

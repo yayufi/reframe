@@ -2,10 +2,9 @@ package com.outerframe.atlas;
 
 import com.outerframe.OuterFrameConfig.Snap;
 import java.awt.*;
-import java.awt.geom.AffineTransform;
 import javax.swing.JButton;
 
-/** The same iron bracket and click target in both dock states. */
+/** The same bronze key and hit target in both states. The bracket belongs to the dock. */
 final class DockButton extends JButton {
     static final int SIZE = 45, TAB = 12, SPAN = SIZE + TAB;
     private static final TexturePaint IRON = GameSkin.stone(0x403d37, 6);
@@ -26,30 +25,17 @@ final class DockButton extends JButton {
         getAccessibleContext().setAccessibleName(restore ? "Restore docked map" : "Minimize docked map");
     }
 
-    // Use pixel edges here, including the one-pixel stroke around bracket().
-    // Cut away the empty area behind the arms when the dock is hidden.
-    static Shape restoreOutline(Snap edge) {
-        Polygon outline = new Polygon(
-            new int[]{0, 57, 57, 50, 45, 45, 39, 16, 12, 12, 0},
-            new int[]{0, 0, 12, 12, 16, 39, 45, 45, 50, 57, 57}, 11);
-        AffineTransform orientation = new AffineTransform();
-        if (edge == Snap.LEFT) {
-            orientation.translate(SPAN, 0);
-            orientation.scale(-1, 1);
-        } else if (edge == Snap.TOP) {
-            orientation.translate(0, SPAN);
-            orientation.scale(1, -1);
-        }
-        return orientation.createTransformedShape(outline);
-    }
-
     static Rectangle target(Rectangle bounds, Snap edge) {
-        int x = edge == Snap.LEFT ? bounds.width - SPAN : 0;
-        int y = edge == Snap.TOP ? bounds.height - SPAN : 0;
-        return new Rectangle(bounds.x + x, bounds.y + y, SPAN, SPAN);
+        int x = edge == Snap.LEFT ? bounds.width - SIZE : 0;
+        int y = edge == Snap.TOP ? bounds.height - SIZE : 0;
+        return new Rectangle(bounds.x + x, bounds.y + y, SIZE, SIZE);
     }
 
     void position(int width, int height, Snap edge, boolean resize) {
+        if (restore) {
+            setBounds(0, 0, SIZE, SIZE); // The host already occupies exactly the former hit target.
+            return;
+        }
         right = edge == Snap.LEFT;
         bottom = edge == Snap.TOP;
         resizable = resize;
@@ -71,15 +57,17 @@ final class DockButton extends JButton {
     @Override protected void paintComponent(Graphics graphics) {
         Graphics2D g = (Graphics2D) graphics.create();
         GameSkin.crisp(g);
-        Graphics2D rim = (Graphics2D) g.create();
-        rim.translate(right ? SPAN : 0, bottom ? SPAN : 0);
-        rim.scale(right ? -1 : 1, bottom ? -1 : 1);
-        bracket(rim);
-        rim.dispose();
-        // Keep the rivet highlights and the recessed face lit from the same direction.
-        g.translate(right ? TAB : 0, bottom ? TAB : 0);
-        rivet(g, right ? -5 : SIZE + 5, bottom ? SIZE - 6 : 6);
-        rivet(g, right ? SIZE - 6 : 6, bottom ? -5 : SIZE + 5);
+        if (!restore) {
+            Graphics2D rim = (Graphics2D) g.create();
+            rim.translate(right ? SPAN : 0, bottom ? SPAN : 0);
+            rim.scale(right ? -1 : 1, bottom ? -1 : 1);
+            bracket(rim);
+            rim.dispose();
+            // Keep the rivet highlights and the recessed face lit from the same direction.
+            g.translate(right ? TAB : 0, bottom ? TAB : 0);
+            rivet(g, right ? -5 : SIZE + 5, bottom ? SIZE - 6 : 6);
+            rivet(g, right ? SIZE - 6 : 6, bottom ? -5 : SIZE + 5);
+        }
         boolean pressed = getModel().isPressed() && getModel().isArmed();
         g.translate(9, 9);
         face(g, getModel().isRollover() && !pressed, pressed);

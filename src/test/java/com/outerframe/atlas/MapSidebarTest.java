@@ -1,11 +1,14 @@
 package com.outerframe.atlas;
 
+import com.google.gson.Gson;
 import com.outerframe.OuterFrameConfig;
+import com.outerframe.atlas.plus.map.MapCatalog;
 
 import java.awt.*;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import javax.swing.*;
+import net.runelite.api.coords.WorldPoint;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -1331,13 +1334,61 @@ public class MapSidebarTest {
         });
     }
 
+    @Test public void quickSearchFromRaidOpensCorrectedLobbyAndRetainsCenterMap() throws Exception {
+        var index = LocalMapIndexTest.dungeons(MapCatalog.load(new Gson()), 144);
+        SwingUtilities.invokeAndWait(() -> {
+            var screen = create();
+            try {
+                screen.setData(index.maps, index.data);
+                screen.setSize(750, 320);
+                screen.setRouteClear(() -> fail("Quick Search must not clear a route"));
+                var raid = new WorldPoint(3936, 5408, 0);
+                var view = screen.view;
+                view.setPlayer(raid, MapContext.resolve(index.maps, raid, null));
+                assertTrue(view.noticeVisible());
+                var picker = screen.quickSearch(index.maps);
+                var items = new java.util.TreeMap<String, JMenuItem>(String.CASE_INSENSITIVE_ORDER);
+                for (var c : picker.getComponents()) {
+                    var group = (JMenu)c;
+                    for (int i = 0; i < group.getItemCount(); i++) {
+                        var item = group.getItem(i);
+                        assertNull(items.put(item.getText(), item));
+                    }
+                }
+                assertEquals(index.maps.quickSearch.entries.keySet(), items.keySet());
+                var tombs = items.get("Tombs of Amascut");
+                screen.search.setText("Tombs");
+                tombs.doClick(0);
+                assertFalse(view.noticeVisible());
+                assertFalse(view.following);
+                assertNull(view.selected());
+                assertEquals(42, view.map.id);
+                assertEquals(3359.5, view.centerX, 0);
+                assertEquals(9257.5, view.centerY, 0);
+                assertEquals(0, view.plane);
+                assertEquals("", screen.search.getText());
+                assertFalse(screen.typing.isRunning());
+                assertEquals(raid, view.player());
+                view.centerOnPlayer();
+                assertTrue(view.noticeVisible());
+                // Stale menu actions cannot jump into a previously loaded atlas.
+                var replacement = LocalMapIndexTest.chartIndex();
+                screen.setData(replacement.maps, replacement.data);
+                tombs.doClick(0);
+                assertTrue(view.noticeVisible());
+            } finally {
+                screen.stop();
+            }
+        });
+    }
+
     @Test
     public void quickSearchGroupsEveryOfficialMapOnceAndExcludesFullMap() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             MapScreen screen = create();
             try {
                 var maps = new java.util.ArrayList<BaseMap>();
-                String[] names = {"Full Map","Gielinor Surface","Ardougne","Castle","Beneath","Zulrah","Lumbridge"};
+                String[] names = {"Full Map","Gielinor Surface","Ardougne","Castle","Beneath","Zulrah","Lumbridge","Surface","Troll Stronghold"};
                 for (int i=0; i<names.length; i++) {
                     maps.add(new BaseMap(i-1,names[i],0,0,1,1,0,0,0));
                 }
@@ -1346,15 +1397,15 @@ public class MapSidebarTest {
                 for (Component c : picker.getComponents()) {
                     assertTrue(c instanceof JMenu);
                     JMenu range=(JMenu)c;
-                    assertTrue(range.getText().matches("[A-Z]–[A-Z]"));
+                    assertTrue(range.getText().matches("[A-Z](–[A-Z])?"));
                     for (int i=0; i<range.getItemCount();i++) {
                         String name=range.getItem(i).getText();
-                        assertTrue(name.charAt(0) >= range.getText().charAt(0) && name.charAt(0) <= range.getText().charAt(2));
+                        assertTrue(name.charAt(0) >= range.getText().charAt(0) && name.charAt(0) <= range.getText().charAt(range.getText().length()-1));
                         actual.add(name);
                     }
                 }
                 assertFalse(actual.contains("Full Map"));
-                assertEquals(java.util.List.of("Ardougne", "Beneath", "Castle", "Gielinor Surface", "Lumbridge", "Zulrah"), actual);
+                assertEquals(java.util.List.of("Ardougne", "Beneath", "Castle", "Gielinor Surface", "Lumbridge", "Surface", "Troll Stronghold", "Zulrah"), actual);
                 assertEquals(0,screen.quickSearch(null).getComponentCount());
             } finally {
                 screen.stop();

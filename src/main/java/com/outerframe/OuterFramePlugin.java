@@ -110,15 +110,15 @@ public class OuterFramePlugin extends Plugin
     private static void ensureDropdownDefaults(ConfigManager manager)
     {
         OuterFrameConfig defaults = new OuterFrameConfig() {};
-        ensureDropdown(manager, "preset", defaults.preset());
-        ensureDropdown(manager, OuterFrameConfig.BACKGROUND, defaults.background());
-        ensureDropdown(manager, "mapSizing", defaults.mapSizing());
+        ensureDropdown(manager, "preset", defaults.preset(), OuterFrameConfig.Preset.values());
+        ensureDropdown(manager, OuterFrameConfig.BACKGROUND, defaults.background(), OuterFrameConfig.Background.values());
+        ensureDropdown(manager, "mapSizing", defaults.mapSizing(), OuterFrameConfig.MapSizing.values());
     }
 
-    private static void ensureDropdown(ConfigManager manager, String key, Enum<?> fallback)
+    private static <E extends Enum<E>> void ensureDropdown(ConfigManager manager, String key, E fallback, E[] choices)
     {
         String stored = manager.getConfiguration(OuterFrameConfig.GROUP, key);
-        for (Enum<?> choice : fallback.getDeclaringClass().getEnumConstants())
+        for (E choice : choices)
         {
             if (choice.name().equals(stored))
             {

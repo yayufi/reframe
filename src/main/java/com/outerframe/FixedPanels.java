@@ -27,6 +27,7 @@ final class FixedPanels
     private static final int CHANNELS = 23;
     private final Client client;
     private final BankLayout bank;
+    private final BossBarLayout bossBar = new BossBarLayout();
     private final PanelSlot scene = new PanelSlot(VIEWPORT);
     private final PanelSlot back = new PanelSlot(VIEWPORT_TRACKER_BACK);
     private final PanelSlot backHud = new PanelSlot(HUD_CONTAINER_BACK);
@@ -163,6 +164,7 @@ final class FixedPanels
         {
             positionFront(minimized, nativeFold);
         }
+        bossBar.update(client);
     }
 
     private void positionFront(boolean grow, boolean nativeFold)
@@ -184,6 +186,7 @@ final class FixedPanels
     void release(boolean attached)
     {
         tallScene = false;
+        bossBar.release(client, attached);
         bank.release(attached);
         channels.restore(client, attached);
         messages.restore(client, attached);

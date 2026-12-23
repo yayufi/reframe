@@ -14,6 +14,7 @@ class BaseMaps {
     LocalMapIndex local;
     final DungeonEntrances entrances = new DungeonEntrances();
     final List<BaseMap> sorted;
+    final QuickSearch quickSearch;
     final Map<Integer, BaseMap> byId = new HashMap<>();
     RegionTable regions = new RegionTable();
     /** The map version they are of; null when not known. */
@@ -26,6 +27,7 @@ class BaseMaps {
         list.sort(Comparator.comparingInt((BaseMap m) -> m.id == SURFACE ? 0 : 1)
             .thenComparing(m -> m.name, String.CASE_INSENSITIVE_ORDER));
         sorted = Collections.unmodifiableList(list);
+        quickSearch = new QuickSearch(sorted);
         for (var map : list) {
             byId.put(map.id, map);
             map.maps = this;
