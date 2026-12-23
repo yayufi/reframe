@@ -1,10 +1,14 @@
 # <img src="icon.png" alt="" width="40" height="40"> Reframe
 
-Reframe uses **Resizable - Classic Layout** to give you a fixed-mode view with room in the margins for your RuneLite overlays and an optional world map. It preserves the gold standard of **765 × 503** at every scale, so precise clicks, gear swaps and prayer flicks feel second nature.
+**Reframe** lets you place RuneLite overlays **outside the game frame**, keeping them in sight and out of the way.
 
-Choose from preset scales, set your own custom percentage, or automatically fit the game to your window. Position the game frame anywhere within the RuneLite window to suit your setup.
+Enjoy the classic **765 × 503** fixed-mode experience at any scale, with the familiar proportions that make precise clicks, gear swaps and prayer flicks second nature.
+
+Choose your scale and position the game frame anywhere in RuneLite.
 
 ## Known issues
+
+**Missing Quick Search options in 0.6.35** — We’ve fixed this for the next update with shortcuts to official maps and entrances. For now, try typing a shorter name like **Barrows** in **Search places**.
 
 Overlays placed in the margins can drift over the game when you resize RuneLite.
 
@@ -43,9 +47,7 @@ The **Large bank** option automatically minimizes chat while banking.
 
 ## Dockable world map
 
-Inspired by other RuneLite map plugins, Reframe offers a fast, uncluttered world map with the tried-and-true features OSRS players rely on most.
-
-To keep the map aligned with the game frame at every scale, the optional world map was built directly into Reframe’s layout. Its stone controls and gold accents carry the classic OSRS look into the margins.
+Inspired by other map plugins, we handpicked only the essential features for a fast, uncluttered world map.
 
 <img src="docs/Map-enabled.webp" alt="Map docked below the game with the riveted minimize button in its upper-left corner" width="760">
 
@@ -54,18 +56,6 @@ To keep the map aligned with the game frame at every scale, the optional world m
 The map can dock on any side of the game frame. New profiles use **0 px** panel padding so the game and dock share a border. Increase **Panel padding** to make room for overlays.
 
 <img src="docs/Vertical-map.webp" alt="Map panel beside the game, with RuneLite overlays above and below the game frame" width="760">
-
-### Map controls
-
-- Use **−**, **+** or the scroll wheel to zoom. The **Zoom** label becomes a **Reset Zoom** button whenever you move away from your default.
-- The floor number stays centered. A gold return arrow appears on the left when you browse another floor. Click the floor label to return to your floor without moving the map.
-- **Center Map** appears over the map whenever tracking pauses. Click it to follow your character again.
-
-### Places without a local world map
-
-You’ll see a cottage at home, a globe where OSRS has a special map, or a rolled parchment in areas such as Chambers of Xeric. A wide **View Entrance** or **View Gielinor** button replaces the zoom and floor controls until you start browsing. You can still expand the map and search for places.
-
-In the Gauntlet, click the minimap globe or use **Ctrl+M** if enabled in OSRS. Your custom Reframe hotkey still opens Reframe’s map.
 
 ### Expanded world map
 
