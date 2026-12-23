@@ -8,7 +8,7 @@ Choose your scale and position the game frame anywhere in RuneLite.
 
 ## Known issues
 
-**Boss health bars** — Placement may be restricted. For now, consider using a boss health plugin with a movable overlay.
+**Boss health bars** — Placement may be restricted. A fix is in testing for the next release.
 
 **Missing Quick Search options in 0.6.35** — We’ve fixed this for the next update with shortcuts to official maps and entrances.
 
