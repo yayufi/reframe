@@ -16,7 +16,7 @@ Choose your scale and position the game frame anywhere in RuneLite.
 >
 > Want your overlays to stay in place when resizing? Shift + right-click an overlay and select **Overlay Origin → Minimap**.
 >
-> Repeat for each overlay you want to follow the game frame. RuneLite remembers the setting after you restart. If the window gets too narrow, widen it to restore the gap.
+> Repeat for each overlay you want to follow the game frame. RuneLite remembers the setting after you restart.
 
 ## Reframe in action
 
