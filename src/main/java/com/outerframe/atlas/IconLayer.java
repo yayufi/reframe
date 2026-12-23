@@ -48,6 +48,8 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
 
     /** The size our icons are drawn at; the game's are drawn as large. */
     final IntSupplier size;
+    // Only one entrance has focus. Keep its tinted copy local to this layer and zoom.
+    private BufferedImage entranceSource, entranceSprite;
 
     /**
      * As large as ours at a zoom, never smaller than {@link #ICON_PIXELS} times the tiles' scale (above 1 where the map
@@ -128,6 +130,7 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
         drawnByRegion = drawnGrid;
         byPoi = poiIcons;
         scaled.clear();
+        entranceSource = entranceSprite = null;
         scaledPixels = 0;
         view.searchExtras = new ArrayList<>(made.keySet());
         view.repaint();
@@ -146,15 +149,18 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
         double r = drawn / 2 + 1 + projection.margin();
         madeNow = 0;
         later = false;
+        Icon entrance = null;
         for (var list : near(drawnByRegion, projection, -r, -r, projection.width() + r, projection.height() + r)) {
             for (var icon : list) {
                 double sx = projection.screenX(icon.drawn.getX()), sy = projection.screenY(icon.drawn.getY());
                 if (!(sx < -r - 2 || sy < -r - 2 || sx > projection.width() + r + 2 || sy > projection.height() + r + 2
                     || last.contains(icon))) {
-                    paintIcon(g, projection, icon, px, drawn);
+                    if (projection.highlightsEntrance(icon)) entrance = icon;
+                    else paintIcon(g, projection, icon, px, drawn);
                 }
             }
         }
+        if (entrance != null) paintIcon(g, projection, entrance, px, drawn);
         for (var icon : last) {
             paintIcon(g, projection, icon, px, drawn);
         }
@@ -171,6 +177,7 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
         if (sprite == null) {
             return;
         }
+        if (projection.highlightsEntrance(icon)) sprite = highlight(sprite);
         var c = center(icon, projection);
         var back = MapView.upright(g, c.getX(), c.getY());
         g.drawImage(sprite, (int) round(c.getX() - sprite.getWidth() / 2.0), (int) round(c.getY() - sprite.getHeight() / 2.0),
@@ -187,6 +194,29 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
         if (back != null) {
             g.setTransform(back);
         }
+    }
+
+    /** Warm the silver face of the existing symbol. Preserve its silhouette, dark
+     * keyline, colored glyph and hit area, including on the small docked map. */
+    private BufferedImage highlight(BufferedImage sprite) {
+        if (sprite == entranceSource) return entranceSprite;
+        int w = sprite.getWidth(), h = sprite.getHeight();
+        var result = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int pixel = sprite.getRGB(x, y);
+                int grey = pixel & 255;
+                if (grey >= 64 && (pixel & 0xffffff) == grey * 0x010101) {
+                    int red = min(255, grey + 72);
+                    int green = min(240, grey + 20);
+                    pixel = (pixel & 0xff000000) | red << 16 | green << 8 | grey / 4;
+                }
+                result.setRGB(x, y, pixel);
+            }
+        }
+        entranceSource = sprite;
+        entranceSprite = result;
+        return result;
     }
 
     /**
@@ -367,7 +397,7 @@ class IconLayer implements MapView.Overlay, MapView.HitLayer {
         double times = max(1, round(drawnSize(projection) / ICON_PIXELS));
         double r = (ICON_PIXELS / 2 + 4) * times + projection.margin();
         for (var icon : ringed) {
-            if (!shows(icon, projection)) {
+            if (!shows(icon, projection) || projection.highlightsEntrance(icon)) {
                 continue;
             }
             var c = center(icon, projection);

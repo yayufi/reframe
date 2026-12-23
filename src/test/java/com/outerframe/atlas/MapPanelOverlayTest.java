@@ -103,7 +103,7 @@ public class MapPanelOverlayTest {
         var frame = new BufferedImage(1488, 837, BufferedImage.TYPE_INT_ARGB);
         var g = frame.createGraphics();
         try {
-            assertNull(overlay.render(g));
+            overlay.paintDock(g);
             return frame;
         } finally {
             g.dispose();

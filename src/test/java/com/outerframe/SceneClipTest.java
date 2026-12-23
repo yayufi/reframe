@@ -84,7 +84,9 @@ public final class SceneClipTest
         int y = frame.y + 10;
         // Add the background between other overlays to ensure ordering is by priority.
         overlays.add(new Stripe(OverlayLayer.ABOVE_SCENE, Overlay.PRIORITY_LOW, y));
-        overlays.add(new MarginOverlay(() -> frame, () -> client, () -> false));
+        MarginOverlay margins = new MarginOverlay(() -> frame, () -> client, () -> false);
+        margins.setBackground(OuterFrameConfig.Background.BLACK);
+        overlays.add(margins);
         overlays.add(new Stripe(OverlayLayer.ABOVE_SCENE, Overlay.PRIORITY_DEFAULT, y + 30));
         overlays.add(new Stripe(OverlayLayer.ABOVE_SCENE, Overlay.PRIORITY_MED, y + 60));
         overlays.add(new Stripe(OverlayLayer.ABOVE_SCENE, Overlay.PRIORITY_MED, frame.y + 408));

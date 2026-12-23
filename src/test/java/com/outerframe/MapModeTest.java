@@ -3,10 +3,12 @@ package com.outerframe;
 import com.google.inject.Guice;
 import com.outerframe.PinnedMapHost.Mode;
 import java.awt.Canvas;
+import java.awt.Color;
 import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.events.BeforeRender;
@@ -23,6 +25,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
@@ -30,6 +33,7 @@ import static org.mockito.Mockito.*;
 public class MapModeTest
 {
     private final LayoutTest.Scene scene = new LayoutTest.Scene();
+    private final OverlayManager overlays = mock(OverlayManager.class);
     private final Client client = scene.client;
     private final ConfigManager configs = mock(ConfigManager.class);
     private final PinnedMapHost.Window window = mock(PinnedMapHost.Window.class);
@@ -55,7 +59,7 @@ public class MapModeTest
             b.bind(ConfigManager.class).toProvider(() -> configs);
             b.bind(Client.class).toProvider(() -> client);
             b.bind(ClientThread.class).toProvider(() -> thread);
-            b.bind(OverlayManager.class).toProvider(() -> mock(OverlayManager.class));
+            b.bind(OverlayManager.class).toProvider(() -> overlays);
             b.bind(MouseManager.class).toProvider(() -> mock(MouseManager.class));
             b.bind(OuterFrameConfig.class).toInstance(config);
         }).injectMembers(plugin);
@@ -91,6 +95,53 @@ public class MapModeTest
         plugin.onConfigChanged(event);
         flush();
         render();
+    }
+
+    @Test public void backgroundTracksTheProfileWithoutChangingDockOrScale() throws Exception
+    {
+        ArgumentCaptor<MarginOverlay> captor = ArgumentCaptor.forClass(MarginOverlay.class);
+        verify(overlays).add(captor.capture());
+        MarginOverlay overlay = captor.getValue();
+        render();
+        assertEquals(0, corner(overlay)); // Off (map only)
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
+        when(config.background()).thenReturn(OuterFrameConfig.Background.BLACK);
+        change("preset");
+        assertEquals(Color.BLACK.getRGB(), corner(overlay));
+        int top = scene.game.top;
+        clearInvocations(window);
+        for (OuterFrameConfig.Background solid : new OuterFrameConfig.Background[]{
+            OuterFrameConfig.Background.ESPRESSO, OuterFrameConfig.Background.WALNUT, OuterFrameConfig.Background.SAND})
+        {
+            when(config.background()).thenReturn(solid);
+            change(OuterFrameConfig.BACKGROUND);
+            assertEquals(solid.color.getRGB(), corner(overlay));
+            change("unknownOption"); // Unrelated settings must leave the selected color intact.
+            assertEquals(solid.color.getRGB(), corner(overlay));
+        }
+        when(config.background()).thenReturn(null);
+        change(OuterFrameConfig.BACKGROUND);
+        assertEquals(OuterFrameConfig.Background.ESPRESSO.color.getRGB(), corner(overlay));
+        assertEquals(top, scene.game.top);
+        assertEquals(765, scene.game.width);
+        verify(window, never()).syncFrame(any(), any(), any());
+        verify(window, never()).stop();
+        when(config.background()).thenReturn(OuterFrameConfig.Background.BLACK);
+        plugin.onProfileChanged(new ProfileChanged());
+        render();
+        assertEquals(Color.BLACK.getRGB(), corner(overlay));
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.OFF);
+        change("preset");
+        assertEquals(0, corner(overlay));
+    }
+
+    private int corner(MarginOverlay overlay)
+    {
+        BufferedImage sample = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+        var g = sample.createGraphics();
+        assertNull(overlay.render(g));
+        g.dispose();
+        return sample.getRGB(0, 0);
     }
 
     @Test public void mapOnlyHasNoWidgetOrScalingEffectsAndDoesNotQueueEveryFrame() throws Exception

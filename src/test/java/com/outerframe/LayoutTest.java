@@ -3,6 +3,7 @@ package com.outerframe;
 import java.awt.Canvas;
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
@@ -55,7 +56,7 @@ public class LayoutTest
     }
 
     @Test
-    public void blackOnlyOutsideWithAsymmetricOffsets()
+    public void blackMarginsLeaveTheEntireGameUntouchedWithAsymmetricOffsets()
     {
         Frame f = Frame.fit(1211, 749, 52, -31);
         BufferedImage img = new BufferedImage(f.canvasWidth, f.canvasHeight, BufferedImage.TYPE_INT_RGB);
@@ -64,13 +65,19 @@ public class LayoutTest
         {
             g.setColor(Color.BLUE);
             g.fillRect(0, 0, f.canvasWidth, f.canvasHeight);
-            assertNull(new MarginOverlay(() -> f).render(g));
+            MarginOverlay overlay = new MarginOverlay(() -> f);
+            overlay.setBackground(OuterFrameConfig.Background.BLACK);
+            assertNull(overlay.render(g));
             assertEquals(Color.BLUE, g.getColor());
+            Rectangle trim = new Rectangle(f.x - 3, f.y - 3, f.width + 6, f.height + 6);
             for (int x = 0; x < f.canvasWidth; x++)
             {
                 for (int y = 0; y < f.canvasHeight; y++)
                 {
-                    assertEquals((f.outside(x, y) ? Color.BLACK : Color.BLUE).getRGB(), img.getRGB(x, y));
+                    if (!f.outside(x, y) || !trim.contains(x, y))
+                    {
+                        assertEquals((f.outside(x, y) ? Color.BLACK : Color.BLUE).getRGB(), img.getRGB(x, y));
+                    }
                 }
             }
         }

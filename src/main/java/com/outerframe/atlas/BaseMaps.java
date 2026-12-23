@@ -21,8 +21,9 @@ class BaseMaps {
 
     BaseMaps(List<BaseMap> maps) {
         var list = new ArrayList<>(maps);
-        // Surface first, then the combined map, then alphabetical.
-        list.sort(Comparator.comparingInt((BaseMap m) -> m.id == SURFACE ? 0 : m.id == FULL ? 1 : 2)
+        // Keep the unmapped sentinel and private instance labels out of every navigation path.
+        list.removeIf(m -> m.id < SURFACE || m.id >= MapInfo.FIRST_EXTRA);
+        list.sort(Comparator.comparingInt((BaseMap m) -> m.id == SURFACE ? 0 : 1)
             .thenComparing(m -> m.name, String.CASE_INSENSITIVE_ORDER));
         sorted = Collections.unmodifiableList(list);
         for (var map : list) {
@@ -68,7 +69,7 @@ class BaseMaps {
     /** One of the maps drawing the point's region (maps may share one), or the map {@link #find} gives. */
     boolean draws(BaseMap map, int x, int y) {
         if (local != null) {
-            return map != null && (map.id == FULL ? map.contains(x, y) : local.displayMove(map.id, x, y) != null);
+            return map != null && local.displayMove(map.id, x, y) != null;
         }
         var owners = drawers(x, y);
         return map != null && map.contains(x, y)
@@ -114,10 +115,6 @@ class BaseMaps {
     /** The map drawing a game point elsewhere when one does (the Kalphite Lair), else {@link #find(int, int)}. */
     BaseMap find(WorldPoint game) {
         int x = game.getX(), y = game.getY();
-        if (HousePlan.contains(x, y)) {
-            // One's house is drawn at the surface map's edge.
-            return byId(SURFACE);
-        }
         if (local != null) {
             return byId(local.mapIdForZone(x, y, game.getPlane()));
         }
@@ -125,7 +122,7 @@ class BaseMaps {
         // region table's floor lines).
         var line = regions.floorOverride(x, y, game.getPlane());
         var floor = line == null ? null : byId(line[0]);
-        if (floor != null && (floor.id == FULL || floor.contains(x, y))) {
+        if (floor != null && floor.contains(x, y)) {
             return floor;
         }
         var drawn = WorldMapMoves.drawn(game);
@@ -139,12 +136,12 @@ class BaseMaps {
             // That map shows a moved place here: the smallest other map that draws the spot.
             BaseMap other = null;
             for (var map : sorted) {
-                if (map != found && map.id != FULL && map.contains(x, y) && !WorldMapMoves.covers(map.id, x, y)
+                if (map != found && map.contains(x, y) && !WorldMapMoves.covers(map.id, x, y)
                     && (other == null || map.area() < other.area())) {
                     other = map;
                 }
             }
-            return other != null ? other : byId(FULL);
+            return other;
         }
         return found;
     }
@@ -152,8 +149,7 @@ class BaseMaps {
     /** Whether a map shows this game point where it is, not a moved place instead. */
     boolean drawsGame(BaseMap map, WorldPoint game) {
         if (local != null) {
-            return map != null && (map.id == FULL || (map.id >= MapInfo.FIRST_EXTRA
-                ? draws(map, game.getX(), game.getY()) : find(game) == map));
+            return map != null && find(game) == map;
         }
         if (map != null && regions.floorOverride(game.getX(), game.getY(), game.getPlane()) != null) {
             // Its floor's ground is drawn by the map the table names (and every map with the same tiles).
@@ -162,25 +158,15 @@ class BaseMaps {
         return map != null && draws(map, game.getX(), game.getY()) && !WorldMapMoves.covers(map.id, game.getX(), game.getY());
     }
 
-    /**
-     * The smallest map drawing the point's region; the map of everything where the region has none; else the smallest
-     * map containing the point, and the map of everything last. Null when no map holds it.
-     */
+    /** A lookup without floor information. Player tracking always uses find(WorldPoint). */
     BaseMap find(int x, int y) {
         if (local != null) {
-            BaseMap extra = null;
             for (int plane = 0; plane < 4; plane++) {
-                int id = local.mapIdForZone(x, y, plane);
-                if (id == FULL) continue;
-                if (id < MapInfo.FIRST_EXTRA) return byId(id);
-                if (extra == null) extra = byId(id);
+                var map = byId(local.mapIdForZone(x, y, plane));
+                if (map != null) return map;
             }
-            if (extra != null) return extra;
-            var fallback = byId(FULL);
-            return fallback != null && fallback.contains(x, y) ? fallback : null;
+            return null;
         }
-        var full = byId.get(FULL);
-        boolean fullDraws = full != null && full.contains(x, y);
         var owners = drawers(x, y);
         BaseMap best = null;
         if (owners != null) {
@@ -190,16 +176,15 @@ class BaseMaps {
                     best = map;
                 }
             }
-            if (best != null || owners.length == 0 && fullDraws) {
-                return best != null ? best : full;
+            if (best != null || owners.length == 0) {
+                return best;
             }
         }
         for (var map : sorted) {
-            if (map.id != FULL && map.contains(x, y) && (best == null || map.area() < best.area())) {
+            if (map.contains(x, y) && (best == null || map.area() < best.area())) {
                 best = map;
             }
         }
-        // The map of everything draws all of the game's ground: where no other map does, it shows the spot.
-        return best != null ? best : fullDraws ? full : null;
+        return best;
     }
 }

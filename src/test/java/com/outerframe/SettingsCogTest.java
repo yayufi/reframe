@@ -1,6 +1,7 @@
 package com.outerframe;
 
 import com.google.gson.Gson;
+import com.google.inject.Guice;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
@@ -29,12 +30,16 @@ import javax.swing.JSpinner;
 import javax.swing.JToolTip;
 import javax.swing.plaf.basic.BasicHTML;
 import javax.swing.text.View;
+import net.runelite.api.Client;
+import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.Keybind;
 import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.input.MouseManager;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.ui.MultiplexingPluginPanel;
+import net.runelite.client.ui.overlay.OverlayManager;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
@@ -190,7 +195,7 @@ public class SettingsCogTest
             OuterFramePlugin.class.getAnnotation(net.runelite.client.plugins.PluginDescriptor.class).name());
         PluginManager plugins = mock(PluginManager.class);
         when(plugins.getPlugins()).thenReturn(Collections.singletonList(plugin));
-        when(plugins.getPluginConfigProxy(plugin)).thenReturn(config);
+        when(plugins.getPluginConfigProxy(plugin)).thenAnswer(invocation -> plugin.provideConfig(manager));
         String prefix = "net.runelite.client.plugins.config.";
         Class<?> listClass = Class.forName(prefix + "PluginListPanel");
         Class<?> panelClass = Class.forName(prefix + "ConfigPanel");
@@ -228,7 +233,8 @@ public class SettingsCogTest
             assertTrue(panelClass.isInstance(settings));
             List<String> selected = controls(settings, JComboBox.class)
                 .map(b -> ((Enum<?>) b.getSelectedItem()).name()).collect(Collectors.toList());
-            assertEquals(2, selected.size());
+            assertEquals(3, selected.size());
+            assertTrue(selected.contains(config.background().name()));
             assertTrue(selected.contains(config.preset().name()));
             assertTrue(selected.contains(config.mapSizing().name()));
             JComboBox<?> scale = controls(settings, JComboBox.class)
@@ -259,11 +265,24 @@ public class SettingsCogTest
             assertTrue(first.isVisible());
             button.doClick(0);
             assertTrue(rows.isVisible());
-            assertEquals(8, rows.getComponentCount());
+            assertEquals(9, rows.getComponentCount());
+            JComboBox<?> background = controls(rows.getComponent(5), JComboBox.class).findFirst().orElseThrow();
+            assertEquals(List.of("Black", "Espresso", "Walnut", "Sand"),
+                Arrays.stream(OuterFrameConfig.Background.values()).map(Object::toString).collect(Collectors.toList()));
+            assertEquals(4, background.getItemCount());
+            assertEquals(n == 0 ? OuterFrameConfig.Background.ESPRESSO : OuterFrameConfig.Background.SAND,
+                background.getSelectedItem());
+            for (OuterFrameConfig.Background choice : OuterFrameConfig.Background.values())
+            {
+                background.setSelectedItem(choice);
+                assertEquals(choice, config.background());
+                assertEquals(choice.name(), manager.getConfiguration(GROUP, OuterFrameConfig.BACKGROUND));
+            }
             checkSpacing(rows, 2, manager, "scaleSpacing");
-            checkSpacing(rows, 5, manager, "bankSpacing");
-            assertSame(rows.getComponent(6), checkbox(rows, "Large bank").getParent());
-            assertSame(rows.getComponent(7), checkbox(rows, "Minimizable chat").getParent());
+            assertTrue(controls(rows.getComponent(5), JLabel.class).anyMatch(l -> "Background".equals(l.getText())));
+            checkSpacing(rows, 6, manager, "bankSpacing");
+            assertSame(rows.getComponent(7), checkbox(rows, "Large bank").getParent());
+            assertSame(rows.getComponent(8), checkbox(rows, "Minimizable chat").getParent());
             JLabel custom = controls(rows.getComponent(1), JLabel.class)
                 .filter(l -> l.getText().endsWith(">Custom")).findFirst().orElseThrow();
             assertTooltip(custom, "Custom under Classic scale", "100% to 400%");
@@ -299,7 +318,7 @@ public class SettingsCogTest
             assertFalse(panelTip.contains("hotkey") || panelTip.contains("globe") || panelTip.contains("when off"));
             JLabel keyLabel = controls(settings, JLabel.class)
                 .filter(l -> "Map hotkey".equals(l.getText())).findFirst().orElseThrow();
-            assertTooltip(keyLabel, "default view", "close either view");
+            assertTooltip(keyLabel, "default view", "close either view", "Ctrl+M");
             JButton key = controls(keyLabel.getParent(), JButton.class).findFirst().orElseThrow();
             Keybind ctrlM = new Keybind(KeyEvent.VK_M, KeyEvent.CTRL_DOWN_MASK);
             assertEquals(n == 0 ? Keybind.NOT_SET : ctrlM, config.mapHotkey());
@@ -358,7 +377,7 @@ public class SettingsCogTest
             JLabel padding = controls(settings, JLabel.class)
                 .filter(l -> "Panel padding".equals(l.getText())).findFirst().orElseThrow();
             JSpinner gap = controls(padding.getParent(), JSpinner.class).findFirst().orElseThrow();
-            assertEquals(n == 0 ? 18 : 52, config.mapGap());
+            assertEquals(n == 0 ? 0 : 52, config.mapGap());
             gap.setValue(n == 0 ? 52 : 0);
             assertEquals(n == 0 ? 52 : 0, config.mapGap());
             assertEquals(n == 1, vertical.isSelected());
@@ -427,6 +446,7 @@ public class SettingsCogTest
             JLabel zoom = controls(generalPanel, JLabel.class)
                 .filter(l -> "Default zoom".equals(l.getText())).findFirst().orElseThrow();
             assertEquals(5, generalPanel.getComponentZOrder(zoom.getParent()));
+            assertTooltip(zoom, "Reset Zoom", "Center Map", "1 is far out", "9 is close up");
             Container lastRow = (Container) generalPanel.getComponent(6);
             assertEquals(1, lastRow.getComponentCount());
             JLabel routeNote = (JLabel) lastRow.getComponent(0);
@@ -438,13 +458,13 @@ public class SettingsCogTest
             checkNote(routeNote, true);
             assertNull(manager.getConfiguration(GROUP, "routeNote"));
             assertTooltip(globe, "Left-click the OSRS globe", "Right-click", "Floating World Map",
-                "Fullscreen World Map", "Other globe actions stay unchanged");
+                "Fullscreen World Map", "Gauntlet", "Other globe actions stay unchanged");
             String fullScreenTitle = OuterFrameConfig.class.getMethod("fullScreenDefault").getAnnotation(ConfigItem.class).name();
             JLabel fullScreenLabel = controls(generalPanel, JLabel.class)
                 .filter(l -> fullScreenTitle.equals(l.getText())).findFirst().orElseThrow();
             assertEquals("Fullscreen spans entire client", fullScreenTitle);
             assertTrue("Fullscreen label too wide for the sidebar checkbox", fullScreenLabel.getPreferredSize().width <= 179);
-            assertTooltip(fullScreenLabel, "By default", "entire RuneLite window", "black margins",
+            assertTooltip(fullScreenLabel, "By default", "entire RuneLite window", "including the margins",
                 "sidebar stays visible", "panel button", "hotkey", "OSRS globe shortcut", "Fixed Mode");
             // Verify the title and the last shortcut both render in the tooltip.
             JToolTip tip = fullScreenLabel.createToolTip();
@@ -484,7 +504,7 @@ public class SettingsCogTest
         }
     }
 
-    private void open(boolean existing) throws Exception
+    private void open(boolean existing, String... missingKeys) throws Exception
     {
         ConfigManager manager = newProfile();
         if (existing)
@@ -510,6 +530,18 @@ public class SettingsCogTest
         }
         OuterFrameConfig config = manager.getConfig(OuterFrameConfig.class);
         manager.setDefaultConfiguration(config, false);
+        // Simulate a partial profile before the plugin list requests its proxy.
+        for (String key : missingKeys)
+        {
+            manager.unsetConfiguration(GROUP, key);
+            assertNull(manager.getConfiguration(GROUP, key));
+        }
+        if (existing && missingKeys.length == 0)
+        {
+            // An imported profile can reach the cog before the plugin is enabled.
+            manager.setConfiguration(GROUP, "background", "INVALID_BACKGROUND");
+            manager.setConfiguration(GROUP, "unknownOption", "true");
+        }
         if (!existing)
         {
             assertEquals(OuterFrameConfig.Preset.CLASSIC, config.preset());
@@ -599,7 +631,7 @@ public class SettingsCogTest
             manager.setDefaultConfiguration(config, false);
             assertEquals(side, OuterFrameConfig.Snap.from(config));
             assertEquals(OuterFrameConfig.MapSizing.FIT, config.mapSizing());
-            assertEquals(18, config.mapGap());
+            assertEquals(0, config.mapGap());
             assertEquals(side.name(), manager.getConfiguration(GROUP, "mapSnap"));
 
             manager.setConfiguration(GROUP, "verticalMap", "false");
@@ -613,9 +645,25 @@ public class SettingsCogTest
 
             manager.setDefaultConfiguration(config, true);
             assertEquals(OuterFrameConfig.Snap.BOTTOM, OuterFrameConfig.Snap.from(plugin.provideConfig(manager)));
-            assertEquals(18, config.mapGap());
+            assertEquals(0, config.mapGap());
             assertEquals(OuterFrameConfig.MapSizing.FIT, config.mapSizing());
         }
+    }
+
+    @Test
+    public void savedPaddingAndSolidSelectionSurviveTheZeroGapDefault() throws Exception
+    {
+        ConfigManager manager = newProfile();
+        manager.setConfiguration(GROUP, "mapGap", "18");
+        manager.setConfiguration(GROUP, "background", "WALNUT");
+        manager.setConfiguration(GROUP, "unknownOption", "true");
+        OuterFrameConfig config = new OuterFramePlugin().provideConfig(manager);
+        manager.setDefaultConfiguration(config, false);
+        assertEquals(18, config.mapGap());
+        assertEquals(OuterFrameConfig.Background.WALNUT, config.background());
+        manager.setDefaultConfiguration(config, true);
+        assertEquals(0, config.mapGap());
+        assertEquals(OuterFrameConfig.Background.ESPRESSO, config.background());
     }
 
     @Test
@@ -664,6 +712,85 @@ public class SettingsCogTest
 
     @Test public void cogOpensOnFreshProfile() throws Exception { open(false); }
     @Test public void cogPreservesExistingPreferencesAndRepairsMissingDefaults() throws Exception { open(true); }
+    @Test public void cogOpensOnProfileWithoutBackground() throws Exception { open(true, "background"); }
+    @Test public void cogOpensWithoutScale() throws Exception { open(false, "preset"); }
+    @Test public void cogOpensWithoutPanelSize() throws Exception { open(true, "mapSizing"); }
+    @Test public void cogOpensWithoutAnyDropdowns() throws Exception { open(false, "preset", "mapSizing", "background"); }
+
+    @Test
+    public void activePluginRestoresDropdownsRemovedAfterListCreation() throws Exception
+    {
+        ConfigManager manager = newProfile();
+        OuterFramePlugin plugin = new OuterFramePlugin();
+        OuterFrameConfig config = plugin.provideConfig(manager);
+        Guice.createInjector(b -> {
+            b.bind(ConfigManager.class).toProvider(() -> manager);
+            b.bind(Client.class).toProvider(() -> mock(Client.class));
+            b.bind(ClientThread.class).toProvider(() -> mock(ClientThread.class));
+            b.bind(OverlayManager.class).toProvider(() -> mock(OverlayManager.class));
+            b.bind(MouseManager.class).toProvider(() -> mock(MouseManager.class));
+            b.bind(OuterFrameConfig.class).toInstance(config);
+        }).injectMembers(plugin);
+        manager.setConfiguration(GROUP, "preset", "AUTO");
+        manager.setConfiguration(GROUP, "background", "WALNUT");
+        manager.setConfiguration(GROUP, "mapSizing", "CUSTOM");
+        bus.register(plugin);
+        try
+        {
+            manager.unsetConfiguration(GROUP, "background");
+            assertEquals("ESPRESSO", manager.getConfiguration(GROUP, "background"));
+            manager.setConfiguration(GROUP, "background", "UNKNOWN_COLOR");
+            assertEquals("ESPRESSO", manager.getConfiguration(GROUP, "background"));
+            assertEquals("AUTO", manager.getConfiguration(GROUP, "preset"));
+            assertEquals("CUSTOM", manager.getConfiguration(GROUP, "mapSizing"));
+            manager.unsetConfiguration(GROUP, "preset");
+            manager.unsetConfiguration(GROUP, "mapSizing");
+            assertEquals("CLASSIC", manager.getConfiguration(GROUP, "preset"));
+            assertEquals("FIT", manager.getConfiguration(GROUP, "mapSizing"));
+        }
+        finally
+        {
+            bus.unregister(plugin);
+        }
+    }
+
+    @Test
+    public void providingSettingsPreservesSavedDropdowns() throws Exception
+    {
+        ConfigManager manager = newProfile();
+        manager.setConfiguration(GROUP, "preset", "AUTO");
+        manager.setConfiguration(GROUP, "background", "SAND");
+        manager.setConfiguration(GROUP, "mapSizing", "CUSTOM");
+        OuterFrameConfig config = new OuterFramePlugin().provideConfig(manager);
+        assertEquals(OuterFrameConfig.Preset.AUTO, config.preset());
+        assertEquals(OuterFrameConfig.Background.SAND, config.background());
+        assertEquals(OuterFrameConfig.MapSizing.CUSTOM, config.mapSizing());
+    }
+
+    @Test
+    public void invalidDropdownsRecoverWithoutResettingValidChoices() throws Exception
+    {
+        ConfigManager manager = newProfile();
+        OuterFramePlugin plugin = new OuterFramePlugin();
+        manager.setConfiguration(GROUP, "unknownOption", "true");
+        manager.setConfiguration(GROUP, "preset", "UNKNOWN_SCALE");
+        manager.setConfiguration(GROUP, "mapSizing", "UNKNOWN_SIZE");
+        for (String old : List.of("black", "ESPRESSO ", "WALNUT_2", "Sand", "UNKNOWN", ""))
+        {
+            manager.setConfiguration(GROUP, "background", old);
+            OuterFrameConfig config = plugin.provideConfig(manager);
+            assertEquals(OuterFrameConfig.Background.ESPRESSO, config.background());
+            assertEquals("ESPRESSO", manager.getConfiguration(GROUP, "background"));
+            assertEquals("CLASSIC", manager.getConfiguration(GROUP, "preset"));
+            assertEquals("FIT", manager.getConfiguration(GROUP, "mapSizing"));
+        }
+        for (OuterFrameConfig.Background bg : OuterFrameConfig.Background.values())
+        {
+            manager.setConfiguration(GROUP, "background", bg.name());
+            assertEquals(bg, plugin.provideConfig(manager).background());
+            assertEquals(bg.name(), manager.getConfiguration(GROUP, "background"));
+        }
+    }
 
     @Test
     public void oldChatPreferenceMigratesOnceAndResetStaysOff() throws Exception

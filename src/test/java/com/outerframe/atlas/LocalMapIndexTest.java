@@ -73,13 +73,18 @@ public class LocalMapIndexTest {
     @Test
     public void nativeFloorsAndMapBounds() {
         var index = decode();
-        assertEquals(3, index.maps.sorted.size()); // two maps and the raw world fallback
+        assertEquals(2, index.maps.sorted.size());
+        assertNull(index.maps.byId(BaseMap.FULL));
         assertArrayEquals(new int[]{3263, 3263, 3}, index.source(0, 3263, 3263, 3));
         assertNull(index.source(0, 3264, 3263, 0));
         assertNull(index.source(0, 3222, 3218, -1));
         assertNull(index.source(0, 3222, 3218, 4));
         assertNull(index.source(0, -1, 3218, 0));
-        assertArrayEquals(new int[]{3000, 4000, 1}, index.source(-1, 3000, 4000, 1));
+        assertNull(index.source(-1, 3000, 4000, 1));
+        assertNull(index.maps.find(3000, 4000));
+        assertNull(index.maps.find(new WorldPoint(3000, 4000, 1)));
+        assertNull(index.addIcon(new WorldPoint(3000, 4000, 1), 5, "Uncharted"));
+        assertTrue(index.data.search.find("full map", 5, h -> true).isEmpty());
         assertEquals(0, index.mapIdForZone(3222, 3218, 3));
         assertEquals(-1, index.mapIdForZone(3000, 4000, 1));
     }
@@ -101,7 +106,9 @@ public class LocalMapIndexTest {
         assertNull(index.source(3, 2051, 5121, 1));
         assertNull(index.source(3, 2056, 5121, 0));
         assertEquals(-1, index.mapIdForZone(3019, 9641, 1));
-        assertEquals(point, MapView.shownOn(index.maps.byId(-1), point));
+        assertNull(index.maps.find(new WorldPoint(3019, 9641, 1)));
+        assertNull(MapContext.resolve(index.maps, point, null));
+        assertNotNull(MapContext.resolve(index.maps, new WorldPoint(3019, 9641, 1), null));
         LocalMapIndex.deactivate();
         assertNull(WorldMapMoves.local);
     }
@@ -220,22 +227,24 @@ public class LocalMapIndexTest {
         assertEquals("Axe shop", axes.toggle);
         assertEquals(Layer.SHOPS, axes.group);
         assertEquals(244, catalog.getMaps().size());
-        assertEquals(194, index.maps.sorted.size()); // 192 extras, one native and the raw map
+        assertEquals(1, index.maps.sorted.size());
         for (var info : catalog.getMaps()) {
-            if (info.isStandard()) continue;
-            var map = index.maps.byId(info.getId());
-            assertEquals(info.getName(), map.name);
-            assertTrue(map.name, index.maps.draws(map, map.centerX, map.centerY));
-            for (int x = map.minX; x < map.maxX; x += 64) {
-                for (int y = map.minY; y < map.maxY; y += 64) {
-                    assertEquals(map.name, info.contains(x, y), index.maps.draws(map, x, y));
-                }
-            }
+            if (!info.isStandard()) assertNull(index.maps.byId(info.getId()));
         }
-        var gotr = index.maps.find(new WorldPoint(3616, 9504, 0));
-        assertEquals("Guardians of the Rift", gotr.name);
-        assertArrayEquals(new int[]{3616, 9504, 0}, index.source(gotr.id, 3616, 9504, 0));
-        assertEquals("Guardians of the Rift", index.data.search.find("guardians rift", 1, h -> true).get(0).label);
+        WorldPoint rift = new WorldPoint(3616, 9504, 0);
+        assertNull(index.maps.find(rift));
+        assertEquals("Guardians of the Rift", MapContext.resolve(index.maps, rift, null).name);
+        assertTrue(index.data.search.find("guardians rift", 10, h -> h.type == SearchIndex.Type.MAP).isEmpty());
+    }
+
+    @Test
+    public void officialCoverageHasPriorityOverMatchingPrivateLabels() {
+        var index = LocalMapIndex.decode(Map.of(0, title("Gielinor Surface", packed(3616, 9504, 0))),
+            Map.of(0, region(3616, 9504)), Map.of(9, tag("Town")), Map.of(), MapCatalog.load(new Gson()));
+        var point = new WorldPoint(3616, 9504, 0);
+        assertEquals("Guardians of the Rift", index.areaName(point).getName());
+        assertSame(index.maps.surface(), index.maps.find(point));
+        assertNull(MapContext.resolve(index.maps, point, null));
     }
 
     @Test
@@ -259,10 +268,10 @@ public class LocalMapIndexTest {
         assertEquals(new WorldPoint(2480, 5176, 0), second.point);
     }
 
-    /** Exercise the real catalogue and both real doorway tables through the production decoder.
+    /** Exercise the real catalogue and the official map links through the production decoder.
      * Only the native header and an identity square per chart are synthetic. The bundled chart
      * masks provide the remaining projected points, as they do for out-of-cache rooms. */
-    private static LocalMapIndex chartIndex() {
+    static LocalMapIndex chartIndex() {
         var catalog = MapCatalog.load(new Gson());
         var details = new HashMap<Integer, byte[]>();
         var projections = new HashMap<Integer, byte[]>();
@@ -282,9 +291,17 @@ public class LocalMapIndexTest {
         var maps = index.maps;
         var graph = maps.entrances;
         assertEquals(244, index.catalog.getMaps().size());
-        assertEquals(411, index.data.icons.stream().filter(i -> !i.poi.links.isEmpty()).count());
+        assertEquals(52, maps.sorted.size());
+        assertEquals(400, index.data.icons.stream().filter(i -> !i.poi.links.isEmpty()).count());
+        assertTrue(index.data.gameIcons.stream().allMatch(icon -> icon.map.id >= 0 && icon.map.id < 10000
+            && (icon.target == null || maps.byId(icon.target.id) == icon.target)));
+        assertEquals(52, index.data.search.hits.stream().filter(h -> h.type == SearchIndex.Type.MAP).count());
         int linked = 0, unlinked = 0;
         for (var chart : index.catalog.getMaps()) {
+            if (!chart.isStandard()) {
+                assertNull(maps.byId(chart.getId()));
+                continue;
+            }
             BaseMap current = maps.byId(chart.getId());
             if (current.id == BaseMap.SURFACE) continue;
             var door = graph.nearest(current, current.centerX, current.centerY, 0);
@@ -304,23 +321,11 @@ public class LocalMapIndexTest {
             }
             assertNull(door);
         }
-        assertEquals(108, linked);
-        assertEquals(135, unlinked);
+        assertEquals(41, linked);
+        assertEquals(10, unlinked);
         // LMS Desert Island only has an outbound exit in the chart. It isn't an entrance.
         assertNull(graph.nearest(maps.byId(36), 3457.5, 5885.5, 0));
-        assertNull(graph.nearest(maps.byId(BaseMap.FULL), 0, 0, 0));
-        int[] supplemental = {0};
-        RouteFiles.rows(LocalMapIndex.class.getResourceAsStream("data/extra-entrances.tsv"), -1, fields -> {
-            assertEquals(8, fields.length);
-            int[] row = Arrays.stream(fields).mapToInt(Integer::parseInt).toArray();
-            for (int i = 0; i <= 4; i += 4) {
-                assertTrue(index.catalog.byId(row[i]).contains(row[i + 1], row[i + 2]));
-                assertTrue(row[i + 3] >= 0 && row[i + 3] <= 3);
-            }
-            assertNotNull(graph.nearest(maps.byId(row[4]), row[5] + .5, row[6] + .5, row[7]));
-            supplemental[0]++;
-        });
-        assertEquals(76, supplemental[0]);
+        assertNull(maps.byId(BaseMap.FULL));
     }
 
     private static void parent(BaseMaps maps, int map, int x, int y, int outside, int ex, int ey) {
@@ -345,12 +350,8 @@ public class LocalMapIndexTest {
         parent(maps, 45, 1440, 9549, 44, 1440, 9602);
         parent(maps, 44, 1440, 9602, 0, 1436, 3131);
         parent(maps, 45, 1389, 9702, 0, 1325, 3364);
-        // Supplemental points have already been projected and must not receive a sprite offset.
-        parent(maps, 11016, 2358, 5215, 11015, 2147, 5284);
-        parent(maps, 11015, 2147, 5284, 11014, 2026, 5219);
-        parent(maps, 11014, 2026, 5219, 18, 1902, 5223);
-        parent(maps, 18, 1902, 5223, 0, 3081, 3420);
-        parent(maps, 11006, 3728, 5692, 6, 3060, 9766);
+        parent(maps, 34, 3224, 12505, 29, 3228, 6116);
+        assertNull(maps.byId(11006));
     }
 
     @Test
@@ -361,5 +362,108 @@ public class LocalMapIndexTest {
         assertThrows(IllegalArgumentException.class, () -> LocalMapIndex.decode(details, Map.of(0, new byte[]{0, 1}), areas));
         assertThrows(IllegalArgumentException.class, () -> LocalMapIndex.decode(details, Map.of(0, square()), Map.of(9, new byte[]{3})));
         assertNull(WorldMapMoves.local);
+    }
+
+    private static byte[] squares(int[]... rows) {
+        var b = ByteBuffer.allocate(6 + rows.length * 11).putShort((short) rows.length);
+        for (var row : rows) {
+            b.put((byte) 0).put((byte) 0).put((byte) 4);
+            for (int coord : row) b.putShort((short) coord);
+        }
+        return b.putShort((short) 0).putShort((short) 0).array();
+    }
+
+    /** Only the native sections of interest, using the real bundled landmarks and artwork. */
+    private static LocalMapIndex dungeons(MapCatalog pack, int tombsY) {
+        var details = new HashMap<Integer, byte[]>();
+        var charts = Map.of(
+            0, squares(new int[]{52,42,52,42}, new int[]{20,52,20,52}, new int[]{41,37,41,37},
+                new int[]{34,36,34,36}, new int[]{30,48,30,48}, new int[]{36,45,36,45}, new int[]{33,46,33,46}),
+            31, squares(new int[]{31,140,31,140}),
+            42, squares(new int[]{52,142,52,tombsY}),
+            43, squares(new int[]{19,152,20,151}, new int[]{20,152,21,151}, new int[]{20,153,21,152}),
+            45, squares(new int[]{21,151,21,151}),
+            47, squares(new int[]{41,138,42,137}, new int[]{42,138,43,137}),
+            48, squares(new int[]{34,136,34,140}, new int[]{30,147,33,145}, new int[]{33,145,35,144}),
+            50, squares(new int[]{30,148,31,151}));
+        for (int id : charts.keySet()) {
+            var c = pack.byId(id);
+            details.put(id, title(c.getName(), packed(c.getCenterX(), c.getCenterY(), 0)));
+        }
+        return LocalMapIndex.decode(details, charts, Map.of(13, icon(1062, 1534), 14, icon(1063, 1535),
+            5, icon(1055, 1453), 7, icon(1716, 1533), 8, icon(1062, 1460)), Map.of(), pack);
+    }
+
+    @Test public void movedPicturesUseOriginalSourcesAndDoNotLeaveDuplicates() throws Exception {
+        var catalog = MapCatalog.load(new Gson());
+        var index = dungeons(catalog, 144);
+        var raw = PackedMapTiles.open();
+        var adjusted = index.artwork.images(raw);
+        int[][] pairs = {
+            {42,52,142, 42,52,144}, {43,20,152, 43,20,151}, {43,21,152, 43,21,151},
+            {43,21,153, 43,21,152}, {47,42,138, 47,42,137}, {47,43,138, 47,43,137},
+            {48,34,136, 48,34,140}, {50,30,148, 50,31,151}, {31,28,142, 48,35,144},
+            {31,26,143, 48,33,145}
+        };
+        for (int[] p : pairs) {
+            var source = raw.load(p[0], p[1], p[2]);
+            var target = adjusted.load(p[3], p[4], p[5]);
+            assertArrayEquals(source.getRGB(0, 0, 256, 256, null, 0, 256),
+                target.getRGB(0, 0, 256, 256, null, 0, 256));
+            assertTrue(index.catalog.byId(p[3]).contains(p[4] * 64 + 63, p[5] * 64 + 63));
+            if (p[0] == 43 && p[1] == 21 && p[2] == 152) continue; // Reused by the next square.
+            assertFalse(adjusted.contains(p[0], p[1], p[2]));
+            assertFalse(index.catalog.byId(p[0]).contains(p[1] * 64, p[2] * 64));
+        }
+        assertTrue(catalog.byId(42).contains(3361, 9122));
+        assertTrue(adjusted.contains(45, 21, 151));
+    }
+
+    @Test public void correctedEntrancesAndReturnLinksUseTheSameNativeDoor() {
+        var index = dungeons(MapCatalog.load(new Gson()), 144);
+        index.activate();
+        int[][] doors = {
+            {3358,2711,1, 42,3359,9257}, {1325,3364,0, 43,1389,9702},
+            {1296,3374,0, 43,1360,9704}, {2637,2416,0, 47,2748,8812},
+            {2220,2331,0, 48,2219,8986}, {1967,3095,0, 50,1997,9712},
+            {2309,2919,0, 48,2297,9244}, {2131,2994,0, 48,2133,9323}
+        };
+        for (var d : doors) {
+            var outside = new WorldPoint(d[0], d[1], d[2]);
+            var inside = new WorldPoint(d[4], d[5], 0);
+            var map = index.maps.byId(d[3]);
+            var door = index.maps.entrances.nearest(map, d[4] + .5, d[5] + .5, 0);
+            assertNotNull(door);
+            assertEquals(outside, door.entrance);
+            assertEquals(inside, door.landing);
+            var in = MapView.mapBelow(door.icon);
+            assertSame(map, in.map);
+            assertEquals(inside, MapView.shownOn(map, in.point));
+            assertEquals(in.point, WorldMapMoves.toWorld(map.id, inside));
+            var back = index.data.icons.stream().filter(i -> i.map == map && i.drawn.equals(inside))
+                .findFirst().orElseThrow();
+            assertEquals(in.point, back.location);
+            var out = MapView.mapBelow(back.poi);
+            assertSame(index.maps.surface(), out.map);
+            assertEquals(outside, out.point);
+        }
+        var player = new WorldPoint(3361, 9122, 0);
+        assertEquals(new WorldPoint(3361, 9250, 0), MapView.shownOn(index.maps.find(player), player));
+        assertNull(MapContext.resolve(index.maps, player, null));
+        assertEquals(4, index.data.icons.stream().filter(i -> i.map.id == 42 && i.drawn.getY() < 9400).count());
+        var bank = new WorldPoint(3353, 9119, 0);
+        assertTrue(index.data.icons.stream().anyMatch(i -> bank.equals(i.location)
+            && new WorldPoint(3353, 9247, 0).equals(i.drawn)));
+        assertTrue(index.data.search.find("bank tombs", 10, h -> true).stream().anyMatch(h -> bank.equals(h.point)));
+    }
+
+    @Test public void aDifferentPackOrLayoutNeverInheritsTheLobbyOffset() {
+        var original = MapCatalog.load(new Gson());
+        var other = new MapCatalog("other", original.getMaps());
+        assertSame(other, dungeons(other, 144).catalog);
+        var changed = dungeons(original, 142);
+        assertSame(original.byId(42), changed.catalog.byId(42));
+        assertNull(changed.artwork.entrance(new WorldPoint(3358, 2711, 1)));
+        assertFalse(changed.catalog.byId(48).contains(2219, 8730));
     }
 }

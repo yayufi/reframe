@@ -2,6 +2,7 @@ package com.outerframe;
 
 import java.awt.Dimension;
 import java.awt.EventQueue;
+import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
@@ -21,6 +22,10 @@ public final class PinnedMapHost
     {
         void syncFrame(Rectangle game, Dimension canvas, Mode mode);
         void stop();
+
+        // The client thread reads cached geometry and pixels only.
+        default Rectangle dockBounds() { return null; }
+        default void paintDock(Graphics2D g) { }
     }
 
     interface Factory
@@ -35,7 +40,7 @@ public final class PinnedMapHost
     private volatile Frame frame;
     private volatile boolean enabled;
     private volatile boolean closed;
-    private Window window;
+    private volatile Window window;
     private boolean failed;
 
     PinnedMapHost(Factory factory, boolean enabled)
@@ -47,6 +52,21 @@ public final class PinnedMapHost
     boolean enabled()
     {
         return enabled && !closed;
+    }
+
+    Rectangle dockBounds()
+    {
+        Window active = window;
+        return enabled() && frame != null && active != null ? active.dockBounds() : null;
+    }
+
+    void paintDock(Graphics2D g)
+    {
+        Window active = window;
+        if (enabled() && frame != null && active != null)
+        {
+            active.paintDock(g);
+        }
     }
 
     void configure(boolean enabled)

@@ -64,6 +64,24 @@ public final class PackedMapTiles {
         if (in.read() != -1) throw new IOException("Trailing local map bytes");
     }
 
+    /** Share the compressed pictures. Read every source from the untouched index so
+     * that moving adjacent squares never replaces one still needed by another. */
+    private PackedMapTiles(PackedMapTiles original, Map<Integer, Integer> moves) {
+        argb = original.argb;
+        patterns = original.patterns;
+        data.putAll(original.data);
+        for (int from : moves.keySet()) data.remove(from);
+        moves.forEach((from, to) -> {
+            byte[] picture = original.data.get(from);
+            if (picture != null) data.put(to, picture);
+            else data.remove(to);
+        });
+    }
+
+    PackedMapTiles relocated(Map<Integer, Integer> moves) {
+        return new PackedMapTiles(this, moves);
+    }
+
     private byte[] lookup(int mapId, int x, int y) {
         if ((mapId & ~65535) != 0 || ((x | y) & ~255) != 0) return null;
         return data.get((mapId << 16) | (x << 8) | y);

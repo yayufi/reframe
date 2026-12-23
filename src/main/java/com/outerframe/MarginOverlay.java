@@ -1,5 +1,6 @@
 package com.outerframe;
 
+import com.outerframe.OuterFrameConfig.Background;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.util.function.BooleanSupplier;
@@ -16,7 +17,15 @@ final class MarginOverlay extends Overlay
     private final Supplier<Client> client;
     private final BooleanSupplier expanded;
     private final BooleanSupplier tallScene;
+    private final Supplier<PinnedMapHost> dock;
     private final FrameTrim trim = new FrameTrim();
+
+    private volatile Background style = Background.ESPRESSO;
+
+    void setBackground(Background selected)
+    {
+        style = selected == null ? Background.ESPRESSO : selected;
+    }
 
     MarginOverlay(Supplier<Frame> current)
     {
@@ -30,6 +39,13 @@ final class MarginOverlay extends Overlay
 
     MarginOverlay(Supplier<Frame> current, Supplier<Client> client, BooleanSupplier expanded, BooleanSupplier tallScene)
     {
+        this(current, client, expanded, tallScene, () -> null);
+    }
+
+    MarginOverlay(Supplier<Frame> current, Supplier<Client> client, BooleanSupplier expanded, BooleanSupplier tallScene,
+                  Supplier<PinnedMapHost> dock)
+    {
+        this.dock = dock;
         this.tallScene = tallScene;
         this.current = current;
         this.client = client;
@@ -48,10 +64,15 @@ final class MarginOverlay extends Overlay
             Client active = client.get();
             boolean tall = tallScene.getAsBoolean();
             int height = tall ? FixedPanels.LARGE_HEIGHT : FixedPanels.SCENE_HEIGHT;
-            SceneClip.paintMargins(g, f, active, height);
+            PinnedMapHost map = dock.get();
+            SceneClip.paintMargins(g, f, active, height, style.color, map == null ? null : map.dockBounds());
             if (active != null)
             {
                 trim.draw(g, active, f, height, tall || expanded.getAsBoolean());
+            }
+            if (map != null)
+            {
+                map.paintDock(g);
             }
         }
         return null; // Never become a hover or drag target.

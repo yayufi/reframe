@@ -29,6 +29,10 @@ final class PlusTerrain implements TileSource {
     private int lastX, lastY, lastMap = -1, lastLevel, lastPlane, lastWidth, lastHeight;
     private boolean closed;
 
+    PlusTerrain(PackedMapTiles source, LocalMapIndex index, Executor executor, Runnable repaint) {
+        this(index.artwork.images(source), index.catalog, executor, repaint);
+    }
+
     PlusTerrain(PackedMapTiles source, MapCatalog maps, Executor executor, Runnable repaint) {
         this.images = source;
         this.maps = maps;

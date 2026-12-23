@@ -58,7 +58,7 @@ public class FrameTrimTest
         SpritePixels stone = pixel(Color.GRAY);
         when(client.getSprites(any(), anyInt(), eq(0))).thenReturn(new SpritePixels[]{stone});
         paint();
-        check(-1, 0, Color.BLACK);
+        check(-1, 0, new Color(0x211B16));
         check(0, 0, Color.GRAY);
         check(764, 3, Color.GRAY);
         check(516, 159, Color.GRAY);
@@ -112,7 +112,7 @@ public class FrameTrimTest
         map.top = 340;
         paint();
         check(111, 502, Color.BLUE);
-        check(111, 503, Color.BLACK);
+        check(111, 503, new Color(0x211B16));
         map.left = inventory.left = 516;
         map.top = 4;
         inventory.top = 167;

@@ -386,6 +386,7 @@ class MapScreen extends JPanel {
     void opened() {
         sidebar.setExpanded(true);
         view.jumpToPlayer();
+        if (view.windowControls != null && view.windowControls.maximised) view.browseOnExpand();
     }
 
     /** What {@link #setData} gave, with the place search and the kinds of places. */
@@ -420,7 +421,7 @@ class MapScreen extends JPanel {
     }
 
     BaseMap myMap() {
-        return view.mapOf(view.player());
+        return view.context == null ? view.mapOf(view.player()) : null;
     }
 
     void openMap(BaseMap map) {
@@ -453,7 +454,7 @@ class MapScreen extends JPanel {
 
     /** Results while typing only after a short pause. */
     final Timer typing = new Timer(250, e -> showResults());
-    JPopupMenu results;
+    SearchPopup results;
 
     void showResults() {
         String typed = search.getText().trim();
@@ -464,15 +465,12 @@ class MapScreen extends JPanel {
         if (typed.length() < 2 || !search.isShowing()) {
             return;
         }
-        var menu = new JPopupMenu();
         var found = placeResults(typed, MAX_RESULTS);
-        found.forEach(menu::add);
-        if (found.isEmpty()) menu.add(disabled(data == null ? "Loading places..." : "No places found"));
-        MapSidebar.decorate(menu);
-        menu.setFocusable(false);
-        results = menu;
+        if (found.isEmpty()) found.add(disabled(data == null ? "Loading places..." : "No places found"));
+        var menu = new SearchPopup(found);
         highlighted = -1;
-        keepFocus(search, () -> menu.show(search, 0, search.getHeight()));
+        Canvas canvas = view.windowControls == null ? null : view.windowControls.watchedCanvas;
+        if (menu.open(search, canvas)) results = menu;
     }
 
     boolean resultsShown() {
@@ -504,8 +502,12 @@ class MapScreen extends JPanel {
         if (items.isEmpty()) {
             return;
         }
-        highlighted = highlighted < 0 ? (by > 0 ? 0 : items.size() - 1)
-            : ((highlighted + by) % items.size() + items.size()) % items.size();
+        if (highlighted < 0 || !items.get(highlighted).isVisible()) {
+            highlighted = by > 0 ? results.firstVisible() : Math.floorMod(results.firstVisible() - 1, items.size());
+        } else {
+            highlighted = Math.floorMod(highlighted + by, items.size());
+        }
+        results.reveal(highlighted);
         for (int i = 0; i < items.size(); i++) {
             items.get(i).setArmed(i == highlighted);
         }
@@ -522,7 +524,8 @@ class MapScreen extends JPanel {
         if (menu == null || items.isEmpty()) {
             return;
         }
-        var chosen = items.get(highlighted >= 0 && highlighted < items.size() ? highlighted : 0);
+        var chosen = items.get(highlighted >= 0 && highlighted < items.size() && items.get(highlighted).isVisible()
+            ? highlighted : menu.firstVisible());
         menu.setVisible(false);
         chosen.doClick(0);
     }

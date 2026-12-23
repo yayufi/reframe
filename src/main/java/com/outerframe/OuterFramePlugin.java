@@ -5,18 +5,25 @@ import com.outerframe.PinnedMapHost.Mode;
 import com.outerframe.atlas.AtlasService;
 import java.awt.Canvas;
 import java.awt.Container;
+import java.util.Set;
 import javax.inject.Inject;
+import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
+import net.runelite.api.MessageNode;
+import net.runelite.api.Player;
 import net.runelite.api.events.BeforeRender;
 import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InterfaceID.Chatbox;
 import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.chat.ChatColorType;
+import net.runelite.client.chat.ChatMessageBuilder;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
@@ -41,6 +48,17 @@ import net.runelite.client.ui.overlay.OverlayManager;
 )
 public class OuterFramePlugin extends Plugin
 {
+    private static final String TIP_SEEN = "overlayOriginTipSeen";
+    // Match the regions where RuneLite's ChatMessageManager suppresses plugin messages.
+    private static final Set<Integer> TUTORIAL_ISLAND = Set.of(12336, 12335, 12592, 12080, 12079, 12436);
+    private static final String OVERLAY_TIP = new ChatMessageBuilder()
+        .append(ChatColorType.HIGHLIGHT).append("[Reframe]")
+        .append(ChatColorType.NORMAL).append(" Want your overlays to stay in place when resizing?\n")
+        .append("Shift + right-click an overlay and select ")
+        .append(ChatColorType.HIGHLIGHT).append("Overlay Origin -> Minimap")
+        .append(ChatColorType.NORMAL).append(".")
+        .build();
+
     // Revision 243. CHAT_VIEW indexes these seven buttons. Collapsed chat
     // has a separate value, so it never matches a re-selection.
     private static final int[] CHAT_TABS = {
@@ -66,8 +84,9 @@ public class OuterFramePlugin extends Plugin
     private volatile Frame frame;
     private volatile boolean enabled;
     private volatile boolean menuOpen;
+    private volatile int tipTicks;
     private final MarginOverlay background = new MarginOverlay(() -> frame, () -> client,
-        () -> layout != null && layout.expanded(), () -> layout != null && layout.tallScene());
+        () -> layout != null && layout.expanded(), () -> layout != null && layout.tallScene(), () -> pinned);
     private final MarginInput input = new MarginInput(() -> frame, () -> menuOpen);
 
     @Provides
@@ -82,7 +101,32 @@ public class OuterFramePlugin extends Plugin
         }
         migrateDock(manager);
         migrateLocalMap(manager);
+        ensureDropdownDefaults(manager);
         return manager.getConfig(OuterFrameConfig.class);
+    }
+
+    // RuneLite passes the stored names straight to Enum.valueOf when building the
+    // cog. A proxy fallback alone won't work, even when the plugin is disabled.
+    private static void ensureDropdownDefaults(ConfigManager manager)
+    {
+        OuterFrameConfig defaults = new OuterFrameConfig() {};
+        ensureDropdown(manager, "preset", defaults.preset());
+        ensureDropdown(manager, OuterFrameConfig.BACKGROUND, defaults.background());
+        ensureDropdown(manager, "mapSizing", defaults.mapSizing());
+    }
+
+    private static void ensureDropdown(ConfigManager manager, String key, Enum<?> fallback)
+    {
+        String stored = manager.getConfiguration(OuterFrameConfig.GROUP, key);
+        for (Enum<?> choice : fallback.getDeclaringClass().getEnumConstants())
+        {
+            if (choice.name().equals(stored))
+            {
+                return;
+            }
+        }
+        // Restore just this dropdown, leaving valid choices on the profile intact.
+        manager.setConfiguration(OuterFrameConfig.GROUP, key, fallback.name());
     }
 
     // Keep the local switch separate. Toggling this build must never grant
@@ -126,6 +170,7 @@ public class OuterFramePlugin extends Plugin
 
     private void refreshLayoutSettings()
     {
+        background.setBackground(config.background());
         requested = ScalePlan.request(config);
         mapGap = config.mapGap();
         snap = OuterFrameConfig.Snap.from(config);
@@ -165,6 +210,7 @@ public class OuterFramePlugin extends Plugin
         refreshLayoutSettings();
         pinned = new PinnedMapHost(this::openMap, config.pinnedMap());
         scaling = new NativeScale(client, mouse, configs.getConfig(StretchedModeConfig.class));
+        tipTicks = 2;
         enabled = true;
         overlays.add(background);
         mouse.registerMouseListener(input);
@@ -220,6 +266,8 @@ public class OuterFramePlugin extends Plugin
     @Subscribe
     public void onProfileChanged(ProfileChanged event)
     {
+        tipTicks = 2;
+        ensureDropdownDefaults(configs);
         refreshLayoutSettings();
         invalidateLayout();
         refreshMap();
@@ -245,6 +293,17 @@ public class OuterFramePlugin extends Plugin
         if (OuterFrameConfig.GROUP.equals(event.getGroup()))
         {
             String key = event.getKey();
+            // An imported profile can replace or lose a key after the list has cached its proxy.
+            if ((event.getNewValue() != null || event.getOldValue() != null)
+                && (OuterFrameConfig.BACKGROUND.equals(key) || "preset".equals(key) || "mapSizing".equals(key)))
+            {
+                ensureDropdownDefaults(configs);
+            }
+            if (OuterFrameConfig.BACKGROUND.equals(key))
+            {
+                background.setBackground(config.background());
+                return;
+            }
             boolean placement = "verticalMap".equals(key) || "invertMapSide".equals(key)
                 || "mapGap".equals(key) || "mapSizing".equals(key) || OuterFrameConfig.SHOW_MAP_PANEL.equals(key);
             boolean visibility = OuterFrameConfig.MAP_OPT_IN.equals(key);
@@ -265,9 +324,45 @@ public class OuterFramePlugin extends Plugin
     }
 
     @Subscribe
+    public void onGameTick(GameTick event)
+    {
+        if (!enabled || tipTicks == 0 || client.getGameState() != GameState.LOGGED_IN)
+        {
+            return;
+        }
+        // Allow the welcome message, chat history and linked profile to settle first.
+        Player player = client.getLocalPlayer();
+        Widget chat = client.getWidget(Chatbox.CHATAREA);
+        int tab = client.getVarcIntValue(VarClientID.CHAT_VIEW);
+        if (player == null || chat == null || chat.isHidden() || (tab != 0 && tab != 1)
+            || TUTORIAL_ISLAND.contains(player.getWorldLocation().getRegionID()))
+        {
+            return;
+        }
+        if (--tipTicks > 0 || Boolean.parseBoolean(configs.getConfiguration(OuterFrameConfig.GROUP, TIP_SEEN)))
+        {
+            return;
+        }
+
+        // A local console line. Don't post a chat event for Chat History to replay on a hop.
+        MessageNode line = client.addChatMessage(ChatMessageType.CONSOLE, "", OVERLAY_TIP, null, false);
+        if (line == null)
+        {
+            tipTicks = 1;
+            return;
+        }
+        line.setRuneLiteFormatMessage(OVERLAY_TIP);
+        configs.setConfiguration(OuterFrameConfig.GROUP, TIP_SEEN, true);
+    }
+
+    @Subscribe
     public void onGameStateChanged(GameStateChanged event)
     {
         frame = null;
+        if (tipTicks != 0 && event.getGameState() != GameState.LOGGED_IN)
+        {
+            tipTicks = 2;
+        }
         PinnedMapHost map = pinned;
         if (map != null && event.getGameState() != GameState.LOADING && event.getGameState() != GameState.LOGGED_IN)
         {

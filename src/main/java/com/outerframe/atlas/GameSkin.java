@@ -295,28 +295,43 @@ final class GameSkin {
                 g.setColor(highlight);
                 g.fillRect(-2, 0, 1, 7);
                 g.drawLine(-4, -1, 0, -7);
-            } else if ("CENTRE".equals(glyph)) {
-                // Keep the centre open around the pin even on the narrow 22px label gutter.
+            } else if ("CENTRE".equals(glyph) || "BROWSE".equals(glyph)) {
+                if (enabled && "BROWSE".equals(glyph)) {
+                    fill = new Color(hot ? 0x9ee477 : 0x73c65a);
+                    highlight = new Color(hot ? 0xe1ffc4 : 0xc7f5a2);
+                }
+                // The wide browse button has more room than the small on-map crosshair.
+                boolean wide = "BROWSE".equals(glyph);
+                int radius = wide ? 10 : 8;
+                int arm = wide ? 13 : 10;
                 g.setColor(EDGE);
-                disc(g, 8);
-                g.fillRect(-10, -3, 21, 7);
-                g.fillRect(-3, -10, 7, 21);
+                disc(g, radius);
+                g.fillRect(-arm, -3, 2 * arm + 1, 7);
+                g.fillRect(-3, -arm, 7, 2 * arm + 1);
                 g.setColor(highlight);
-                disc(g, 6);
-                g.fillRect(-8, -1, 17, 3);
-                g.fillRect(-1, -8, 3, 17);
+                disc(g, radius - 2);
+                arm -= 2;
+                g.fillRect(-arm, -1, 2 * arm + 1, 3);
+                g.fillRect(-1, -arm, 3, 2 * arm + 1);
                 g.setColor(fill);
                 g.translate(1, 1);
-                disc(g, 5);
+                disc(g, radius - 3);
                 g.translate(-1, -1);
-                g.fillRect(-8, 0, 17, 2);
-                g.fillRect(0, -8, 2, 17);
+                g.fillRect(-arm, 0, 2 * arm + 1, 2);
+                g.fillRect(0, -arm, 2, 2 * arm + 1);
                 g.setColor(EDGE);
-                disc(g, 4);
+                disc(g, radius / 2);
                 g.setColor(fill);
-                g.fillRect(-1, -1, 3, 3);
-                g.setColor(highlight);
-                g.fillRect(-1, -1, 1, 3);
+                if (wide) {
+                    disc(g, 2);
+                    g.setColor(highlight);
+                    g.fillRect(-1, -2, 2, 2);
+                    g.fillRect(-2, -1, 1, 2);
+                } else {
+                    g.fillRect(-1, -1, 3, 3);
+                    g.setColor(highlight);
+                    g.fillRect(-1, -1, 1, 3);
+                }
             } else if ("MINUS".equals(glyph) || "PLUS".equals(glyph)) {
                 boolean plus = "PLUS".equals(glyph);
                 g.setColor(EDGE);

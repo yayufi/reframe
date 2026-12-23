@@ -46,7 +46,7 @@ public class SearchNavigationTest {
                 assertEquals("", screen.search.getText());
                 assertTrue(screen.sidebar.expanded);
                 assertTrue(SwingUtilities.isDescendingFrom(screen.search, screen.sidebar));
-                assertTrue(SwingUtilities.isDescendingFrom(screen.sidebar.center, screen.sidebar));
+                assertTrue(SwingUtilities.isDescendingFrom(screen.sidebar.resetZoom, screen.sidebar));
                 assertEquals(terrain, screen.view.getBounds());
                 assertTrue(screen.clearRoute.isVisible());
             } finally {

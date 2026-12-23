@@ -4,9 +4,9 @@
 
 1. In OSRS, select **Resizable - Classic Layout**. Turn off **Transparent Chatbox** and **Transparent Side Panel** for the classic look.
 2. In Reframe, set **Classic scale** to a size that feels comfortable.
-3. Hold **Alt** and drag RuneLite overlays into the black margins.
+3. Hold **Alt** and drag RuneLite overlays into the margins.
 
-Use **Horizontal offset** and **Vertical offset** to move the game frame.
+Use **Horizontal offset** and **Vertical offset** to move the game frame. Under **General Settings → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**.
 
 ## Dock the world map
 
@@ -17,6 +17,15 @@ Under **Docked Map**, choose **Portrait mode** to dock on the left. **Switch sid
 Click **−** to hide the dock and **+** to restore it. The game frame stays put.
 
 ## Quick tips
+
+<details>
+<summary>Keep an overlay beside the game when you resize RuneLite</summary>
+
+Hold **Alt** and drag a movable overlay into a margin, clear of the green boxes. Release **Alt**, then **Shift + right-click** the overlay and choose **Overlay Origin → Minimap**. RuneLite keeps the overlay at its current distance from the minimap, even on the other side of the game.
+
+This applies to one overlay at a time. If you move the minimap, the overlay moves with it. A small window can still push the overlay over the game. Widen the window to restore the gap. **Alt + right-click** resets that overlay to its default placement.
+
+</details>
 
 <details>
 <summary>Reset a misplaced overlay or game panel</summary>
@@ -37,7 +46,7 @@ Turn on **Minimizable chat** to restore your previous chat state when the bank c
 <details>
 <summary>Adjust the map size and spacing</summary>
 
-- Increase **Panel padding** to leave a gap for overlays.
+- With **Panel padding** at its **0 px** default, the game and aligned dock share a thin frame. Increase the padding to leave a gap for overlays.
 - Set **Panel size** to **Resizable** and turn off **Lock position and size**. Drag the top grip to move the map or an edge to resize it.
 - If the dock is missing, check **Enable Docked Map** and make room by reducing **Classic scale** or enlarging RuneLite.
 
@@ -53,9 +62,20 @@ Click the globe beside the minimap or assign a **Map hotkey** under **Map Option
 </details>
 
 <details>
+<summary>Browse the world from home, a raid or the Gauntlet</summary>
+
+- Click **View Entrance** to see the way in, or **View Gielinor** when no entrance is known. Right-clicking the illustration does the same thing. The entrance icon turns gold when visible. Hover over it for the name.
+- **Expand Map** opens the surface. You can also search for a place directly. Use **Center Map** to return to the illustration.
+- In both Gauntlets, click the globe **beside the minimap** for the game's special map. Use **Ctrl+M** if enabled in OSRS. Reframe keeps your saved controls.
+
+</details>
+
+<details>
 <summary>Find a place or plan a route</summary>
 
 - Type in **Search places** or click the arrow to browse. Drag to pan, scroll to zoom, and click **Center Map** to return to your character.
+- The **Zoom** label stays flat at your default. Use **−**, **+** or the wheel to change it. Click anywhere on **Reset Zoom** to restore your default and keep your place.
+- Use **↓** and **↑** to change floors. When a gold return arrow appears on the left, click the floor number or arrow to return to your floor at the same zoom. **Center Map** resumes tracking.
 - Use **Map Icons** to filter markers. On narrow panels, look for four squares.
 - With [Shortest Path](https://github.com/Skretzo/shortest-path) enabled, **Shift-click** a destination to set a route. Click **Clear route** to remove it.
 

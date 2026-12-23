@@ -272,6 +272,7 @@ class BigWindow {
             dockMinimized = false;
             if (screen.iconsShown) screen.showIcons(false);
         }
+        if (!maximised) screen.view.browseOnExpand();
         floating = asFloating;
         maximised = true;
         updatePresentation();
@@ -461,13 +462,21 @@ class BigWindow {
         if (frame == null) return;
         boolean small = minimized();
         JComponent child = small ? restore : screen;
+        if (small) refreshRestoreBackground();
         if (child.getParent() == frame) return;
         frame.removeAll();
-        frame.setBackground(small ? Color.BLACK : FRAME);
+        if (!small) frame.setBackground(FRAME);
         if (!small) frame.add(screen.minimize);
         frame.add(child);
         frame.revalidate();
         frame.repaint();
+    }
+
+    // Desktops without shaped windows expose the corners of the restore button.
+    void refreshRestoreBackground() {
+        if (frame == null || !minimized()) return;
+        OuterFrameConfig.Background style = screen.config.background();
+        frame.setBackground(style == null ? OuterFrameConfig.Background.ESPRESSO.color : style.color);
     }
 
     private boolean supportsShape() {
@@ -595,8 +604,8 @@ class BigWindow {
                 next = dock.getCenterY() < actual.getCenterY() ? Snap.TOP : Snap.BOTTOM;
             }
         }
-        // The dock always fits inside its frame. Only the small restore window
-        // needs a shape so clicks outside the iron bracket reach the client.
+        // Drop any dock cutouts before installing the restore button's own outline.
+        if (maximised || minimized) panelOverlay.clear();
         if (minimized) bounds = DockButton.target(bounds, next);
         boolean shaped = minimized && supportsShape();
         boolean moved = next != corner || shaped != restoreShaped;
@@ -621,9 +630,7 @@ class BigWindow {
             screen.revalidate();
             screen.repaint();
         }
-        if (maximised || minimized) {
-            panelOverlay.clear();
-        } else if (panelOverlay.place(view, logicalCanvas, bounds)) {
+        if (!maximised && !minimized && panelOverlay.place(view, logicalCanvas, bounds, window)) {
             // Repaint even if the restored panel has the same bounds as the last capture.
             screen.repaint();
         }

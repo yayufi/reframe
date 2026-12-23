@@ -122,6 +122,20 @@ class MapView extends JComponent {
     Poi hovered;
     WorldPoint player;
     WorldPoint outside;
+    // The player's location is independent of the official chart being browsed.
+    MapContext context;
+    boolean waitingForLocation;
+    Runnable stateChanged = () -> { };
+
+    boolean noticeVisible() {
+        return following && context != null;
+    }
+
+    boolean hasEntrance() {
+        return context != null && maps != null && context.anchor != null && context.anchorMap >= 0
+            && maps.byId(context.anchorMap) != null;
+    }
+
     /** The player is in a house, shown where it stands. */
     boolean home, following;
     double centerX = 3222, centerY = 3218;
@@ -149,8 +163,7 @@ class MapView extends JComponent {
     boolean cornerButtons;
     // Shared by the marker and control painters. Empty when the dock button is not over the terrain.
     final Rectangle dockButton = new Rectangle();
-    Rectangle routeFlag, visiblePlayer;
-    boolean controlsFolded;
+    Rectangle routeFlag;
     Control centerButton;
     boolean centerPressed;
     private final MapSidebar.RuneButton centerStamp = new MapSidebar.RuneButton("Center Map", "CENTRE");
@@ -160,10 +173,17 @@ class MapView extends JComponent {
     // Decide the gesture only after a possible pan has ended.
     boolean rightPressed;
     int pressedButton;
-    private DungeonEntrances.Door highlightedEntrance;
+    // A return to an entrance is a visual cue only. Selection also paints a name and links.
+    private WorldPoint highlightedEntrance;
+
+    boolean highlightsEntrance(MapData.Icon icon) {
+        return highlightedEntrance != null && icon.map == map && highlightedEntrance.getPlane() == plane
+            && highlightedEntrance.equals(icon.drawn);
+    }
 
     boolean canAscend() {
-        return maps != null && map != null && map.id > SURFACE && maps.byId(SURFACE) != null;
+        return maps != null && maps.byId(SURFACE) != null
+            && (noticeVisible() || map != null && map.id > SURFACE);
     }
 
     boolean dragging;
@@ -263,7 +283,7 @@ class MapView extends JComponent {
             }
 
             public void mouseDragged(MouseEvent e) {
-                if (pressed == null) {
+                if (pressed == null || noticeVisible() || waitingForLocation && following) {
                     return;
                 }
                 if (!dragging && pressed.distance(e.getPoint()) > 3) {
@@ -281,7 +301,11 @@ class MapView extends JComponent {
                 if (right) e.consume();
                 if (pressedButton == e.getButton() && clicked(e)) {
                     boolean left = e.getButton() == MouseEvent.BUTTON1;
-                    if (centerPressed) {
+                    if (noticeVisible()) {
+                        if (right && canAscend()) viewEntrance();
+                    } else if (waitingForLocation && following) {
+                        // No stale target during instance rebuilds.
+                    } else if (centerPressed) {
                         // This is a button, never a route target or dungeon exit.
                         if (left && !right && centerButton != null && centerButton.shape.contains(e.getPoint())) {
                             centerButton.action.run();
@@ -435,7 +459,9 @@ class MapView extends JComponent {
         if (first && following && player != null) {
             // Opened before any map was had: placed as opening does.
             jumpToPlayer();
+            if (windowControls != null && windowControls.maximised) browseOnExpand();
         }
+        if (noticeVisible()) stateChanged.run();
         repaint();
     }
 
@@ -497,17 +523,20 @@ class MapView extends JComponent {
     }
 
     void setFollowing(boolean following) {
+        if (context != null && this.following && !following) setToolTipText(null);
         if (this.following == following) {
             return;
         }
         this.following = following;
+        if (context != null) stateChanged.run();
+        if (following) highlightedEntrance = null;
         if (following && player != null) {
             follow();
         }
     }
 
     void setPlane(int plane) {
-        if (plane != this.plane && highlightedEntrance != null) select(null);
+        if (plane != this.plane) highlightedEntrance = null;
         this.plane = max(0, min(3, plane));
         repaint();
     }
@@ -522,7 +551,7 @@ class MapView extends JComponent {
     }
 
     void showMap(BaseMap map, WorldPoint focus, double zoomLevel) {
-        if (highlightedEntrance != null) select(null);
+        highlightedEntrance = null;
         boolean changed = map != this.map;
         this.map = map;
         if (focus != null) {
@@ -539,14 +568,10 @@ class MapView extends JComponent {
     }
 
     void focus(WorldPoint point) {
-        setFollowing(false);
         var target = mapOf(point);
-        boolean notFull = map == null || map.id != FULL;
-        if (target == null && maps != null && notFull) {
-            // On no map of its own (an instance): the map of everything draws it.
-            target = maps.byId(FULL);
-        }
-        lookAt(target != null && target != map && notFull ? target : null, point);
+        if (target == null && maps != null && maps.local != null) return;
+        setFollowing(false);
+        lookAt(target != map ? target : null, point);
     }
 
     void lookAt(BaseMap other, WorldPoint game) {
@@ -557,25 +582,25 @@ class MapView extends JComponent {
     }
 
     void select(Poi poi) {
+        if (poi == selected && highlightedEntrance == null) return;
         highlightedEntrance = null;
-        if (poi == selected) {
-            return;
-        }
         selected = poi;
         repaint();
     }
 
     /** Both the terrain and the pan pad use screen-pixel deltas. */
     void panBy(double dx, double dy) {
-        if (dx == 0 && dy == 0) return;
+        if (noticeVisible() || (waitingForLocation && following) || dx == 0 && dy == 0) return;
         animator.stop();
         centerX -= dx / scale();
         centerY += dy / scale();
         if (map != null) clampCenter();
         targetHere();
+        boolean interruptedZoom = zoom != targetZoom;
         targetZoom = zoom;
         anchorScreen = null;
         setFollowing(false);
+        if (interruptedZoom) stateChanged.run();
         moving = true;
         repaint();
     }
@@ -587,6 +612,15 @@ class MapView extends JComponent {
 
     void zoomBy(double delta) {
         zoomAt(delta, new Point(getWidth() / 2, getHeight() / 2));
+    }
+
+    /** Restore the configured scale without moving the map or interrupting a search or follow. */
+    void resetZoom() {
+        if (noticeVisible() || waitingForLocation && following) return;
+        anchorScreen = null;
+        zoom = targetZoom = playerZoom();
+        stateChanged.run();
+        repaint();
     }
 
     /** A boat in the scene: its models seen from above and its south-west, south-east and north-west corners (tiles). */
@@ -660,13 +694,93 @@ class MapView extends JComponent {
     }
 
     void setPlayer(WorldPoint player) {
-        boolean moved = !Objects.equals(player, this.player);
-        this.player = player;
-        if (moved && following && player != null) {
-            follow();
-        } else if (moved) {
+        setPlayer(player, null);
+    }
+
+    void setPlayer(WorldPoint next, MapContext nextContext) {
+        boolean changed = !Objects.equals(context, nextContext);
+        if (!changed && Objects.equals(player, next)) return;
+        // The chart can be ready before the first player position. Start at the
+        // configured zoom in either load order, just as after an instance change.
+        boolean resume = waitingForLocation || player == null;
+        player = next;
+        context = nextContext;
+        waitingForLocation = next == null;
+        if (following && (changed || waitingForLocation || resume)) {
+            clearPresentation();
+            if (next != null) {
+                jumpToPlayer();
+                // If the map was opened before the cache or player was ready, finish that request now.
+                if (windowControls != null && windowControls.maximised) browseOnExpand();
+            }
+        } else if (following) {
+            if (nextContext == null) follow();
+        } else {
             repaint();
         }
+        if (changed || waitingForLocation || resume) stateChanged.run();
+    }
+
+    void resetLocation() {
+        following = true;
+        waitingForLocation = true;
+        player = null;
+        context = null;
+        clearPresentation();
+        stateChanged.run();
+    }
+
+    private void clearPresentation() {
+        animator.stop();
+        moving = dragging = centerPressed = rightPressed = false;
+        anchorScreen = pressed = lastDrag = null;
+        pressedButton = MouseEvent.NOBUTTON;
+        pressedControl = hoveredControl = playerArrow = routeArrow = centerButton = null;
+        routeFlag = null;
+        hovered = selected = null;
+        highlightedEntrance = null;
+        drawn = new ArrayList<>();
+        controls = List.of();
+        setToolTipText(null);
+        setCursor(getPredefinedCursor(DEFAULT_CURSOR));
+        toast = null;
+        toastTimer.stop();
+        repaint();
+    }
+
+    /** The dock and ordinary right-click both step out to the known parent, if any. */
+    void viewEntrance() {
+        if (!noticeVisible() || !canAscend()) return;
+        if (!hasEntrance()) {
+            browseOnExpand();
+            return;
+        }
+        var parent = maps.byId(context.anchorMap);
+        clearPresentation();
+        setFollowing(false);
+        plane = context.anchor.getPlane();
+        map = parent;
+        jumpOrAnimate(true, context.anchor.getX() + .5, context.anchor.getY() + .5, getWidth() >= 1050 ? 3 : 2);
+        highlightedEntrance = context.anchor;
+        stateChanged.run();
+    }
+
+    /** Expand always offers an ordinary interactive surface map from an illustration.
+     * Searching or panning first keeps the user's chosen location instead. */
+    void browseOnExpand() {
+        if (!noticeVisible() || maps == null || maps.byId(SURFACE) == null) return;
+        clearPresentation();
+        map = maps.byId(SURFACE);
+        WorldPoint at = context.surface;
+        plane = 0;
+        setFollowing(false);
+        if (at != null && map.contains(at.getX(), at.getY())) {
+            jumpOrAnimate(true, at.getX() + .5, at.getY() + .5, 2);
+        } else {
+            jumpOrAnimate(true, (map.minX + map.maxX) / 2., (map.minY + map.maxY) / 2.,
+                fit(map, max(1, getWidth()), max(1, getHeight())));
+        }
+        stateChanged.run();
     }
 
     /** Where "nearest" counts from: the player, in one's house its portal outside. */
@@ -691,14 +805,18 @@ class MapView extends JComponent {
 
     void jumpToPlayer() {
         highlightedEntrance = null;
+        if (context != null) {
+            following = true;
+            clearPresentation();
+            stateChanged.run();
+            return;
+        }
         if (player == null) {
             setFollowing(true);
             return;
         }
         var containing = mapOf(player);
-        if (containing == null && maps != null) {
-            containing = maps.byId(FULL);
-        }
+
         if (containing != null) {
             map = containing;
         }
@@ -706,9 +824,11 @@ class MapView extends JComponent {
         plane = at.getPlane();
         jumpOrAnimate(true, at.getX() + 0.5, at.getY() + 0.5, playerZoom());
         following = true;
+        stateChanged.run();
     }
 
     void follow() {
+        if (noticeVisible()) { repaint(); return; }
         var who = player;
         var containing = mapOf(who);
         if (containing != null && containing != map) {
@@ -809,6 +929,7 @@ class MapView extends JComponent {
     }
 
     void zoomAt(double delta, Point at) {
+        if (noticeVisible() || waitingForLocation && following) return;
         double next = clampZoom(targetZoom + delta);
         if (next == targetZoom) {
             return;
@@ -818,6 +939,7 @@ class MapView extends JComponent {
         targetZoom = next;
         moving = true;
         animator.start();
+        stateChanged.run();
     }
 
     double clampZoom(double z) {
@@ -937,7 +1059,11 @@ class MapView extends JComponent {
         try {
             g.setColor(BACKGROUND);
             g.fillRect(0, 0, getWidth(), getHeight());
-            if (map == null) {
+            if (noticeVisible()) {
+                MapNotice.paint(g, getWidth(), getHeight(), context);
+                return;
+            }
+            if (map == null || waitingForLocation && following) {
                 paintNoMap(g);
                 return;
             }
@@ -966,7 +1092,6 @@ class MapView extends JComponent {
             paintSpecial(g);
             paintBoats(g);
             paintPlayer(g);
-            paintEntrance(g);
             if (hovered != null && hovered != selected) {
                 paintLabel(g, hovered);
             }
@@ -1560,20 +1685,13 @@ class MapView extends JComponent {
 
     void paintPlayer(Graphics2D g) {
         playerArrow = null;
-        visiblePlayer = null;
-        if (!onThisMap(mapOf(player))) {
+        if (context != null || !onThisMap(mapOf(player))) {
             return;
         }
         var at = shown(player);
         double x = screenX(at.getX() + 0.5), y = screenY(at.getY() + 0.5);
         var edge = pointerEdge(x, y, true);
         if (edge.distanceSq(x, y) < 0.01) {
-            if (!following) {
-                int halfWidth = at.getPlane() == plane ? 32 : 56;
-                int above = home ? 45 : 24;
-                visiblePlayer = new Rectangle((int) round(x) - halfWidth, (int) round(y) - above,
-                    2 * halfWidth, above + 39);
-            }
             // Upright on a turned map: "You" stays under it.
             upright(g, x, y, () -> PlayerMarker.paint(g, text, x, y, zoom, at.getPlane() != plane, home));
             return;
@@ -1684,7 +1802,7 @@ class MapView extends JComponent {
         var at = pointerEdge(x, y, false);
         Point2D you = null;
         double playerAngle = 0;
-        if (onThisMap(mapOf(player))) {
+        if (context == null && onThisMap(mapOf(player))) {
             var me = shown(player);
             double px = screenX(me.getX() + .5), py = screenY(me.getY() + .5);
             var edge = pointerEdge(px, py, true);
@@ -1821,13 +1939,11 @@ class MapView extends JComponent {
         centerButton = paintCenterButton(g);
     }
 
-    /** The same action is available with the sidebar folded, including on a separate chart. */
+    /** Tracking can be paused even while the player is still in view. */
     private Control paintCenterButton(Graphics2D g) {
-        if (player == null || map == null || dragging) return null;
-        if (playerArrow == null && (following || !controlsFolded && visiblePlayer != null)) return null;
+        if (following || player == null || map == null) return null;
 
-        Rectangle r = centerButtonBounds(min(132, getWidth() - 12));
-        if (r == null) r = centerButtonBounds(36);
+        Rectangle r = centerButtonBounds();
         if (r == null) return null;
         var shape = new RoundRectangle2D.Double(r.x, r.y, r.width, r.height, 6, 6);
         centerStamp.setSize(r.width, r.height);
@@ -1843,43 +1959,23 @@ class MapView extends JComponent {
         return new Control(shape, centerAction, null, "Center Map");
     }
 
-    /** Try the center first. A north-facing arrow can fill the entire top of a short map. */
-    private Rectangle centerButtonBounds(int width) {
-        if ((width < 108 && width != 36) || width > getWidth() - 12) return null;
-        int top = max(12, min(26, getHeight() / 14));
-        int limit = min(getHeight() / 2 - 18, max(110, getHeight() / 4));
-        // The icon-only fallback can use the far edge of a crowded short dock.
-        boolean compact = width == 36 && !dockButton.isEmpty();
-        if (compact) limit = getHeight() - 42;
-        int center = (getWidth() - width) / 2;
-        int shift = compact ? center - 6 : min(center - 6, width / 2 + 42);
-        Rectangle area = new Rectangle(0, 0, width + 10, 46);
-        for (int x : new int[]{center, center - shift, center + shift}) {
-            for (int y = top; y <= limit; y += 6) {
-                area.setLocation(x - 5, y - 5);
-                if (centerSpaceFree(area)) return new Rectangle(x, y, width, 36);
+    /** Only the fixed window controls can affect this position. Pins, arrows and
+     * the route pass underneath the button, which is painted and hit-tested first. */
+    private Rectangle centerButtonBounds() {
+        int w = getWidth(), h = getHeight();
+        if (w < 38 || h < 38) return null;
+        int width = w >= 120 ? min(132, w - 12) : 36;
+        int top = min(h - 38, max(12, min(26, h / 14)));
+        Rectangle r = new Rectangle((w - width) / 2, top, width, 36);
+        if (obstructed(r.x, r.y, width, 36)) {
+            // A very narrow side dock may have its minimize tab across the top center.
+            r.setBounds((w - 36) / 2, top, 36, 36);
+            if (obstructed(r.x, r.y, 36, 36)) {
+                r.y = max(dockButton.y + dockButton.height, cornerButtons ? FloatingMapPane.CORNER : 0) + 4;
+                if (r.y + 36 > h || obstructed(r.x, r.y, 36, 36)) return null;
             }
         }
-        // On an 82 px strip two arrows can leave only a corner for the crosshair.
-        if (compact) {
-            for (int size : new int[]{32, 28, 24, 22}) {
-                for (int y : new int[]{2, getHeight() - size - 2}) {
-                    for (int x : new int[]{2, getWidth() - size - 2}) {
-                        area.setBounds(x, y, size, size);
-                        if (centerSpaceFree(area)) return area;
-                    }
-                }
-            }
-        }
-        return null;
-    }
-
-    private boolean centerSpaceFree(Rectangle area) {
-        if (obstructed(area.x, area.y, area.width, area.height)) return false;
-        if (visiblePlayer != null && visiblePlayer.intersects(area)) return false;
-        if (routeFlag != null && routeFlag.intersects(area)) return false;
-        for (Control marker : controls) if (marker.shape.intersects(area)) return false;
-        return true;
+        return r;
     }
 
     void setMapUnavailable(boolean unavailable) {
@@ -1889,7 +1985,7 @@ class MapView extends JComponent {
 
     void paintNoMap(Graphics2D g) {
         playerArrow = routeArrow = centerButton = null;
-        routeFlag = visiblePlayer = null;
+        routeFlag = null;
         controls = List.of();
         g.setRenderingHint(KEY_TEXT_ANTIALIASING, VALUE_TEXT_ANTIALIAS_OFF);
         int cy = getHeight() / 2;
@@ -1989,6 +2085,11 @@ class MapView extends JComponent {
 
     /** Repaints only when what is highlighted changes: a full repaint per mouse move is expensive. */
     void updateHover(Point p) {
+        if (noticeVisible() || waitingForLocation && following) {
+            setToolTipText(noticeVisible() && canAscend() ? hasEntrance()
+                ? "Right-click to view the entrance" : "Right-click to view Gielinor" : null);
+            return;
+        }
         Control overControl = control(p);
         // Controls are made anew every paint: the same button has the same shape.
         boolean full = overControl == null ? hoveredControl != null : !isHovered(overControl.shape);
@@ -2015,7 +2116,7 @@ class MapView extends JComponent {
 
     void toWorld(BaseMap world) {
         setFollowing(false);
-        var me = player != null && world == mapOf(player) ? shownOn(world, player) : null;
+        var me = context == null && player != null && world == mapOf(player) ? shownOn(world, player) : null;
         showMap(world, me, me != null ? playerZoom() : min(targetZoom, 1));
     }
 
@@ -2038,35 +2139,7 @@ class MapView extends JComponent {
         }
         // A consistent neighbourhood view leaves room to recognise the approach.
         showMap(door.outside, door.entrance, getWidth() >= 1050 ? 3 : 2);
-        select(door.icon);
-        highlightedEntrance = door;
-    }
-
-    private void paintEntrance(Graphics2D g) {
-        var door = highlightedEntrance;
-        if (door == null || door.outside != map || plane != door.entrance.getPlane() || !showsLandmarks()) return;
-        // The icon layer already outlines normal entrances. Keep a visible location for
-        // chart-only links and for users who hide all dungeon symbols in the map key.
-        var center = door.icon == null ? null : fromLayers(layer -> layer.iconCenter(door.icon, this));
-        int x = (int)round(center == null ? screenX(door.entrance.getX() + .5) : center.getX());
-        int y = (int)round(center == null ? screenY(door.entrance.getY() + .5) : center.getY());
-        int r = (int) (drawnSize(zoom, config.iconSize()) / 2) + 4;
-        g.setColor(BLACK);
-        g.setStroke(new BasicStroke(4f));
-        g.drawOval(x - r, y - r, 2 * r, 2 * r);
-        g.setColor(PlayerMarker.YELLOW);
-        g.setStroke(new BasicStroke(2f));
-        g.drawOval(x - r, y - r, 2 * r, 2 * r);
-        g.setStroke(THIN);
-        if (door.icon == null) {
-            g.fillOval(x - 3, y - 3, 6, 6);
-            g.setFont(LABEL_FONT);
-            int width = g.getFontMetrics().stringWidth("Entrance");
-            g.setColor(LABEL_BACKGROUND);
-            g.fillRoundRect(x - width / 2 - 5, y + r + 4, width + 10, 20, 6, 6);
-            g.setColor(WHITE);
-            text(g, "Entrance", x - width / 2, y + r + 18);
-        }
+        highlightedEntrance = door.entrance;
     }
 
     void goIn(Poi.Link inside) {

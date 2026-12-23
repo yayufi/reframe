@@ -82,7 +82,7 @@ class TileCache {
                 SwingUtilities.invokeLater(() -> {
                     if (!stopped) {
                         if (source != null) {
-                            pictures = new PlusTerrain(source, renderer.index.catalog, worker, repaint);
+                            pictures = new PlusTerrain(source, renderer.index, worker, repaint);
                         }
                         version = "local";
                         ready.accept(renderer.index);

@@ -93,7 +93,7 @@ public class RouteArrowTest {
         });
     }
 
-    @Test public void centerButtonLeavesVisibleRouteFlagClearAndReturnsFromOtherCharts() throws Exception {
+    @Test public void centerButtonKeepsItsPositionAcrossRouteFlagsAndOtherCharts() throws Exception {
         onMap((v, route) -> {
             v.setFollowing(false);
             v.setPlayer(HERE.dy(315));
@@ -102,13 +102,14 @@ public class RouteArrowTest {
             paint(v, route);
             assertNotNull(v.routeFlag);
             assertNotNull(v.centerButton);
-            assertFalse(v.centerButton.shape.intersects(v.routeFlag));
-            assertFalse(v.centerButton.shape.intersects(v.playerArrow.shape.getBounds()));
+            var fixed = v.centerButton.shape.getBounds();
+            assertEquals(v.getWidth() / 2., fixed.getCenterX(), .5);
 
             v.focus(new WorldPoint(3501, 9003, 0));
             paint(v, route);
             assertNull(v.playerArrow);
             assertNotNull(v.centerButton);
+            assertEquals(fixed, v.centerButton.shape.getBounds());
             var at = new Point((int) v.centerButton.shape.getCenterX(), (int) v.centerButton.shape.getCenterY());
             left(v, MOUSE_PRESSED, at);
             left(v, MOUSE_RELEASED, at);
@@ -186,7 +187,8 @@ public class RouteArrowTest {
                         assertFalse(v.playerArrow.shape.getBounds().intersects(v.routeArrow.shape.getBounds()));
                         for (var c : v.controls) {
                             assertFalse(c.shape.intersects(v.dockButton));
-                            assertSame(c, v.control(new Point((int)c.shape.getCenterX(), (int)c.shape.getCenterY())));
+                            var hit = new Point((int)c.shape.getCenterX(), (int)c.shape.getCenterY());
+                            assertSame(v.centerButton.shape.contains(hit) ? v.centerButton : c, v.control(hit));
                         }
                         assertNotNull(v.centerButton);
                         assertFalse(v.centerButton.shape.intersects(v.dockButton));
@@ -235,8 +237,8 @@ public class RouteArrowTest {
                                 var bounds = c.shape.getBounds();
                                 assertTrue(at + bounds, new Rectangle(w, h).contains(bounds));
                                 assertFalse(at + bounds, dock.intersects(bounds));
-                                assertFalse(at, v.centerButton.shape.intersects(bounds));
-                                assertSame(at, c, v.control(new Point((int) bounds.getCenterX(), (int) bounds.getCenterY())));
+                                var hit = new Point((int) bounds.getCenterX(), (int) bounds.getCenterY());
+                                assertSame(at, v.centerButton.shape.contains(hit) ? v.centerButton : c, v.control(hit));
                             }
                             assertFalse(at, v.centerButton.shape.intersects(dock));
                             assertFalse(at, v.playerArrow.shape.getBounds().intersects(v.routeArrow.shape.getBounds()));
@@ -323,14 +325,14 @@ public class RouteArrowTest {
                             v.paintControls(g);
                             assertEquals(2, v.controls.size());
                             assertNotNull(v.centerButton);
-                            for (var c : v.controls) assertFalse(v.centerButton.shape.intersects(c.shape.getBounds()));
                             for (var c : v.controls) {
                                 var bounds = c.shape.getBounds();
                                 for (boolean lower : new boolean[]{false, true}) {
                                     assertFalse("Blocked at " + bounds, bounds.intersects(
                                         FloatingMapPane.reserved(size[0], size[1], lower)));
                                 }
-                                assertSame(c, v.control(new Point((int)c.shape.getCenterX(), (int)c.shape.getCenterY())));
+                                var hit = new Point((int)c.shape.getCenterX(), (int)c.shape.getCenterY());
+                                assertSame(v.centerButton.shape.contains(hit) ? v.centerButton : c, v.control(hit));
                             }
                             assertFalse(v.playerArrow.shape.getBounds().intersects(v.routeArrow.shape.getBounds()));
                         }

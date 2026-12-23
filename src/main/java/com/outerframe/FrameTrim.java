@@ -2,6 +2,7 @@ package com.outerframe;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Paint;
 import java.awt.image.BufferedImage;
 import java.util.Map;
 import net.runelite.api.Client;
@@ -32,6 +33,7 @@ final class FrameTrim
     {
         // Clear stale pixels outside the 3D scene, including the space behind a taller bank.
         Color saved = g.getColor();
+        Paint paint = g.getPaint();
         g.setColor(Color.BLACK);
         g.fillRect(f.x, f.y, 516, 4);
         g.fillRect(f.x, f.y + 4, 4, sceneHeight);
@@ -39,6 +41,7 @@ final class FrameTrim
         int bottom = 4 + sceneHeight;
         g.fillRect(f.x, f.y + bottom, 516, f.height - bottom);
         g.setColor(saved);
+        g.setPaint(paint);
 
         Map<Integer, SpritePixels> widgets = client.getWidgetSpriteOverrides();
         Map<Integer, SpritePixels> sprites = client.getSpriteOverrides();

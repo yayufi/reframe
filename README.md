@@ -4,9 +4,21 @@ Reframe uses **Resizable - Classic Layout** to give you a fixed-mode view with r
 
 Choose from preset scales, set your own custom percentage, or automatically fit the game to your window. Position the game frame anywhere within the RuneLite window to suit your setup.
 
+## Known issues
+
+Overlays placed in the margins can drift over the game when you resize RuneLite.
+
+> **Tip from the Reframe devs**
+>
+> Want your overlays to stay in place when resizing? Shift + right-click an overlay and select **Overlay Origin → Minimap**.
+>
+> Repeat for each overlay you want to follow the minimap. RuneLite remembers the setting after you restart. If the window gets too narrow, widen it to restore the gap.
+
+## Reframe in action
+
 <img src="docs/Native.webp" alt="Reframe at 100% native scale. Quest Helper sits to the left, combat overlays above and infoboxes to the right." width="760">
 
-*Quest Helper, target health, infoboxes, latency and other RuneLite overlays can all sit outside the game frame. The entire black space is your canvas.*
+*Quest Helper, target health, infoboxes, latency and other RuneLite overlays can all sit outside the game frame. The margins are your canvas.*
 
 [User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Large bank](#large-bank) · [Dockable world map](#dockable-world-map) · [Patch notes](CHANGELOG.md) · [Build and test](#development)
 
@@ -18,6 +30,8 @@ We'd like to thank everyone who has helped with testing and feedback so far.
 2. If you moved the chatbox, inventory or minimap in RuneLite, hold **Alt** and **right-click** each one to restore its default position.
 3. Choose a **Classic scale** in Reframe. **Auto** leaves room for the map panel when space allows.
 4. Hold **Alt** and drag a movable RuneLite overlay into a margin.
+
+Under **General Settings → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**.
 
 > **Prefer transparent chat?** Enable **click-through** in game so you can click the ground behind your messages.
 
@@ -37,9 +51,21 @@ To keep the map aligned with the game frame at every scale, the optional world m
 
 ### Flexible layouts
 
-The map can dock on any side of the game frame.
+The map can dock on any side of the game frame. New profiles use **0 px** panel padding so the game and dock share a border. Increase **Panel padding** to make room for overlays.
 
 <img src="docs/Vertical-map.webp" alt="Map panel beside the game, with RuneLite overlays above and below the game frame" width="760">
+
+### Map controls
+
+- Use **−**, **+** or the scroll wheel to zoom. The **Zoom** label becomes a **Reset Zoom** button whenever you move away from your default.
+- The floor number stays centered. A gold return arrow appears on the left when you browse another floor. Click the floor label to return to your floor without moving the map.
+- **Center Map** appears over the map whenever tracking pauses. Click it to follow your character again.
+
+### Places without a local world map
+
+You’ll see a cottage at home, a globe where OSRS has a special map, or a rolled parchment in areas such as Chambers of Xeric. A wide **View Entrance** or **View Gielinor** button replaces the zoom and floor controls until you start browsing. You can still expand the map and search for places.
+
+In the Gauntlet, click the minimap globe or use **Ctrl+M** if enabled in OSRS. Your custom Reframe hotkey still opens Reframe’s map.
 
 ### Expanded world map
 

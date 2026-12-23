@@ -78,6 +78,33 @@ public class DungeonNavigationTest {
         });
     }
 
+    @Test public void returningFromADungeonHighlightsWithoutSelectingOrPinningALabel() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            var v = start();
+            try {
+                var at = new WorldPoint(2856, 3168, 0);
+                var entrance = new MapData.Icon();
+                entrance.drawn = at;
+                entrance.map = surface;
+                entrance.poi = new Poi(PoiType.MAP_LINK, "Dungeon", at, surface, null, Needs.NONE, null, cave, null);
+                var inside = new WorldPoint(2856, 9569, 0);
+                v.maps.entrances.add(surface, at, cave, inside, entrance.poi);
+                v.maps.entrances.finish();
+                v.setPlayer(inside);
+                v.showMap(cave, inside, 2);
+                click(v, BUTTON3, false, true, 0);
+                assertTrue(v.highlightsEntrance(entrance));
+                assertNull(v.selected());
+                entrance.drawn = at.dx(1);
+                assertFalse(v.highlightsEntrance(entrance));
+                entrance.drawn = at;
+                v.setPlane(1);
+                v.setPlane(0);
+                assertFalse(v.highlightsEntrance(entrance));
+            } finally { v.stop(); }
+        });
+    }
+
     @Test public void panChoosesAnotherEntranceWhileRightDragAndShiftClickStayPut() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             var v = start();

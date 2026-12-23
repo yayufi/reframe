@@ -16,9 +16,13 @@ final class MapSidebar extends JPanel {
     private static final int RAIL_CLEAR = 112;
     // WindowButton sizes its corner arrows from the button height. Use one size for both docks.
     private static final int FOLDED_WIDTH = 34, FOLDED_HEIGHT = 33;
+    // The portrait divider and its Clear route button stay the same height when the rows open.
+    private static final int PORTRAIT_RAIL = FOLDED_HEIGHT;
     private static final int ACTION_GAP = 4, WINDOW_SYMBOL_SPACE = 40;
+    private static final int BROWSE_ICON_SPACE = 34, RETURN_SPACE = 21;
     static final int COLUMN = 250, FULL_COLUMN = 280, BUTTONS = 214;
     static final Color GOLD = GameSkin.ORANGE, INK = new Color(0x201b16), BRONZE = new Color(0x897b64);
+    static final Color SKY = new Color(0x9cd9fa);
     static final Color PAPER = GameSkin.WHITE, SHADE = new Color(0x493e33);
     static final Font LABEL = FontManager.getRunescapeBoldFont();
     static final TexturePaint STONE = GameSkin.PANEL;
@@ -29,10 +33,10 @@ final class MapSidebar extends JPanel {
     final JPanel body = new JPanel(new BorderLayout());
     final Tools tools = new Tools();
     final Timer clock = new Timer(240, e -> sync());
-    final RuneButton center, icons, zoomIn, zoomOut, up, down, region;
+    final RuneButton browse, icons, zoomIn, zoomOut, up, down, region;
     final WindowButton window;
-    final FloorButton floor = new FloorButton();
-    final JPanel recenter, search, level;
+    final ReturnButton resetZoom = new ReturnButton(), floor = new ReturnButton();
+    final JPanel zoomRow, search, level;
     boolean expanded, vertical;
     boolean openedFromRail;
     Floating active;
@@ -49,15 +53,19 @@ final class MapSidebar extends JPanel {
         zoomOut = action("", "MINUS", "Zoom out", () -> view.zoomBy(-1));
         zoomIn = action("", "PLUS", "Zoom in", () -> view.zoomBy(1));
         view.centerAction = () -> {
-            screen.search.setText("");
-            screen.clearSearch();
-            releaseSearch();
+            clearPlaceSearch();
             view.centerOnPlayer();
             view.repaint();
         };
-        center = action("Center Map", "CENTRE", "Return to your character and resume tracking", view.centerAction);
-        center.setForeground(PAPER);
-        recenter = row(null, center, paired(zoomOut, zoomIn));
+        resetZoom.addActionListener(e -> view.resetZoom());
+        zoomRow = row(null, resetZoom, paired(zoomOut, zoomIn));
+        browse = action("View Gielinor", "BROWSE", "Browse the surface of Gielinor", () -> {
+            if (!view.noticeVisible() || !view.canAscend()) return;
+            clearPlaceSearch();
+            view.viewEntrance();
+        });
+        browse.setForeground(SKY);
+        browse.setVisible(false);
         region = action("", "DROP", "Quick search", this::chooseMap);
 
         screen.search.setFont(FontManager.getRunescapeFont());
@@ -74,7 +82,7 @@ final class MapSidebar extends JPanel {
         up = action("", "FLOOR_UP", "Floor up", () -> view.choosePlane(view.plane + 1));
         floor.addActionListener(e -> {
             // The player can change floors between a refresh and a click.
-            var at = view.shown(view.player());
+            var at = view.context == null ? view.shown(view.player()) : null;
             if (at != null) view.choosePlane(at.getPlane());
             sync();
         });
@@ -102,7 +110,8 @@ final class MapSidebar extends JPanel {
             }
         });
 
-        tools.add(recenter);
+        tools.add(zoomRow);
+        tools.add(browse);
         tools.add(level);
         tools.add(search);
         // One persistent tab for both modes, in screen coordinates.
@@ -112,6 +121,7 @@ final class MapSidebar extends JPanel {
         add(rail);
         rail.addActionListener(e -> setExpanded(!expanded));
         setExpanded(false);
+        view.stateChanged = this::sync;
         // Only the visible tools need live labels.
         tools.addHierarchyListener(e -> {
             if ((e.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0) {
@@ -125,19 +135,48 @@ final class MapSidebar extends JPanel {
         });
     }
 
+    private void clearPlaceSearch() {
+        screen.search.setText("");
+        screen.clearSearch();
+        releaseSearch();
+    }
+
     void sync() {
-        String name = view.map == null ? "" : view.map.name;
+        boolean notice = view.noticeVisible();
+        String name = notice || view.map == null ? "" : view.map.name;
+        if (notice != browse.isVisible()) {
+            zoomRow.setVisible(!notice);
+            level.setVisible(!notice);
+            browse.setVisible(notice);
+            tools.revalidate();
+            tools.repaint();
+        }
+        if (notice) {
+            boolean door = view.hasEntrance();
+            String label = door ? "View Entrance" : "View Gielinor";
+            String tip = door ? "Show the entrance on the map" : "Browse the surface of Gielinor";
+            browse.setText(label);
+            browse.setToolTipText(tip);
+            browse.getAccessibleContext().setAccessibleName(label + ". " + tip);
+        }
+        browse.setEnabled(notice && view.canAscend());
         region.setToolTipText(name.isEmpty() ? "Quick search" : "Quick search  /  " + name);
-        down.setEnabled(view.plane > 0);
-        up.setEnabled(view.plane < 3);
-        var here = view.shown(view.player());
-        floor.updateFloor(view.plane, here == null ? -1 : here.getPlane());
-        zoomIn.setEnabled(view.targetZoom < MapView.MAX_ZOOM);
-        zoomOut.setEnabled(view.targetZoom > view.minZoom());
-        var player = view.player();
-        String location = player == null ? "" : " (" + player.getX() + ", " + player.getY() + ")";
-        center.setToolTipText("Center on your character" + location + " and resume tracking."
-            + (view.router == null ? "" : " Shift-click the map to set or clear a route."));
+        down.setEnabled(!notice && view.plane > 0);
+        up.setEnabled(!notice && view.plane < 3);
+        var here = view.context == null ? view.shown(view.player()) : null;
+        boolean away = !notice && here != null && view.plane != here.getPlane();
+        floor.describe("Floor " + view.plane, away, here == null ? "Your floor is unavailable"
+            : away ? "Return to your floor (" + here.getPlane() + ")"
+            : "You are on this floor. Use the arrows to view another level.");
+
+        // Use the destination so the button reacts to wheel input immediately, even mid-animation.
+        boolean changed = !notice && view.map != null && !(view.waitingForLocation && view.following)
+            && abs(view.targetZoom - view.playerZoom()) > 1e-6;
+        resetZoom.describe(changed ? "Reset Zoom" : "Zoom", changed,
+            changed ? "Restore your default zoom without moving the map" : "Use the wheel or the minus and plus buttons to zoom.");
+        zoomIn.setEnabled(!notice && view.targetZoom < MapView.MAX_ZOOM);
+        zoomOut.setEnabled(!notice && view.targetZoom > view.minZoom());
+        var player = view.context == null ? view.player() : null;
         updateStatus(name, player == null ? "" : "You   " + player.getX() + ", " + player.getY());
     }
 
@@ -223,12 +262,13 @@ final class MapSidebar extends JPanel {
 
     void setExpanded(boolean open) {
         expanded = open;
-        view.controlsFolded = !open;
         body.setVisible(open);
         if (!open) {
             releaseSearch();
         } else if (active == null) {
             sync();
+            // The body may keep its old size while folded, even after the dock changes.
+            tools.revalidate();
         }
         rail.setToolTipText(open ? "Fold map controls" : "Open map controls");
         rail.getAccessibleContext().setAccessibleName(rail.getToolTipText());
@@ -254,7 +294,7 @@ final class MapSidebar extends JPanel {
     private String mapTitle = "", coordinates = "", tip = "";
 
     private void updateStatus(String name, String position) {
-        String newTip = view.canAscend() ? "Right-click to go up"
+        String newTip = view.noticeVisible() ? "" : view.canAscend() ? "Right-click to go up"
             : view.router == null ? "" : view.routeClear == null
                 ? "Shift-click to set route" : "Shift-click to clear route";
         if (!mapTitle.equals(name) || !coordinates.equals(position) || !tip.equals(newTip)) {
@@ -345,7 +385,7 @@ final class MapSidebar extends JPanel {
             if (clearInRail()) {
                 clearWidth = RAIL_CLEAR;
                 clearY = getY();
-                clearHeight = RAIL;
+                clearHeight = PORTRAIT_RAIL;
             } else {
                 int limit = sideTools() ? leftX() : rowX();
                 clearWidth = min(124, max(0, limit - 2 * EDGE));
@@ -447,10 +487,10 @@ final class MapSidebar extends JPanel {
         int w = screen.getWidth(), h = screen.getHeight();
         if (expanded && showingIcons()) return new Dimension(vertical ? w : controlWidth(), h);
         if (vertical) {
-            if (!expanded) return new Dimension(w, FOLDED_HEIGHT);
+            if (!expanded) return new Dimension(w, PORTRAIT_RAIL);
             int content = active == null ? rowsHeight()
-                : min(630, max(0, h - FOOTER - RAIL - 60));
-            return new Dimension(w, RAIL + content + FOOTER);
+                : min(630, max(0, h - FOOTER - PORTRAIT_RAIL - 60));
+            return new Dimension(w, PORTRAIT_RAIL + content + FOOTER);
         }
         int width = !expanded ? FOLDED_WIDTH + 4 : active == null ? controlWidth() : RAIL + MapScreen.FLOATING_WIDTH;
         return new Dimension(min(max(0, w - MIN_TERRAIN), width), h);
@@ -497,9 +537,8 @@ final class MapSidebar extends JPanel {
         } else if (vertical) {
             int start = clearInRail() ? RAIL_CLEAR : 0;
             int end = expanded || !window.isVisible() ? w : w - FOLDED_WIDTH;
-            int divider = expanded ? RAIL : FOLDED_HEIGHT;
-            rail.setBounds(start, 0, end - start, divider);
-            body.setBounds(0, divider, w, max(0, h - divider - (active == null ? 0 : FOOTER)));
+            rail.setBounds(start, 0, end - start, PORTRAIT_RAIL);
+            body.setBounds(0, PORTRAIT_RAIL, w, max(0, h - PORTRAIT_RAIL - (active == null ? 0 : FOOTER)));
         } else if (!expanded) {
             int y = (screen.clearRoute.isVisible() ? 37 : 0) + (hasClose ? 38 : 0);
             rail.setBounds((w - RAIL) / 2, y, RAIL, max(0, window.getY() - y - 3));
@@ -515,7 +554,7 @@ final class MapSidebar extends JPanel {
         if (!expanded || active != null) return;
         int span = vertical ? leftX() - 10 : rowWidth();
         int x = vertical ? leftX() / 2 : (getWidth() + RAIL) / 2;
-        int start = vertical ? RAIL + 6 : rowsHeight() + (screen.clearRoute.isVisible() ? 34 : 0);
+        int start = vertical ? PORTRAIT_RAIL + 6 : rowsHeight() + (screen.clearRoute.isVisible() ? 34 : 0);
         int end = vertical ? getHeight() - 6 : window.getY();
         if (vertical && screen.clearRoute.isVisible() && !clearInRail()) end = start + TOP_ROW;
         int room = end - start;
@@ -570,18 +609,18 @@ final class MapSidebar extends JPanel {
         }
 
         @Override public void doLayout() {
+            // A hidden label or search update must never size these rows to the folded rail.
+            if (!expanded || active != null) return;
             int w = rowWidth();
             int left = rowX() - (vertical ? 0 : RAIL) - 4;
             int row = lineHeight(), step = row + lineGap(), y = vertical ? 3 : 2 + step;
             int navigationWidth = vertical ? leftWidth() : w;
-            // Reserve the return label even on the narrowest panel. Keep both pairs aligned.
-            FontMetrics metrics = floor.getFontMetrics(GameSkin.BODY);
-            int minLabel = metrics.stringWidth("Floor 2") + metrics.stringWidth("My floor") + 30;
+            // Size both rows once, independently of their current values and return arrows.
+            FontMetrics metrics = resetZoom.getFontMetrics(LABEL);
+            int minLabel = max(metrics.stringWidth("Reset Zoom") + 8, metrics.stringWidth("Floor 2") + 2 * RETURN_SPACE);
             int size = max(23, min(min(34, row), (navigationWidth - minLabel - 6) / 2));
-            int title = center.getFontMetrics(LABEL).stringWidth(center.getText()) + 8;
-            int captionWidth = navigationWidth - 2 * size - 6;
-            center.setFont(captionWidth < title ? GameSkin.BODY : LABEL);
-            center.glyph = captionWidth >= title + 22 ? "CENTRE" : null;
+            browse.setFont(navigationWidth < metrics.stringWidth(browse.getText()) + BROWSE_ICON_SPACE + 8
+                ? GameSkin.BODY : LABEL);
             if (zoomOut.getPreferredSize().width != size) {
                 for (var control : new JButton[]{zoomOut, zoomIn, up, down, region}) {
                     control.setPreferredSize(new Dimension(size, size));
@@ -590,14 +629,16 @@ final class MapSidebar extends JPanel {
             if (vertical) {
                 // Navigation stays together on the left. Search spans both actions on the right.
                 int first = leftX() - 4;
-                recenter.setBounds(first, y, navigationWidth, row);
+                zoomRow.setBounds(first, y, navigationWidth, row);
                 level.setBounds(first, y + row + SIDE_GAP, navigationWidth, FOOTER - 12);
                 search.setBounds(left, y, w, row);
             } else {
-                recenter.setBounds(left, y, w, row);
+                zoomRow.setBounds(left, y, w, row);
                 level.setBounds(left, y + step, w, row);
                 search.setBounds(left, y + 2 * step, w, row);
             }
+            // The illustration action spans both rows including the gap, even in portrait.
+            browse.setBounds(zoomRow.getBounds().union(level.getBounds()));
         }
     }
 
@@ -716,68 +757,42 @@ final class MapSidebar extends JPanel {
         GameSkin.text(g, text, x, middle, color);
     }
 
-    /** Only show a return action when the map is on a different level. */
-    static final class FloorButton extends RuneButton {
-        private int shown = -1, mine = -1;
-
-        FloorButton() {
+    /** Plain, centered text on the panel until this row offers a return action. */
+    static final class ReturnButton extends RuneButton {
+        ReturnButton() {
             super("", null);
-            updateFloor(0, -1);
+            setEnabled(false);
+            setCursor(Cursor.getDefaultCursor());
         }
 
-        void updateFloor(int level, int player) {
-            if (level == shown && player == mine) return;
-            shown = level;
-            mine = player;
-            boolean back = mine >= 0 && mine != shown;
-            setEnabled(mine >= 0);
-            setCursor(Cursor.getPredefinedCursor(back ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
-            setText(mine == shown ? "My floor (" + shown + ")" : "Floor " + shown);
-            String tip = mine < 0 ? "Your floor is unavailable"
-                : back ? "Return to your floor (" + mine + ") without moving or zooming the map"
-                : "You are on this floor. Use the arrows to view another level.";
+        void describe(String label, boolean active, String tip) {
+            if (active == isEnabled() && label.equals(getText()) && tip.equals(getToolTipText())) return;
+            setEnabled(active);
+            setCursor(Cursor.getPredefinedCursor(active ? Cursor.HAND_CURSOR : Cursor.DEFAULT_CURSOR));
+            setText(label);
             setToolTipText(tip);
-            getAccessibleContext().setAccessibleName(getText() + ". " + tip);
+            getAccessibleContext().setAccessibleName(label + ". " + tip);
             repaint();
         }
 
         @Override protected void paintComponent(Graphics graphics) {
-            if (mine < 0) {
-                super.paintComponent(graphics);
-                return;
-            }
             Graphics2D g = (Graphics2D) graphics.create();
             try {
-                boolean back = mine != shown;
-                boolean hot = back && getModel().isRollover();
-                boolean pressed = back && getModel().isPressed();
+                boolean hot = isEnabled() && getModel().isRollover();
+                boolean pressed = isEnabled() && getModel().isPressed();
                 int w = getWidth(), h = getHeight(), y = h / 2 + (pressed ? 1 : 0);
-                GameSkin.button(g, w, h, false, hot, pressed, true);
+                if (isEnabled()) GameSkin.button(g, w, h, false, hot, pressed, true);
                 GameSkin.crisp(g);
                 g.setFont(LABEL);
-                String status = getText(), action = "My floor";
-                if (!back) {
-                    if (g.getFontMetrics().stringWidth(status) + 8 > w) g.setFont(GameSkin.BODY);
-                    label(g, status, (w - g.getFontMetrics().stringWidth(status)) / 2, y, PAPER);
-                    return;
-                }
-                int middle = 24;
-                if (g.getFontMetrics().stringWidth(status + action) + middle + 10 > w) {
-                    g.setFont(GameSkin.BODY);
-                    middle = 20;
-                }
-                FontMetrics fm = g.getFontMetrics();
-                if (fm.stringWidth(status) + fm.stringWidth(action) + middle + 8 > w) {
-                    // The viewed level, return arrow and destination remain legible at minimum width.
-                    status = Integer.toString(shown);
-                    middle = 17;
-                }
-                int left = fm.stringWidth(status);
-                int x = (w - left - middle - fm.stringWidth(action)) / 2;
-                label(g, status, x, y, PAPER);
-                label(g, action, x + left + middle, y, hot ? Color.YELLOW : GOLD);
-                // Pixel-art bent return arrow between the viewed level and the one-click action.
-                g.translate(x + left + middle / 2, y);
+                // The narrowest portrait dock has 84 px for the arrow and label together.
+                if (g.getFontMetrics().stringWidth(getText()) + 2 * RETURN_SPACE > w) g.setFont(GameSkin.BODY);
+                if (g.getFontMetrics().stringWidth(getText()) + 26 > w) g.setFont(GameSkin.SMALL);
+                int x = (w - g.getFontMetrics().stringWidth(getText())) / 2;
+                int arrow = min(17, max(11, (w - 66) / 2));
+                if (isEnabled()) x = max(x, arrow + 10);
+                label(g, getText(), x, y, hot ? Color.YELLOW : PAPER);
+                if (!isEnabled()) return;
+                g.translate(arrow, y);
                 for (int shadow = 1; shadow >= 0; shadow--) {
                     g.setColor(shadow == 1 ? GameSkin.EDGE : hot ? GameSkin.LIT : GameSkin.BRASS);
                     g.fillRect(4 + shadow, -5 + shadow, 3, 8);
@@ -906,7 +921,8 @@ final class MapSidebar extends JPanel {
                 g.setFont(getFont());
                 FontMetrics fm = g.getFontMetrics();
                 boolean narrow = "BACK".equals(glyph) && w < 90;
-                int extra = glyph == null || label.isEmpty() ? 0 : drop ? 27 : narrow ? 16 : 22;
+                boolean wide = "BROWSE".equals(glyph);
+                int extra = glyph == null || label.isEmpty() ? 0 : drop ? 27 : narrow ? 16 : wide ? BROWSE_ICON_SPACE : 22;
                 if (!label.isEmpty() && fm.stringWidth(label) > w - extra - 8) {
                     while (!label.isEmpty() && fm.stringWidth(label + "...") > w - extra - 8) {
                         label = label.substring(0, label.length() - 1);
@@ -915,7 +931,7 @@ final class MapSidebar extends JPanel {
                 }
                 int x = getHorizontalAlignment() == SwingConstants.LEFT ? (narrow ? 4 : 7) : (w - fm.stringWidth(label) - extra) / 2;
                 if (glyph != null && !drop) {
-                    int cx = label.isEmpty() ? w / 2 : x + (narrow ? 6 : 9);
+                    int cx = label.isEmpty() ? w / 2 : x + (narrow ? 6 : wide ? 13 : 9);
                     g.setColor(isEnabled() ? hot ? GameSkin.LIT : GameSkin.BRASS : front);
                     if ("BACK".equals(glyph)) {
                         g.fillPolygon(new int[]{cx + 3, cx + 3, cx - 4}, new int[]{y - 5, y + 5, y}, 3);

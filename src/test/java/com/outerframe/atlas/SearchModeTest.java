@@ -67,7 +67,7 @@ public class SearchModeTest {
                 assertEquals(y, view.targetY, 0);
                 assertNull(view.toast);
                 assertFalse(screen.clearRoute.isVisible());
-                assertFalse(screen.sidebar.center.getToolTipText().contains("route"));
+                assertFalse(screen.sidebar.resetZoom.getToolTipText().contains("route"));
             } finally {
                 screen.stop();
             }

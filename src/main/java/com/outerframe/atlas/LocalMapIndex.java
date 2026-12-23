@@ -32,8 +32,11 @@ final class LocalMapIndex {
     private final Map<Integer, Move[]> world = new HashMap<>();
     private final Set<Long> seen = new HashSet<>();
     private final Map<Integer, List<MapData.Place>> towns = new HashMap<>();
+    // Unmapped instances can have a useful local name without becoming browsable charts.
+    private final Map<Integer, MapInfo> areaNames = new HashMap<>();
     final BaseMaps maps;
     final MapCatalog catalog;
+    final DungeonArtwork artwork;
     final MapData data = new MapData(List.of(), Set.of(), new ArrayList<>(), new ArrayList<>(),
         new ArrayList<>(), new KindIndex(List.of()), new SearchIndex(new ArrayList<>()));
 
@@ -80,14 +83,13 @@ final class LocalMapIndex {
     }
 
     private LocalMapIndex(Map<Integer, byte[]> details, Map<Integer, byte[]> composites,
-                          Map<Integer, byte[]> definitions, Map<Integer, String> names, MapCatalog catalog) {
+                          Map<Integer, byte[]> definitions, Map<Integer, String> names, MapCatalog pack) {
         this.names = Map.copyOf(names);
-        this.catalog = catalog;
         definitions.forEach((id, bytes) -> areas.put(id, new Area(buffer(bytes))));
         var entries = new ArrayList<BaseMap>();
         var markers = new HashMap<Integer, ByteBuffer>();
         for (int id : new TreeSet<>(details.keySet())) {
-            if (id < 0 || id > 0xffff) throw new IllegalArgumentException("Unknown map id");
+            if (id < 0 || id >= MapInfo.FIRST_EXTRA) throw new IllegalArgumentException("Unknown map id");
             ByteBuffer header = buffer(details.get(id));
             string(header); // Internal name
             String name = string(header);
@@ -117,7 +119,7 @@ final class LocalMapIndex {
                 centerX = (minX + maxX) / 2;
                 centerY = (minY + maxY) / 2;
             }
-            MapInfo packed = catalog.byId(id);
+            MapInfo packed = pack.byId(id);
             if (packed != null && packed.getName().equals(name)) {
                 // A packed map can show an underground room at an older position.
                 minX = Math.min(minX, packed.getMinX());
@@ -134,23 +136,14 @@ final class LocalMapIndex {
         }
         // Only combine matching catalogues. A different map numbering scheme must never put
         // someone in the wrong dungeon. The game remains usable on its own without the table.
-        boolean matching = catalog.byId(SURFACE) != null &&
-            entries.stream().anyMatch(m -> m.id == SURFACE && m.name.equals(catalog.byId(SURFACE).getName()));
-        if (matching) addExtraMaps(entries);
-        // Regions with no named map (for example an instance) remain accessible in world coordinates.
-        int west = LIMIT, east = 0, south = LIMIT, north = 0;
-        for (int region : world.keySet()) {
-            int x = (region >>> 8) * 64, y = (region & 255) * 64;
-            west = Math.min(west, x);
-            east = Math.max(east, x + 64);
-            south = Math.min(south, y);
-            north = Math.max(north, y + 64);
-        }
-        entries.add(new BaseMap(FULL, "Full Map", west, south, east, north,
-            (west + east) / 2, (south + north) / 2, FULL));
+        boolean matching = pack.byId(SURFACE) != null &&
+            entries.stream().anyMatch(m -> m.id == SURFACE && m.name.equals(pack.byId(SURFACE).getName()));
         maps = new BaseMaps(entries);
         maps.local = this;
         maps.version = "local";
+        artwork = new DungeonArtwork(this, pack);
+        catalog = artwork.catalog(pack);
+        if (matching) indexAreaNames();
         var links = new ArrayList<Runnable>();
         for (var map : entries) {
             // The native name differs from the wording in some clues.
@@ -162,46 +155,29 @@ final class LocalMapIndex {
         // Named links take precedence over the same unnamed game markers at identical positions.
         if (matching) {
             addLandmarks();
-            addExtraEntrances();
             maps.entrances.finish();
         }
         links.forEach(Runnable::run);
     }
 
-    private void addExtraMaps(List<BaseMap> entries) {
-        var extras = new ArrayList<MapInfo>();
+    private void indexAreaNames() {
         for (MapInfo info : catalog.getMaps()) {
-            if (!info.isStandard() && valid(info.getMinX(), info.getMinY())
-                    && valid(info.getMaxX() - 1, info.getMaxY() - 1)) extras.add(info);
-        }
-        // Prefer native moves, then the most specific fallback when multiple extra maps overlap.
-        extras.sort(Comparator.comparingLong(MapInfo::area));
-        for (MapInfo info : extras) {
-            int id = info.getId();
-            int cx = info.getCenterX(), cy = info.getCenterY();
-            int nearest = info.contains(cx, cy) ? 0 : Integer.MAX_VALUE;
+            if (info.isStandard() || !valid(info.getMinX(), info.getMinY())
+                    || !valid(info.getMaxX() - 1, info.getMaxY() - 1)) continue;
             for (int x = info.getMinX(); x < info.getMaxX(); x += 64) {
                 for (int y = info.getMinY(); y < info.getMaxY(); y += 64) {
-                    if (!info.contains(x, y)) continue; // some maps have holes inside the bounds
-                    // Temple of Ikov's catalogue centre falls into such a hole.
-                    int distance = Math.abs(x + 32 - info.getCenterX()) + Math.abs(y + 32 - info.getCenterY());
-                    if (distance < nearest) {
-                        cx = x + 32;
-                        cy = y + 32;
-                        nearest = distance;
+                    if (info.contains(x, y)) {
+                        areaNames.merge(RegionTable.regionId(x, y), info,
+                            (a, b) -> a.area() <= b.area() ? a : b);
                     }
-                    Move move = new Move();
-                    move.map = id;
-                    move.x = x;
-                    move.y = y;
-                    move.width = move.height = 64;
-                    move.planes = 4;
-                    register(move);
                 }
             }
-            entries.add(new BaseMap(id, info.getName(), info.getMinX(), info.getMinY(), info.getMaxX(),
-                info.getMaxY(), cx, cy, id));
         }
+    }
+
+    MapInfo areaName(WorldPoint point) {
+        var info = areaNames.get(point.getRegionID());
+        return info != null && info.contains(point.getX(), point.getY()) ? info : null;
     }
 
     private static Move readMove(int id, int type, ByteBuffer in) {
@@ -255,13 +231,7 @@ final class LocalMapIndex {
         Arrays.fill(drawn, a, a + count, move);
         for (int i = 0; i < move.planes; i++) {
             int b = zone(fromX, fromY) + 64 * (move.plane + i);
-            if (move.map < MapInfo.FIRST_EXTRA) {
-                Arrays.fill(game, b, b + count, move);
-            } else {
-                for (int slot = b; slot < b + count; slot++) {
-                    if (game[slot] == null) game[slot] = move;
-                }
-            }
+            Arrays.fill(game, b, b + count, move);
         }
     }
 
@@ -282,10 +252,9 @@ final class LocalMapIndex {
         return move == null ? FULL : move.map;
     }
 
-    /** Terrain sampling for one 8x8 chunk. The full map uses untransformed world coordinates. */
+    /** Terrain sampling only for a chunk and plane on a native map. */
     int[] source(int mapId, int displayX, int displayY, int plane) {
         if (plane < 0 || plane > 3 || !valid(displayX, displayY)) return null;
-        if (mapId == FULL) return new int[]{displayX, displayY, plane};
         Move move = displayMove(mapId, displayX, displayY);
         if (move == null || plane >= move.planes) return null;
         return new int[]{displayX + move.dx, displayY + move.dy, plane + move.plane};
@@ -348,6 +317,7 @@ final class LocalMapIndex {
         int ring = areas.entrySet().stream().filter(e -> e.getKey() != transport &&
             e.getValue().category == 1104 && e.getValue().sprite == 1504)
             .mapToInt(Map.Entry::getKey).min().orElse(-1);
+        Integer up = elements.get(picture(1063, 1535));
         var in = LocalMapIndex.class.getResourceAsStream("data/landmarks.tsv");
         if (in == null) return;
         try {
@@ -358,6 +328,12 @@ final class LocalMapIndex {
                 int x = Integer.parseInt(row[1]) + 1, y = Integer.parseInt(row[2]), floor = Integer.parseInt(row[3]);
                 int category = Integer.parseInt(row[4]), sprite = Integer.parseInt(row[5]);
                 Integer id = elements.get(picture(category, sprite));
+                var marker = map == SURFACE ? null : artwork.marker(map, x, y);
+                if (marker != null) {
+                    map = marker.map;
+                    x = marker.x;
+                    y = marker.y;
+                }
                 WorldPoint point = landmark(map, x, y, floor);
                 if (point == null || id == null) return;
                 Move move = displayMove(map, x, y);
@@ -369,8 +345,16 @@ final class LocalMapIndex {
                     move.planes = 1;
                 }
                 Poi.Link exit = null;
+                WorldPoint landing = null;
+                var door = map == SURFACE && row.length == 11 ? artwork.entrance(point) : null;
                 if (row.length == 11) {
                     int target = Integer.parseInt(row[8]), tx = Integer.parseInt(row[9]), ty = Integer.parseInt(row[10]);
+                    if (door != null) {
+                        target = door.map;
+                        tx = door.x;
+                        ty = door.y;
+                    }
+                    landing = new WorldPoint(tx, ty, 0);
                     WorldPoint at = landmark(target, tx, ty, 0);
                     if (at != null) {
                         BaseMap destination = maps.byId(target);
@@ -392,31 +376,15 @@ final class LocalMapIndex {
                 boolean fairy = id == transport && ring >= 0 && label != null && label.startsWith("Fairy ring:");
                 var icon = addIcon(point, fairy ? ring : id, label, move, fairy ? "Fairy ring" : row[6], exit);
                 if (exit != null && exit.map.id != SURFACE && icon != null) {
-                    // The chart stores its own landing point, even when the live game remaps a room.
-                    var landing = new WorldPoint(Integer.parseInt(row[9]), Integer.parseInt(row[10]), 0);
                     maps.entrances.add(icon.map, icon.drawn, exit.map, landing, icon.poi);
+                    // Index the return link before the unlinked map symbol at this tile.
+                    // The entrance's true floor matters for the Tombs of Amascut pyramid.
+                    if (door != null && up != null) {
+                        var back = new Poi.Link(icon.map.name, point, icon.map, Needs.NONE);
+                        addIcon(exit.point, up, "Surface via " + row[7],
+                            displayMove(door.map, door.x, door.y), "Map link", back);
+                    }
                 }
-            });
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-    }
-
-    /** Supplemental physical links use already projected coordinates. See tools/maps/entrances.md. */
-    private void addExtraEntrances() {
-        var in = LocalMapIndex.class.getResourceAsStream("data/extra-entrances.tsv");
-        if (in == null) return;
-        try {
-            RouteFiles.rows(in, -1, row -> {
-                int[] pair = Arrays.stream(row).mapToInt(Integer::parseInt).toArray();
-                for (int i = 0; i <= 4; i += 4) {
-                    var known = catalog.byId(pair[i]);
-                    var actual = maps.byId(pair[i]);
-                    if (known == null || actual == null || !known.getName().equals(actual.name)
-                        || !known.contains(pair[i+1], pair[i+2]) || pair[i+3] < 0 || pair[i+3] > 3) return;
-                }
-                maps.entrances.add(maps.byId(pair[0]), new WorldPoint(pair[1],pair[2],pair[3]),
-                    maps.byId(pair[4]), new WorldPoint(pair[5],pair[6],pair[7]), null);
             });
         } catch (IOException e) {
             throw new UncheckedIOException(e);
@@ -450,7 +418,7 @@ final class LocalMapIndex {
     private MapData.Icon addIcon(WorldPoint point, int element, String objectName, Move move,
             String fallback, Poi.Link exit) {
         int sprite = spriteId(element);
-        if (sprite < 0 || point == null || !valid(point.getX(), point.getY()) ||
+        if (move == null || sprite < 0 || point == null || !valid(point.getX(), point.getY()) ||
                 point.getPlane() < 0 || point.getPlane() > 3) return null;
         Area area = areas.get(element);
         // A quest and an object can refer to two different element IDs for the same map symbol.
@@ -461,9 +429,9 @@ final class LocalMapIndex {
         MapData.Icon icon = new MapData.Icon();
         icon.element = element;
         icon.location = point;
-        icon.flat = move != null && move.planes > 1;
-        icon.drawn = move == null ? point : WorldMapMoves.drawnBy(move, point);
-        icon.map = maps.byId(move == null ? FULL : move.map);
+        icon.flat = move.planes > 1;
+        icon.drawn = WorldMapMoves.drawnBy(move, point);
+        icon.map = maps.byId(move.map);
         String kind = names.get(area.category);
         if (!hasName(kind)) kind = fallback == null ? keyName(sprite) : fallback;
         var type = PoiType.GAME_ICON;

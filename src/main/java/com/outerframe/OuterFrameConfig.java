@@ -19,6 +19,7 @@ import net.runelite.client.config.Units;
 public interface OuterFrameConfig extends Config
 {
     String GROUP = "outerframe";
+    String BACKGROUND = "background";
     String ALLOW_CHAT_MINIMIZATION = "allowChatMinimization";
     Color DEFAULT_WALK_COLOR = new Color(255, 233, 28);
     Color DEFAULT_JUMP_COLOR = new Color(190, 120, 255);
@@ -36,7 +37,7 @@ public interface OuterFrameConfig extends Config
         + "<td nowrap style='padding-right:7px'>";
     String SUBSETTING_HELP = "</td></tr></table>";
 
-    @ConfigSection(name = "General Settings", description = "Set the game scale, position, bank and chat layout.",
+    @ConfigSection(name = "General Settings", description = "Set the game scale, position, background, bank and chat layout.",
         position = 0, closedByDefault = false)
     String generalSettings = "generalSettings";
 
@@ -58,7 +59,8 @@ public interface OuterFrameConfig extends Config
     }
 
     @ConfigItem(position = 1, keyName = "mapHotkey", name = "Map hotkey", section = mapDisplay,
-        description = "Open the map in your default view or close either view.<br>Closing it restores the docked map when enabled.")
+        description = "Open the map in your default view or close either view.<br>Closing it restores the docked map when enabled.<br>"
+            + "OSRS keeps Ctrl+M for special maps when enabled in game.")
     default Keybind mapHotkey()
     {
         return Keybind.NOT_SET;
@@ -69,7 +71,7 @@ public interface OuterFrameConfig extends Config
             + "Right-click and choose Floating World Map or<br>"
             + "Fullscreen World Map to open that view in Reframe.<br>"
             + "Both open the same map in Fixed Mode.<br>"
-            + "Other globe actions stay unchanged.")
+            + "Special maps such as the Gauntlet stay with OSRS.<br>Other globe actions stay unchanged.")
     default boolean globeExpands()
     {
         return true;
@@ -78,7 +80,7 @@ public interface OuterFrameConfig extends Config
     @ConfigItem(position = 3, keyName = "fullScreenDefault", section = mapDisplay,
         name = "Fullscreen spans entire client",
         description = "By default, open the map across the entire RuneLite window,<br>"
-            + "including the black margins. The RuneLite sidebar stays visible.<br>"
+            + "including the margins. The RuneLite sidebar stays visible.<br>"
             + "Applies to the panel button, hotkey and OSRS globe shortcut.<br>"
             + "Leave off in Modern for a movable, resizable map.<br>"
             + "Fixed Mode already fills the game canvas and ignores this setting.")
@@ -211,7 +213,7 @@ public interface OuterFrameConfig extends Config
 
     @Range(min = 1, max = 9)
     @ConfigItem(position = 5, keyName = "defaultZoom", name = "Default zoom", section = mapDisplay,
-        description = "Zoom used by Center Map. 1 is far out and 9 is close up.")
+        description = "Zoom used by Reset Zoom and Center Map. 1 is far out and 9 is close up.")
     default int defaultZoom()
     {
         return 6;
@@ -314,13 +316,43 @@ public interface OuterFrameConfig extends Config
         return 0;
     }
 
-    @ConfigItem(position = 5, section = generalSettings, keyName = "bankSpacing", name = "\u00a0", description = "")
+    enum Background
+    {
+        BLACK("Black", 0x000000),
+        ESPRESSO("Espresso", 0x1F1916),
+        WALNUT("Walnut", 0x49382D),
+        SAND("Sand", 0xA38B71);
+
+        private final String label;
+        public final Color color;
+
+        Background(String label, int rgb)
+        {
+            this.label = label;
+            this.color = new Color(rgb);
+        }
+
+        @Override
+        public String toString()
+        {
+            return label;
+        }
+    }
+
+    @ConfigItem(position = 5, section = generalSettings, keyName = BACKGROUND, name = "Background",
+        description = "Choose a solid color for the margins around the game.")
+    default Background background()
+    {
+        return Background.ESPRESSO;
+    }
+
+    @ConfigItem(position = 6, section = generalSettings, keyName = "bankSpacing", name = "\u00a0", description = "")
     default Void bankSpacing()
     {
         return null;
     }
 
-    @ConfigItem(position = 6, section = generalSettings, keyName = "largeBank", name = "Large bank",
+    @ConfigItem(position = 7, section = generalSettings, keyName = "largeBank", name = "Large bank",
         description = "Use the chat area for extra bank rows.<br>Click a chat tab to show messages.<br>"
             + "Click the active tab again to expand the bank.")
     default boolean largeBank()
@@ -328,7 +360,7 @@ public interface OuterFrameConfig extends Config
         return true;
     }
 
-    @ConfigItem(position = 7, section = generalSettings, keyName = ALLOW_CHAT_MINIMIZATION, name = "Minimizable chat",
+    @ConfigItem(position = 8, section = generalSettings, keyName = ALLOW_CHAT_MINIMIZATION, name = "Minimizable chat",
         description = "Click the active tab to hide chat and enlarge the game view.<br>"
             + "Click a tab to reopen chat. With this on, closing the bank<br>"
             + "restores your previous chat visibility.")

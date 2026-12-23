@@ -9,6 +9,7 @@ import javax.swing.JLayer;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import net.runelite.api.Client;
+import net.runelite.api.GameState;
 import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
@@ -18,6 +19,7 @@ import net.runelite.api.events.MenuOpened;
 import net.runelite.api.events.PostMenuSort;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarClientID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.Keybind;
 import net.runelite.client.eventbus.EventBus;
 import org.junit.Before;
@@ -332,6 +334,52 @@ public class MapShortcutsTest
         {
             @Override public int getExtendedKeyCode() { return KeyEvent.VK_M; }
         };
+    }
+
+    @Test
+    public void specialGlobeActionsAndEnabledCtrlMAreLeftToTheGame() throws Exception
+    {
+        int ctrl = KeyEvent.CTRL_DOWN_MASK;
+        when(config.globeExpands()).thenReturn(true);
+        when(config.mapHotkey()).thenReturn(new Keybind(KeyEvent.VK_M, ctrl));
+        when(client.getGameState()).thenReturn(GameState.LOGGED_IN);
+        for (int bit : new int[]{VarbitID.PLAYER_IN_GAUNTLET, VarbitID.IN_CASTLE_DRAKAN_INSTANCE,
+            VarbitID.IN_SANGVESTI_INSTANCE})
+        {
+            when(client.getVarbitValue(bit)).thenReturn(1);
+            bus.post(new ClientTick());
+            String action = MapContext.globeAction(client);
+            assertNotNull(action);
+            press(1, 0);
+            assertFalse(click(entry(InterfaceID.Orbs.WORLDMAP, MenuAction.CC_OP, action)));
+            press(1, 0);
+            assertFalse(click(entry(InterfaceID.Orbs.WORLDMAP, MenuAction.CC_OP, "Floating World Map")));
+            var down = m(source, KeyEvent.KEY_PRESSED, ctrl);
+            shortcuts.keyPressed(down);
+            assertFalse(down.isConsumed());
+            var up = m(source, KeyEvent.KEY_RELEASED, ctrl);
+            shortcuts.keyReleased(up);
+            assertFalse(up.isConsumed());
+            when(client.getVarbitValue(bit)).thenReturn(0);
+        }
+        EventQueue.invokeAndWait(() -> {});
+        verifyNoInteractions(map, menu);
+        when(client.getVarbitValue(VarbitID.PLAYER_IN_GAUNTLET)).thenReturn(1);
+        when(client.getVarbitValue(VarbitID.SETTINGS_WORLD_MAP_HOTKEY_DISABLED)).thenReturn(1);
+        bus.post(new ClientTick());
+        var down = m(source, KeyEvent.KEY_PRESSED, ctrl);
+        shortcuts.keyPressed(down);
+        assertTrue(down.isConsumed());
+        shortcuts.keyReleased(m(source, KeyEvent.KEY_RELEASED, ctrl));
+        EventQueue.invokeAndWait(() -> {});
+        when(client.getVarbitValue(VarbitID.SETTINGS_WORLD_MAP_HOTKEY_DISABLED)).thenReturn(0);
+        when(config.mapHotkey()).thenReturn(new Keybind(KeyEvent.VK_M, 0));
+        bus.post(new ClientTick());
+        down = m(source, KeyEvent.KEY_PRESSED, 0);
+        shortcuts.keyPressed(down);
+        assertTrue(down.isConsumed());
+        EventQueue.invokeAndWait(() -> {});
+        verify(map, times(2)).openDefault();
     }
 
     @Test

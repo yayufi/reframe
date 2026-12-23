@@ -10,7 +10,7 @@ import static java.lang.Math.round;
 /** Convert between RuneLite game coordinates and the Swing map window's AWT desktop coordinates. */
 public final class MapPlacement {
     static final int MIN_WIDTH = 320, MIN_HEIGHT = 200;
-    public static final int DEFAULT_GAP = 18, MAX_GAP = 256;
+    public static final int DEFAULT_GAP = 0, MAX_GAP = 256;
     private static final int PAD = 8;
 
     private MapPlacement() {}

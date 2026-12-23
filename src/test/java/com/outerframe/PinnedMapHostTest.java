@@ -119,13 +119,15 @@ public class PinnedMapHostTest
         }
         assertEquals(Map.of(
             "", List.of("setupNote"),
-            "generalSettings", List.of("preset", "percent", "scaleSpacing", "dx", "dy", "bankSpacing", "largeBank", "allowChatMinimization"),
+            "generalSettings", List.of("preset", "percent", "scaleSpacing", "dx", "dy", "background",
+                "bankSpacing", "largeBank", "allowChatMinimization"),
             "map", List.of(OuterFrameConfig.MAP_OPT_IN, "mapHotkey", "globeExpands", "fullScreenDefault",
                 "zoomSpacing", "defaultZoom", "routeNote"),
             "mapPanelLayout", List.of("pinMapStrip", "verticalMap", "invertMapSide", "mapGap", "mapSizing", "lockMapSize")),
             visible);
         assertTrue(keys.contains("routeStyle"));
         assertFalse(keys.contains("routeHeading"));
+        assertTrue(keys.contains(OuterFrameConfig.BACKGROUND));
         assertFalse(keys.contains("guard"));
         assertFalse(keys.contains("resetMap"));
         assertFalse(keys.contains("mapLocked"));
@@ -144,7 +146,7 @@ public class PinnedMapHostTest
         assertEquals(Keybind.NOT_SET, defaults.mapHotkey());
         assertEquals(OuterFrameConfig.Preset.CLASSIC, defaults.preset());
         assertEquals(-2, OuterFrameConfig.Preset.OFF.percent);
-        assertEquals(18, defaults.mapGap());
+        assertEquals(0, defaults.mapGap());
         assertEquals(OuterFrameConfig.MapSizing.FIT, defaults.mapSizing());
         assertFalse(defaults.verticalMap());
         assertFalse(defaults.invertMapSide());

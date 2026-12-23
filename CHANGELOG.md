@@ -2,6 +2,30 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
+## 0.6.35
+
+### Game frame and overlays
+
+- Choose **Black**, **Espresso**, **Walnut** or **Sand** under **General Settings → Background**. Espresso is the default. Choose Black for the original look.
+- A thin border frames the game and joins the docked map at **0 px** panel padding. New profiles start at 0 px. Reframe keeps your saved padding.
+- RuneLite overlays and tooltips now appear above the docked map. A one-time tip per profile explains how to keep overlays aligned when resizing.
+- Reframe restores missing or invalid dropdown values so you can open settings without resetting your profile.
+
+### Map controls and search
+
+- **Center Map** appears in a fixed spot as soon as you stop following your character, even after a short drag.
+- **Zoom** becomes **Reset Zoom** when you change the zoom. Click it to restore your preferred zoom without losing your place. On a different floor, click the floor number or the gold arrow to return to your floor.
+- Search suggestions open above or below the field so you can see what you type. Up to eight suggestions are visible at once. Scroll for more.
+- Folded controls reopen at full width. The divider keeps its height in portrait mode.
+
+### Dungeons, raids and houses
+
+- Browsing and search now use only maps available on the OSRS world map. The **Full Map** entry and extra maps are no longer listed. Areas without a local map show an illustration, including a cottage in player-owned houses and a rolled parchment in raid rooms.
+- Choose **View Entrance** or **View Gielinor** to explore from an illustration. You can also right-click the artwork, search for a place or expand the map.
+- In both Gauntlets and supported quest areas, the minimap globe and **Ctrl+M** (if enabled in OSRS) open the game’s special map. A separate Reframe hotkey still opens Reframe.
+- The Tombs of Amascut pyramid now opens the correct lobby. Map tiles, markers and entrances also line up in Stalker Den, Charred Dungeon, Sunbleak Cave, Minotaurs’ Rest, Isle of Souls Dungeon and the Crumbling Tower basement.
+- When you use **View Entrance** or right-click to go back, the entrance icon turns gold if it’s visible. Hover over it for the name.
+
 ## [0.6.33](https://github.com/yayufi/reframe/tree/015f7e5a6c6718b09b9056d7e8b97eed6624c102) · Plugin Hub submission
 
 ### World map

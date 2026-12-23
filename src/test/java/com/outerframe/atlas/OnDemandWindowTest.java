@@ -32,6 +32,8 @@ import static org.mockito.Mockito.*;
 public class OnDemandWindowTest {
     static final class Preferences implements OuterFrameConfig {
         boolean pinned, preferFull, vertical, invert;
+        Background style = Background.ESPRESSO;
+        @Override public Background background() { return style; }
         int gap = 18;
         @Override public int mapGap() { return gap; }
         @Override public boolean invertMapSide() { return invert; }
@@ -147,7 +149,7 @@ public class OnDemandWindowTest {
         var capture = new BufferedImage(d.view.width, d.view.height, BufferedImage.TYPE_INT_ARGB);
         var g = capture.createGraphics();
         try {
-            assertNull(d.host.panelOverlay.render(g));
+            d.host.panelOverlay.paintDock(g);
         } finally {
             g.dispose();
         }
@@ -305,7 +307,7 @@ public class OnDemandWindowTest {
                 var capture = new BufferedImage(d.view.width, d.view.height, BufferedImage.TYPE_INT_ARGB);
                 var brush = capture.createGraphics();
                 try {
-                    d.host.panelOverlay.render(brush);
+                    d.host.panelOverlay.paintDock(brush);
                 } finally {
                     brush.dispose();
                 }
@@ -336,6 +338,28 @@ public class OnDemandWindowTest {
                 d.host.escape();
                 assertNull(mask.get());
                 verify(d.map, never()).setShape(any(java.awt.Shape.class));
+            }
+        });
+    }
+
+    @Test public void restoreCornersFollowBackgroundWithoutMovingTheDock() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                d.prefs.pinned = true;
+                d.sync();
+                Rectangle dock = new Rectangle(d.shown);
+                hideDock(d);
+                Rectangle button = new Rectangle(d.shown);
+                assertEquals(OuterFrameConfig.Background.ESPRESSO.color, d.layer.getView().getBackground());
+                for (OuterFrameConfig.Background style : OuterFrameConfig.Background.values()) {
+                    d.prefs.style = style;
+                    d.host.refreshRestoreBackground();
+                    assertEquals(style.color, d.layer.getView().getBackground());
+                    assertTrue(d.host.minimized());
+                    assertEquals(button, d.shown);
+                }
+                d.host.restore.doClick(0);
+                assertEquals(dock, d.shown);
             }
         });
     }
@@ -1135,7 +1159,7 @@ public class OnDemandWindowTest {
                             assertTrue(d.host.maximised);
                             assertEquals(!full, d.host.floating);
                             assertEquals(open, d.screen.sidebar.expanded);
-                            assertEquals(!open, d.screen.view.controlsFolded);
+                            assertEquals(open, d.screen.sidebar.body.isVisible());
                         }
                     }
                 }

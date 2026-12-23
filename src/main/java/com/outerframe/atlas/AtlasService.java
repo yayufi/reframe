@@ -72,9 +72,15 @@ public final class AtlasService implements PinnedMapHost.Window {
     final AtomicBoolean repaintPending = new AtomicBoolean();
     TileCache tiles;
     MapScreen screen;
-    BigWindow fullMap;
+    volatile BigWindow fullMap;
     IconLayer gameIcons;
+    // Location and game flags are captured together on the client thread.
     WorldPoint lastPlayer;
+    private WorldPoint approach;
+    private MapContext lastContext;
+    // The player can arrive before the map data. Resolve again on the EDT once it is available.
+    private WorldPoint pendingPlayer;
+    private MapContext pendingContext;
     private static final String STATIC_POINT = "net.runelite.client.plugins.worldmap.MapPoint";
     private static final String CLUE_POINT = "net.runelite.client.plugins.cluescrolls.ClueScrollWorldMapPoint";
     private static final String QUEST_POINT = "com.questhelper.tools.QuestHelperWorldMapPoint";
@@ -107,6 +113,7 @@ public final class AtlasService implements PinnedMapHost.Window {
         tiles = new TileCache(client, clientThread, io, this::tileLoaded, gson);
         screen = new MapScreen(tiles, config, () -> WorldData.NONE);
         fullMap = new BigWindow(client, screen);
+        fullMap.panelOverlay.attach(overlays);
         overlays.add(fullMap.panelOverlay);
         fullMap.resize.save = (key, value) -> configManager.setConfiguration(GROUP, key, value);
         routes = new ShortestPathBridge(plugins, bus, clientThread, () -> {
@@ -122,7 +129,7 @@ public final class AtlasService implements PinnedMapHost.Window {
             if (life.get() == started) {
                 checkGrave();
                 Player player = client.getLocalPlayer();
-                if (player != null) {
+                if (player != null && client.getGameState() == LOGGED_IN) {
                     updatePlayer(player);
                 }
             }
@@ -165,6 +172,9 @@ public final class AtlasService implements PinnedMapHost.Window {
             screen.view.setMapUnavailable(false);
             updateIcons(started, index.data);
             screen.setData(index.maps, index.data);
+            if (pendingPlayer != null) {
+                screen.view.setPlayer(pendingPlayer, MapContext.resolve(index.maps, pendingPlayer, pendingContext));
+            }
         });
     }
 
@@ -312,7 +322,8 @@ public final class AtlasService implements PinnedMapHost.Window {
             io.shutdownNow();
         }
         marks = List.of();
-        lastPlayer = null;
+        lastPlayer = approach = pendingPlayer = null;
+        lastContext = pendingContext = null;
         unlocks = null;
         unlocksDirty = true;
         watched = null;
@@ -323,8 +334,9 @@ public final class AtlasService implements PinnedMapHost.Window {
     }
 
     void screens(Consumer<MapScreen> change) {
+        int started = life.get();
         invokeLater(() -> {
-            if (screen != null) {
+            if (started == life.get() && screen != null) {
                 change.accept(screen);
             }
         });
@@ -336,7 +348,7 @@ public final class AtlasService implements PinnedMapHost.Window {
         var bridge = routes;
         if (bridge != null) bridge.tick();
         var player = client.getLocalPlayer();
-        if (player != null) {
+        if (player != null && client.getGameState() == LOGGED_IN) {
             updatePlayer(player);
             updateUnlocks();
         }
@@ -345,9 +357,18 @@ public final class AtlasService implements PinnedMapHost.Window {
     /** Keep RuneLite's current clue and quest points separate from route planning. */
     void updatePlayer(Player player) {
         var location = playerLocation(player);
-        if (location != null && !location.equals(lastPlayer)) {
-            lastPlayer = location;
-            screens(s -> s.view.setPlayer(location));
+        if (location != null) {
+            MapContext context = MapContext.detect(client, location, approach);
+            if (context == null || !context.house) approach = location;
+            if (!location.equals(lastPlayer) || !Objects.equals(context, lastContext)) {
+                lastPlayer = location;
+                lastContext = context;
+                screens(s -> {
+                    pendingPlayer = location;
+                    pendingContext = context;
+                    s.view.setPlayer(location, MapContext.resolve(s.view.maps, location, context));
+                });
+            }
         }
         updateMarks();
     }
@@ -474,9 +495,10 @@ public final class AtlasService implements PinnedMapHost.Window {
             var boat = client.getTopLevelWorldView().worldEntities().byIndex(view.getId());
             local = boat != null ? boat.transformToMainWorld(local) : null;
         }
-        if (local == null) {
-            return null;
-        }
+        if (local == null) return null;
+        // The new scene can still be settling during a LOGGED_IN transition.
+        var active = client.getWorldView(local.getWorldView());
+        if (active == null || active.isInstance() && active.getInstanceTemplateChunks() == null) return null;
         return WorldPoint.fromLocalInstance(client, local);
     }
 
@@ -557,16 +579,30 @@ public final class AtlasService implements PinnedMapHost.Window {
         if (game == LOGGED_IN) {
             unlocksDirty = true;
             lastQuestTick = ticks - QUEST_TICKS;
+            var player = client.getLocalPlayer();
+            if (player != null) updatePlayer(player);
+        }
+        if (game == LOADING && lastPlayer != null) {
+            lastPlayer = null;
+            lastContext = null;
+            screens(s -> {
+                pendingPlayer = null;
+                pendingContext = null;
+                s.view.setPlayer(null, null);
+            });
         }
         if (game == LOGIN_SCREEN || game == HOPPING || game == CONNECTION_LOST) {
             var bridge = routes;
             if (bridge != null) bridge.reset();
-            lastPlayer = null;
+            lastPlayer = approach = null;
+            lastContext = null;
             unlocks = null;
             marks = List.of();
             showGrave(null);
             screens(s -> {
-                s.view.setPlayer(null);
+                pendingPlayer = null;
+                pendingContext = null;
+                s.view.resetLocation();
                 s.setUnlocks(null);
             });
         }
@@ -583,6 +619,11 @@ public final class AtlasService implements PinnedMapHost.Window {
                 screens(s -> {
                     s.sidebar.placeWindow();
                     s.sidebar.window.repaint();
+                });
+                return;
+            case BACKGROUND:
+                screens(s -> {
+                    if (fullMap != null) fullMap.refreshRestoreBackground();
                 });
                 return;
             case SHOW_MAP_PANEL:
@@ -641,6 +682,16 @@ public final class AtlasService implements PinnedMapHost.Window {
         if (screen != null) {
             screen.view.repaint();
         }
+    }
+
+    @Override public Rectangle dockBounds() {
+        BigWindow w = fullMap;
+        return w == null ? null : w.panelOverlay.dockBounds();
+    }
+
+    @Override public void paintDock(Graphics2D g) {
+        BigWindow w = fullMap;
+        if (w != null) w.panelOverlay.paintDock(g);
     }
 
     /** Called only on the EDT. A null game is a temporary suspension. */

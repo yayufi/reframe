@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.concurrent.atomic.AtomicReference;
 import javax.swing.text.JTextComponent;
 import net.runelite.api.Client;
+import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
 import net.runelite.api.events.ClientTick;
@@ -33,6 +34,7 @@ final class MapShortcuts extends MouseAdapter implements KeyListener
     private final AtomicReference<Source> press = new AtomicReference<>();
     private volatile Source source = Source.DIRECT;
     private volatile boolean gameEditing;
+    private volatile boolean nativeShortcut;
     private boolean restoring;
     private int heldKey;
     private char heldChar = KeyEvent.CHAR_UNDEFINED;
@@ -137,7 +139,8 @@ final class MapShortcuts extends MouseAdapter implements KeyListener
         Source click = press.getAndSet(null);
         if (click == null || click == Source.BLOCKED || event.isConsumed() || !globeEnabled()) return;
         View option = nativeMap(event.getMenuEntry());
-        if (option == null) return;
+        // A stale menu or a swapped left click can still carry the ordinary action label.
+        if (option == null || MapContext.globeAction(client) != null) return;
         if (click == Source.DIRECT)
         {
             // A native map option may have been swapped to left-click. The player's
@@ -179,6 +182,10 @@ final class MapShortcuts extends MouseAdapter implements KeyListener
     @Subscribe
     public void onClientTick(ClientTick ignored)
     {
+        // The OSRS orb uses Ctrl+M for its special first operation in these instances.
+        // Keep the player's binding intact and let the original event reach the game.
+        nativeShortcut = client.getGameState() == GameState.LOGGED_IN
+            && MapContext.globeAction(client) != null && MapContext.permitsHotkey(client);
         Keybind bind = config.mapHotkey();
         if (bind == null || bind.getKeyCode() == KeyEvent.VK_UNDEFINED || !editingKey(bind))
         {
@@ -234,6 +241,11 @@ final class MapShortcuts extends MouseAdapter implements KeyListener
         if (code == KeyEvent.VK_UNDEFINED || Keybind.getModifierForKeyCode(code) != null)
         {
             return; // Never take a modifier alone, especially Shift used to plan routes.
+        }
+        if (nativeShortcut && code == KeyEvent.VK_M && e.getModifiersEx() == KeyEvent.CTRL_DOWN_MASK)
+        {
+            if (code == heldKey) clearHotkey();
+            return;
         }
         if (code == heldKey)
         {

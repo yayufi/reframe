@@ -127,6 +127,8 @@ public class MapSidebarTest {
                             screen.setRouteClear(route ? () -> fail("Unexpected route clear") : null);
                             layout(screen);
                             assertEquals(portrait, bar.vertical);
+                            if (portrait) assertEquals(33, bar.rail.getHeight());
+                            else assertEquals(22, bar.rail.getWidth());
                             checkRivetEnds(bar, !route || (!portrait && open), open);
                             assertClickable(bar.rail, screen);
                             if (route) assertClickable(screen.clearRoute, screen);
@@ -210,13 +212,13 @@ public class MapSidebarTest {
                     assertTrue(screen.view.getWidth() >= 82);
                     assertClearTerrain(screen);
                     for (JComponent control : new JComponent[]{screen.search, dock.region, dock.floor,
-                        dock.zoomIn, dock.zoomOut, dock.up, dock.down, dock.center, dock.icons, dock.window}) {
+                        dock.zoomIn, dock.zoomOut, dock.up, dock.down, dock.resetZoom, dock.icons, dock.window}) {
                         assertTrue(SwingUtilities.isDescendingFrom(control, screen));
                         Rectangle r = SwingUtilities.convertRectangle(control.getParent(), control.getBounds(), screen);
                         assertTrue(r.toString(), r.height >= 19 && r.width >= 22
                             && new Rectangle(size).contains(r));
                         assertTrue(dock.getBounds().contains(r));
-                        if (control == dock.center || control == dock.window || control == dock.icons) {
+                        if (control == dock.resetZoom || control == dock.window || control == dock.icons) {
                             assertCaptionFits((MapSidebar.RuneButton) control, r);
                         }
                     }
@@ -327,8 +329,8 @@ public class MapSidebarTest {
                     screen.setSize(width - BigWindow.EDGE * 2, (int) (width * 0.425) - BigWindow.TOP - BigWindow.BOTTOM);
                     layout(screen);
                     assertEquals("Palette at " + scale + "%", new Dimension(250, screen.getHeight()), screen.sidebar.getSize());
-                    assertEquals(new Dimension(148, 30), screen.sidebar.center.getSize());
-                    assertEquals(screen.sidebar.center.getSize(), screen.sidebar.floor.getSize());
+                    assertEquals(new Dimension(148, 30), screen.sidebar.resetZoom.getSize());
+                    assertEquals(screen.sidebar.resetZoom.getSize(), screen.sidebar.floor.getSize());
                 }
             } finally {
                 screen.stop();
@@ -379,7 +381,7 @@ public class MapSidebarTest {
             Rectangle clear = assertClickable(screen.clearRoute, screen);
             assertTrue(clear.x >= 0 && clear.x <= 4);
             assertEquals(dock.getY(), clear.y);
-            assertEquals(dock.expanded ? MapSidebar.RAIL : 33, clear.height);
+            assertEquals(new Dimension(112, 33), clear.getSize());
             assertEquals("Clear route", screen.clearRoute.getText());
             assertCaptionFits(screen.clearRoute, clear);
             assertEquals(clear.getMaxX(), rail.x, 4);
@@ -389,7 +391,7 @@ public class MapSidebarTest {
             assertEquals(0, rail.x);
         }
         assertEquals(dock.getY(), rail.y);
-        assertEquals(dock.expanded ? MapSidebar.RAIL : 33, rail.height);
+        assertEquals(33, rail.height);
         if (!dock.expanded) {
             assertEquals(33, dock.getHeight());
             assertFalse(dock.body.isVisible());
@@ -407,7 +409,7 @@ public class MapSidebarTest {
             assertTrue(rail.contains(screen.getWidth() / 2, rail.y + rail.height / 2));
             return;
         }
-        assertEquals(new Rectangle(rail.x, dock.getY(), screen.getWidth() - rail.x, MapSidebar.RAIL), rail);
+        assertEquals(new Rectangle(rail.x, dock.getY(), screen.getWidth() - rail.x, 33), rail);
         Rectangle icons = assertClickable(dock.icons, screen);
         Rectangle full = assertClickable(dock.window, screen);
         assertTrue(dock.getBounds().contains(icons));
@@ -423,14 +425,17 @@ public class MapSidebarTest {
         assertTrue(full.getMaxX() >= screen.getWidth() - 8);
         assertTrue(full.getMaxY() >= screen.getHeight() - 8);
         assertTrue(rail.getMaxY() <= icons.y);
-        assertEquals(106, dock.getHeight());
+        assertEquals(117, dock.getHeight());
         assertSideRows(screen, rail, icons, full);
         if (screen.clearRoute.isVisible()) {
             Rectangle clear = assertClickable(screen.clearRoute, screen);
             assertTrue(dock.getBounds().contains(clear));
             assertFalse(clear.intersects(rail));
             assertTrue(clear.getMaxX() < icons.x);
-            if (!clearInRail) assertEquals(icons.y, clear.y);
+            if (!clearInRail) {
+                assertEquals(icons.y, clear.y);
+                assertEquals(icons.height, clear.height);
+            }
         }
     }
 
@@ -438,7 +443,7 @@ public class MapSidebarTest {
     private static void assertSideRows(MapScreen screen, Rectangle rail, Rectangle icons, Rectangle full) {
         MapSidebar bar = screen.sidebar;
         Rectangle floor = assertClickable(bar.floor, screen);
-        Rectangle center = assertClickable(bar.center, screen);
+        Rectangle center = assertClickable(bar.resetZoom, screen);
         Rectangle up = assertClickable(bar.up, screen);
         Rectangle zoom = assertClickable(bar.zoomIn, screen);
         Rectangle search = assertClickable(screen.search, screen);
@@ -446,8 +451,8 @@ public class MapSidebarTest {
         assertTrue(rail.getMaxY() < center.y);
         assertTrue(center.getMaxY() + 5 <= floor.y);
         assertTrue(search.getMaxY() + 5 <= icons.y);
-        assertEquals("Center Map", bar.center.getText());
-        assertCaptionFits(bar.center, center);
+        assertEquals("Zoom", bar.resetZoom.getText());
+        assertCaptionFits(bar.resetZoom, center);
         assertRow(screen, center, assertClickable(bar.zoomOut, screen), zoom, search, menu);
         assertRow(screen, floor, assertClickable(bar.down, screen), up, icons, full);
         assertEquals(center.x, floor.x);
@@ -503,7 +508,7 @@ public class MapSidebarTest {
                         Rectangle map = screen.view.getBounds();
                         Rectangle icons = bar.icons.getBounds();
                         Rectangle full = bar.window.getBounds();
-                        Rectangle center = assertClickable(bar.center, screen);
+                        Rectangle center = assertClickable(bar.resetZoom, screen);
                         Rectangle floor = assertClickable(bar.floor, screen);
                         Rectangle entry = assertClickable(screen.search, screen);
                         int[] count = {0};
@@ -513,7 +518,7 @@ public class MapSidebarTest {
                         assertEquals(map, screen.view.getBounds());
                         assertEquals(icons, bar.icons.getBounds());
                         assertEquals(full, bar.window.getBounds());
-                        assertEquals(center, assertClickable(bar.center, screen));
+                        assertEquals(center, assertClickable(bar.resetZoom, screen));
                         assertEquals(floor, assertClickable(bar.floor, screen));
                         assertEquals(entry, assertClickable(screen.search, screen));
                         assertEquals(0, count[0]);
@@ -597,7 +602,7 @@ public class MapSidebarTest {
                     layout(screen);
                     assertEquals(!big,bar.vertical);
                     assertClearTerrain(screen);
-                    assertEquals(new Dimension(148,30),assertClickable(bar.center,screen).getSize());
+                    assertEquals(new Dimension(148,30),assertClickable(bar.resetZoom,screen).getSize());
                     assertEquals(new Dimension(148, big ? 30 : 36), assertClickable(bar.floor, screen).getSize());
                     Rectangle icons = assertClickable(bar.icons, screen);
                     assertTrue(bar.getBounds().contains(icons));
@@ -605,11 +610,11 @@ public class MapSidebarTest {
                         assertEquals(new Dimension(244, 238), assertClickable(bar.window, screen).getSize());
                         assertEquals(new Rectangle(1127, 0, 280, 541), bar.getBounds());
                         assertTrue(bar.getBounds().contains(bar.window.getBounds()));
-                        assertTrue(icons.getMaxY() < assertClickable(bar.center, screen).y);
+                        assertTrue(icons.getMaxY() < assertClickable(bar.resetZoom, screen).y);
                     } else {
                         assertFooter(screen);
-                        assertEquals(new Rectangle(0, 0, 569, 379), screen.view.getBounds());
-                        assertEquals(new Rectangle(0, 379, 569, 106), bar.getBounds());
+                        assertEquals(new Rectangle(0, 0, 569, 368), screen.view.getBounds());
+                        assertEquals(new Rectangle(0, 368, 569, 117), bar.getBounds());
                     }
                 }
             } finally {
@@ -774,7 +779,7 @@ public class MapSidebarTest {
                         assertTrue(screen.clearRoute.getBounds().getMaxX() < tab.x);
                     } else {
                         assertTrue(tab.x >= rail.getMaxX());
-                        assertTrue(tab.getMaxY() < assertClickable(bar.center, screen).y);
+                        assertTrue(tab.getMaxY() < assertClickable(bar.resetZoom, screen).y);
                     }
                     assertFalse(tab.intersects(rail));
                     assertFalse(tab.intersects(assertClickable(bar.window, screen)));
@@ -823,6 +828,37 @@ public class MapSidebarTest {
     }
 
     @Test
+    public void portraitRouteAndDividerShareTheFullClickHeightWhenOpenAndFolded() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            MapScreen screen = create();
+            var bar = screen.sidebar;
+            try {
+                screen.setSize(338, 485);
+                for (boolean open : new boolean[]{true, false, true}) {
+                    bar.setExpanded(open);
+                    layout(screen);
+                    Rectangle terrain = screen.view.getBounds();
+                    screen.setRouteClear(() -> {});
+                    layout(screen);
+                    assertEquals(terrain, screen.view.getBounds());
+                    assertEquals(new Rectangle(0, terrain.height, 112, 33), screen.clearRoute.getBounds());
+                    for (int y = terrain.height; y < terrain.height + 33; y++) {
+                        assertSame(screen.clearRoute, SwingUtilities.getDeepestComponentAt(screen, 111, y));
+                        assertSame(bar.rail, SwingUtilities.getDeepestComponentAt(screen, 112, y));
+                    }
+                    screen.clearRoute.doClick(0);
+                    layout(screen);
+                    assertEquals(open, bar.expanded);
+                    assertEquals(terrain, screen.view.getBounds());
+                    assertSame(bar.rail, SwingUtilities.getDeepestComponentAt(screen, 111, terrain.height + 32));
+                }
+            } finally {
+                screen.stop();
+            }
+        });
+    }
+
+    @Test
     public void portraitFoldKeepsOneDividerOnBothSidesWithoutMovingTheMapFrame() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             MapScreen screen = create();
@@ -836,7 +872,7 @@ public class MapSidebarTest {
                     Rectangle frame = screen.getBounds();
                     bar.setExpanded(true);
                     layout(screen);
-                    assertEquals(379, screen.view.getHeight());
+                    assertEquals(368, screen.view.getHeight());
                     bar.rail.doClick(0);
                     layout(screen);
                     assertFooter(screen);
@@ -891,7 +927,7 @@ public class MapSidebarTest {
                     layout(screen);
                     assertTrue(bar.expanded);
                     assertFooter(screen);
-                    assertEquals(73, map.height - screen.view.getHeight());
+                    assertEquals(84, map.height - screen.view.getHeight());
                     Rectangle icons = assertClickable(bar.icons, screen);
                     Rectangle full = assertClickable(bar.window, screen);
                     bar.icons.doClick(0);
@@ -990,8 +1026,8 @@ public class MapSidebarTest {
                     for (int browsing = 0; browsing <= 3; browsing++) {
                         screen.view.choosePlane(browsing);
                         bar.sync();
-                        assertEquals(player == browsing ? "My floor (" + player + ")" : "Floor " + browsing,
-                            bar.floor.getText());
+                        assertEquals("Floor " + browsing, bar.floor.getText());
+                        assertEquals(player != browsing, bar.floor.isEnabled());
                         if (player != browsing) {
                             assertTrue(bar.floor.getToolTipText().contains("your floor (" + player + ")"));
                             assertEquals(Cursor.HAND_CURSOR, bar.floor.getCursor().getType());
@@ -1002,24 +1038,24 @@ public class MapSidebarTest {
                             screen.setSize(dims);
                             layout(screen);
                             int w = bar.floor.getWidth(), h = bar.floor.getHeight();
-                            var metrics = bar.floor.getFontMetrics(GameSkin.BODY);
-                            int needed = metrics.stringWidth(bar.floor.getText()) + 8;
-                            if (player != browsing) {
-                                needed += metrics.stringWidth("My floor") + 20;
-                                if (bar.vertical && w < needed) {
-                                    // Compact return action keeps the floor number, arrow and destination.
-                                    needed = metrics.stringWidth(Integer.toString(browsing))
-                                        + metrics.stringWidth("My floor") + 28;
+                            assertTrue("Floor action too small at " + dims, w >= 82);
+                            var image = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+                            var g = image.createGraphics();
+                            try { bar.floor.printAll(g); } finally { g.dispose(); }
+                            int gold = 0;
+                            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+                                if (image.getRGB(x, y) == GameSkin.BRASS.getRGB()) {
+                                    assertTrue("Return arrow must stay left of the centered label", x < w / 2 - 18);
+                                    gold++;
                                 }
                             }
-                            assertTrue(dims + " width=" + w + " required=" + needed, w >= needed);
-                            assertTrue("Floor action too small at " + dims, w >= 82);
-                            var g = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB).createGraphics();
-                            try { bar.floor.printAll(g); } finally { g.dispose(); }
+                            if (player == browsing) assertEquals(0, gold);
+                            else assertTrue("No return arrow at " + dims, gold > 20);
                         }
                         bar.floor.doClick(0);
                         assertEquals(player, screen.view.plane);
-                        assertEquals("My floor (" + player + ")", bar.floor.getText());
+                        assertEquals("Floor " + player, bar.floor.getText());
+                        assertFalse(bar.floor.isEnabled());
                         assertFalse(screen.view.following);
                     }
                 }
@@ -1160,10 +1196,10 @@ public class MapSidebarTest {
                 layout(screen);
                 screen.view.setFollowing(false);
                 screen.search.setText("Lumbridge");
-                dock.center.doClick(0);
+                screen.view.centerAction.run();
                 assertTrue(screen.view.following);
                 assertTrue(screen.search.getText().isEmpty());
-                dock.center.doClick(0);
+                screen.view.centerAction.run();
                 assertTrue(screen.view.following);
                 assertFalse(screen.clearRoute.isVisible());
                 int[] cleared = {0};
@@ -1268,7 +1304,7 @@ public class MapSidebarTest {
                         assertEquals(size.toString(),3, b.x - a.x - a.width);
                         assertTrue(a.width <= 34 && a.width == b.width);
                     }
-                    Rectangle center = assertClickable(bar.center,screen), floor = assertClickable(bar.floor,screen);
+                    Rectangle center = assertClickable(bar.resetZoom,screen), floor = assertClickable(bar.floor,screen);
                     assertTrue(center.width <= 158);
                     Rectangle entry = SwingUtilities.convertRectangle(screen.search.getParent(),screen.search.getBounds(),screen);
                     Rectangle menu = assertClickable(bar.region,screen);
@@ -1296,7 +1332,7 @@ public class MapSidebarTest {
     }
 
     @Test
-    public void quickSearchOnlyHasAlphabeticalGroupsAndIncludesEveryMapOnce() throws Exception {
+    public void quickSearchGroupsEveryOfficialMapOnceAndExcludesFullMap() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             MapScreen screen = create();
             try {
@@ -1317,8 +1353,8 @@ public class MapSidebarTest {
                         actual.add(name);
                     }
                 }
-                java.util.Arrays.sort(names);
-                assertEquals(java.util.Arrays.asList(names),actual);
+                assertFalse(actual.contains("Full Map"));
+                assertEquals(java.util.List.of("Ardougne", "Beneath", "Castle", "Gielinor Surface", "Lumbridge", "Zulrah"), actual);
                 assertEquals(0,screen.quickSearch(null).getComponentCount());
             } finally {
                 screen.stop();

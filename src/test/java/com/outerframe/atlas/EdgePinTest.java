@@ -96,7 +96,7 @@ public class EdgePinTest {
         });
     }
 
-    @Test public void foldingAfterAPanKeepsCenterAvailableEvenIfPlayerComesIntoView() throws Exception {
+    @Test public void foldingAndUnfoldingKeepCenterAvailableEvenIfPlayerComesIntoView() throws Exception {
         onMap(s -> {
             var v = s.view;
             render(v);
@@ -115,10 +115,79 @@ public class EdgePinTest {
             render(v);
             assertNull(v.playerArrow);
             assertNotNull(v.centerButton);
-            assertFalse(v.centerButton.shape.intersects(v.visiblePlayer));
+            assertEquals(v.getWidth() / 2., v.centerButton.shape.getCenterX(), .5);
+            var fixed = v.centerButton.shape.getBounds();
             s.sidebar.setExpanded(true);
             render(v);
+            assertEquals(fixed, v.centerButton.shape.getBounds());
+        });
+    }
+
+    @Test public void smallPanNearbySearchAndFloorChangeOfferTheSameCenterButton() throws Exception {
+        onMap(s -> {
+            var v = s.view;
+            s.sidebar.setExpanded(true);
+            var player = new WorldPoint(3200, 3200, 1);
+            v.setPlayer(player);
+            v.jumpToPlayer();
+            v.panBy(5, -4);
+            v.finishPan();
+            render(v);
+            assertNull(v.playerArrow);
+            assertNotNull(v.centerButton);
+            var fixed = v.centerButton.shape.getBounds();
+            var at = new Point((int) fixed.getCenterX(), (int) fixed.getCenterY());
+            left(v, at, 0);
+            assertTrue(v.following);
+
+            v.focus(player.dx(1));
+            render(v);
+            assertNull(v.playerArrow);
+            assertEquals(fixed, v.centerButton.shape.getBounds());
+            left(v, at, 0);
+            assertTrue(v.following);
+
+            v.choosePlane(2);
+            render(v);
+            assertNull(v.playerArrow);
+            assertEquals(fixed, v.centerButton.shape.getBounds());
+            left(v, at, 0);
+            render(v);
+            assertTrue(v.following);
+            assertEquals(1, v.plane);
             assertNull(v.centerButton);
+        });
+    }
+
+    @Test public void zoomResetAndFloorReturnPreserveTheBrowsedPosition() throws Exception {
+        onMap(s -> {
+            var v = s.view;
+            var player = new WorldPoint(3200, 3200, 1);
+            v.setPlayer(player);
+            v.jumpToPlayer();
+            v.jumpOrAnimate(true, v.centerX, v.centerY, 4);
+            v.resetZoom();
+            assertTrue(v.following);
+            assertEquals(2, v.zoom, 0); // The test profile uses zoom setting 5.
+
+            v.panBy(21, 14);
+            v.finishPan();
+            double x = v.centerX, y = v.centerY;
+            v.choosePlane(3);
+            v.jumpOrAnimate(true, x, y, 4);
+            v.choosePlane(player.getPlane());
+            assertEquals(1, v.plane);
+            assertEquals(4, v.zoom, 0);
+            assertFalse(v.following);
+            v.zoomAt(-1, new Point(80, 70));
+            v.resetZoom();
+            v.step();
+            assertEquals(2, v.zoom, 0);
+            assertEquals(2, v.targetZoom, 0);
+            assertEquals(x, v.centerX, 0);
+            assertEquals(y, v.centerY, 0);
+            assertEquals(1, v.plane);
+            assertFalse(v.following);
         });
     }
 
@@ -148,21 +217,27 @@ public class EdgePinTest {
         });
     }
 
-    @Test public void centerButtonAvoidsNorthPointersAndQuestPinsInShortPanels() throws Exception {
+    @Test public void centerButtonStaysAboveNorthPointersAndQuestPinsEvenInShortPanels() throws Exception {
         onMap(s -> {
             var v = s.view;
             v.setPlayer(new WorldPoint(3200, 3600, 0));
             v.addWidget((g, w, h, bottom, hits) -> hits.add(
-                new java.awt.geom.RoundRectangle2D.Double(w / 2 - 16, 65, 32, 32, 6, 6),
+                new java.awt.geom.RoundRectangle2D.Double(w / 2 - 16, 18, 32, 32, 6, 6),
                 new WorldPoint(3200, 3550, 0), "Quest"));
             for (int[] size : new int[][]{{600, 320}, {300, 170}, {300, 82}, {115, 260}}) {
                 v.setSize(size[0], size[1]);
                 render(v);
                 assertNotNull(size[0] + " by " + size[1], v.centerButton);
                 assertTrue(v.contains((int) v.centerButton.shape.getCenterX(), (int) v.centerButton.shape.getCenterY()));
-                for (var control : v.controls) {
-                    assertFalse(v.centerButton.shape.intersects(control.shape.getBounds()));
-                }
+                var initial = v.centerButton.shape.getBounds();
+                Point at = new Point(size[0] / 2, 34);
+                assertTrue(v.controls.stream().anyMatch(c -> c.shape.contains(at)));
+                assertSame(v.centerButton, v.control(at));
+                v.panBy(-23, 18);
+                v.setPlayer(new WorldPoint(3190, 3220, 0));
+                render(v);
+                assertEquals(initial, v.centerButton.shape.getBounds());
+                assertSame(v.centerButton, v.control(at));
             }
         });
     }
@@ -189,7 +264,7 @@ public class EdgePinTest {
                         Point at = new Point((int)Math.round(edge.getX() - (label ? 22 * Math.cos(angle) : 0)),
                             (int)Math.round(edge.getY() - (label ? 22 * Math.sin(angle) - 4 : 0)));
                         assertNotNull(v.playerArrow);
-                        assertSame(v.playerArrow, v.control(at));
+                        assertSame(v.centerButton.shape.contains(at) ? v.centerButton : v.playerArrow, v.control(at));
                         left(v, at, 0);
                         assertEquals("", s.search.getText());
                         assertEquals(who.getX() + .5, v.centerX, 0);

@@ -257,8 +257,10 @@ public final class MarginDragTest {
                 overlays.add(panel);
                 frame(bus, renderer);
             }
-            int expected = (inside ? Color.CYAN : Color.BLACK).getRGB();
-            require(image.getRGB(bounds.x - 2, bounds.y) == expected, "Unexpected background");
+            int expected = (inside ? Color.CYAN : OuterFrameConfig.Background.ESPRESSO.color).getRGB();
+            // Sample away from the 3 px game trim when an infobox is just to its right.
+            int sampleX = bounds.x >= FRAME.x + FRAME.width ? bounds.x + bounds.width + 2 : bounds.x - 2;
+            require(image.getRGB(sampleX, bounds.y) == expected, "Unexpected background");
             require(image.getRGB(bounds.x + 3, bounds.y + 3) != expected, "Missing panel pixels");
         }
     }

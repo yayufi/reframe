@@ -14,9 +14,11 @@
 
 The frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. To enter a scale from 100% to 400%, choose **Custom** under **Classic scale** and enter the percentage below. Choosing a preset keeps your custom value. All scales keep the same proportions, with up to a pixel of rounding. **Auto** chooses a preset that also leaves space for the map panel when enabled. Where space permits, it budgets about 30% of the canvas height for a top or bottom map, or 25% of its width for a side map, up to the compact map size. The game stays at or above 100%. The plugin temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
 
+**Background.** Under **General Settings**, choose **Black**, **Espresso**, **Walnut** or **Sand**. **Espresso** is the default. Choose **Black** for the original appearance. The background fills the margins and the gap between the game and the docked map. Changing it keeps the game and map in place.
+
 **Horizontal offset** and **Vertical offset** start from the game’s position after Reframe makes room for the dock. If the map has already pushed the game up, the first negative step moves it farther up when space allows. Positive values move right or down. Reset both offsets to **0** to return to the fitted position.
 
-- **Alt + left-drag** moves a movable RuneLite overlay into a black margin. **Alt + right-click** resets it. To move an individual infobox, use **Shift + right-click → Detach** when offered, then move the detached group. Fixed drawings and game widgets have their own positioning rules.
+- **Alt + left-drag** moves a movable RuneLite overlay into a margin. **Alt + right-click** resets it. To move an individual infobox, use **Shift + right-click → Detach** when offered, then move the detached group. Fixed drawings and game widgets have their own positioning rules.
 - **Empty margins** always block ordinary presses and scrolling while the compact layout is active. Alt-drag, Shift + right-click, open context menus and the map panel stay interactive.
 - **Transparent Chatbox** is an in-game setting. With transparent messages visible, the world extends behind them and the camera recenters in the same 512 × 476 area used for minimized chat. The tabs stay in place. **Enable click-through in OSRS when using transparent chat.** Otherwise, messages can block clicks on the ground near your character. Reframe leaves this setting under your control. Opaque dialogues and input prompts temporarily restore the shorter view.
 - **Minimizable chat** starts off. Turn it on and click the active channel to fold your messages. The camera expands and recenters in a 512 × 476 area. The tabs, inventory, minimap and frame stay put. Click a channel to show messages again. The view stays tall with transparent chat and returns to 512 × 334 with opaque chat. Reopen chat manually if you disable this option while chat is already folded. An explicit previous choice to turn off Keep chat open carries forward.
@@ -40,10 +42,10 @@ Under **Map Options**, turn on **Enable Reframe's Map**. The map starts off on f
 
 **Set a shortcut for on-demand use.** Open **Map Options** in Reframe’s settings. Assign a key to **Map hotkey** or turn on **Use OSRS globe**. The hotkey starts unassigned. The globe shortcuts default to Reframe once the map is enabled. An explicit saved preference takes priority. Without a dock, you need at least one shortcut to open the map.
 
-- **Map hotkey** opens your preferred view or closes either view. The shortcut settings stay visible when the map is off, but only work when you enable the map. Choose an unused combination, such as **Ctrl+M** if it is available. A modifier by itself does nothing, and Esc is reserved for closing. While typing in map search or an active input prompt, ordinary letters go to the text field.
+- **Map hotkey** opens your preferred view or closes either view. The shortcut settings stay visible when the map is off, but only work when you enable the map. Choose an unused combination. OSRS can use **Ctrl+M** for special maps. A modifier by itself does nothing, and Esc is reserved for closing. While typing in map search or an active input prompt, ordinary letters go to the text field.
 - **Use OSRS globe** makes a left-click on the globe beside the minimap open Reframe’s map. The game's right-click menu keeps its entries. In Classic and Modern, choose **Floating World Map** or **Fullscreen World Map** to open that view directly. Other actions, including Ground Markers, pass through to their owners. Modified clicks and plugin callbacks pass through as well. Disable this option to leave both map entries to the game. Your previous setting carries over.
-- **Fullscreen spans entire client** starts off. Turn it on to open the map across the entire RuneLite window by default, including the black margins. The RuneLite sidebar stays visible. This applies to the panel button, hotkey and OSRS globe shortcut. The button reads **Fullscreen** when enabled. Fixed Mode ignores this preference and keeps it saved for Classic and Modern.
-- **Default zoom** applies to **Center Map** and to leaving either large view. The range is 1 to 9 and the default is 6.
+- **Fullscreen spans entire client** starts off. Turn it on to open the map across the entire RuneLite window by default, including the margins. The RuneLite sidebar stays visible. This applies to the panel button, hotkey and OSRS globe shortcut. The button reads **Fullscreen** when enabled. Fixed Mode ignores this preference and keeps it saved for Classic and Modern.
+- **Default zoom** applies to **Reset Zoom**, **Center Map** and leaving either large view. The range is 1 to 9 and the default is 6.
 
 ### Floating map
 
@@ -69,7 +71,7 @@ Click the divider to fold the controls. In **Portrait mode**, both rows fold awa
 
 **In Classic or Modern**, click the gold **Fullscreen** icon at the bottom right of the floating map, directly below the red **X**. This keeps the current location, zoom and route. Without a separate panel, the two icons sit in the control column on the same edge of the frame.
 
-The **You** and **Route** arrows and pins such as Quest Helper and clues move clear of visible buttons at the edge. You can click a displaced pin to focus its location or Shift-click it to route to its original target. Ordinary map landmarks stay on their geographic tiles. Pan the map slightly to see a landmark behind a control.
+The **You** and **Route** arrows and pins such as Quest Helper and clues move clear of fixed corner controls. You can click a displaced pin to focus its location or Shift-click it to route to its original target. Ordinary map landmarks stay on their geographic tiles. Pan the map slightly to see a landmark behind a control.
 
 ![The Quest Helper pin, route and player remain accessible beside the fullscreen icon](Corner-markers.png)
 
@@ -88,7 +90,7 @@ Select **Resizable - Classic Layout** in game, choose an active **Classic scale*
 
 | Setting | Effect |
 | --- | --- |
-| Panel padding | Gap between the game and the docked map, from 0 to 256 px. The default is 18 px. A previously saved value takes priority. Try 48 px at 110% game scale for a row of infoboxes. |
+| Panel padding | Gap between the game and the docked map, from 0 to 256 px. The default is 0 px. A previously saved value takes priority. Try 48 px at 110% game scale for a row of infoboxes. |
 | Panel size | **Compact** (default) follows the game width or height. **Fill to edge** extends the panel to the edge of the game canvas. **Resizable** lets you position and size the map yourself. |
 | Lock position and size | Keeps the Resizable window in place and prevents edge and corner resizing. Panning, zooming and the controls still work. Starts off. |
 
@@ -104,11 +106,17 @@ RuneLite and Dink screenshots automatically include the visible docked map. Mini
 
 **Leave room for overlays.** In Compact and Fill to edge, hold Alt and drag an infobox group into the gap. Increase padding if needed. On a small canvas, the panel shrinks first, then the gap narrows. If a panel cannot fit at the chosen edge, the map may temporarily use another edge or hide until there is room.
 
+RuneLite panels, infoboxes, menus and tooltips can appear above the dock. On desktops that lack support for shaped windows the dock may still intercept mouse input. A three-pixel trim surrounds the game. An aligned dock at zero padding shares the outline.
+
 ## Finding your way
 
-**Center Map** appears near the top of the map when you pan away from your character. With the controls folded, it stays available until tracking resumes. The button moves clear of pointers and quest pins, and shrinks to a gold crosshair if space is tight. Click it or the yellow **You** arrow to clear the search and return to your character on the current floor at your preferred zoom. Your route stays active.
+**Center Map** appears near the top of the map whenever tracking pauses, even after a short drag that leaves your character in view. It stays available with the panel open or folded until tracking resumes. The button stays in a fixed position over pins and arrows. Pan to uncover a marker. If space is tight, the button shrinks to a gold crosshair. Click it or the yellow **You** arrow to clear the search and return to your character on the current floor at your preferred zoom. Your route stays active.
 
-**Drag to pan** with the left, middle or right button. A middle-button click on its own has no action. Scroll the wheel or press **+** and **−** to zoom. Double-clicking the terrain leaves the zoom unchanged. The floor arrows browse levels. Click **My floor** to restore the player's floor. Click anywhere in **Search places**, including the magnifying glass, to type. The arrow opens the alphabetical list. Choosing a result goes directly to that location. Try Lumbridge, Varrock or Asgarnia Ice Cave.
+**Drag to pan** with the left, middle or right button. A middle-button click on its own has no action. Scroll the wheel or press **+** and **−** to zoom. Double-clicking the terrain leaves the zoom unchanged. When your zoom differs from your default, the **Zoom** label becomes a **Reset Zoom** button with a gold arrow. Click anywhere on the button to restore your preferred zoom without changing your location, floor or tracking mode.
+
+**Floor controls** show the level you’re viewing. Use **↓** and **↑** to change it. When the viewed floor differs from your character’s, a gold return arrow appears on the left. Click the arrow or the floor label to return to your floor and keep the same map position and zoom. Tracking stays paused until you use **Center Map**.
+
+**Search.** Click anywhere in **Search places**, including the magnifying glass, to type. Suggestions appear above or below the field, with up to eight visible at once. Scroll or use the arrow keys for more matches. The arrow next to the field opens the alphabetical list. Choosing a result goes directly to that location. Try Lumbridge, Varrock or Asgarnia Ice Cave.
 
 **Map Icons** opens the key. In **Portrait mode**, look for the four squares beside **Expand Map**. The **Icons** label appears when there’s room. Turn off unwanted icon groups using their checkboxes. Select a group name to change individual icons. Use **Back to Map** (**Back** on narrow panels) to restore the controls. The divider folds the controls away.
 
@@ -121,15 +129,21 @@ RuneLite and Dink screenshots automatically include the visible docked map. Mini
   </tr>
 </table>
 
+## Places without a standard chart
+
+- **Welcome home.** A cottage marks a player-owned house. Reframe can show the portal if it saw the approach. A direct teleport or a visit to another player's house can leave the entrance unknown.
+- **Native maps.** In the Gauntlet, Corrupted Gauntlet and the Castle Drakan and Sangvesti quest stages with special globe actions, use the globe beside the minimap. OSRS handles **Ctrl+M** if you have it enabled, even if you normally bind it to Reframe. Other Reframe hotkeys still open Reframe. Leaving restores ordinary globe behavior automatically. These transitions never change the saved bindings.
+- **Uncharted rooms.** A rolled parchment identifies locations such as raid rooms with no local chart. Mapped areas in the same complex still use their regular map.
+
+On an illustration, a wide button with a green crosshair and sky blue text fills the space used by both the zoom and floor rows. **View Entrance** goes to a known parent map. If there is no verified entrance, **View Gielinor** opens the surface overview. Right-clicking the artwork also works. **Expand Map** opens Gielinor near a known surface location or shows the overview. A place you have already selected or panned to stays in view when you expand. Search works throughout. **Center Map** brings you back to the current location without clearing a route.
+
 ## Finding a dungeon entrance
 
-Left-click a linked dungeon icon or choose a dungeon from search. Right-click the map terrain to move one map closer to the surface. A gold ring marks the entrance on that map. The result depends on the area in the center of the map, even if your character is far away. Right-drag pans without going up.
+Left-click a linked dungeon icon or choose a dungeon from search. Right-click the map terrain to move one map closer to the surface. The entrance icon turns gold if it is visible. Hover over it for the name. **Map Icons** filters still apply. The result depends on the area in the center of the map, even if your character is far away. Right-drag pans without going up.
 
 1. Search for **Asgarnia Ice Cave** and select it. Right-click once to see the surface entrance near Mudskipper Point.
 2. Try **Mor Ul Rek**. One right-click takes you to Karamja Dungeon. Another takes you to the volcano entrance.
-3. Use the map hotkey or **Esc** to return to your character. In a pinned panel you can also press **Center Map**.
-
-![Entrance on the surface after leaving Asgarnia Ice Cave](IceSurface.png)
+3. Use the map hotkey or **Esc** to return to your character. You can also click **Center Map** on the map itself.
 
 A map can contain several disconnected rooms. Pan to the room of interest first. Reframe uses the map center, floor and known connections to choose a way out. It does not check whether your character can use that entrance. If no verified path to the surface exists, the map shows a world overview with **No mapped entrance**. Reframe has no right-click menu on the map. Right-clicking the surface does nothing. The globe has its own menu as described above.
 
@@ -159,7 +173,7 @@ The route preview comes from Shortest Path. Gold shows walking, purple marks tra
 ## Coverage
 
 - The integrated renderer uses the World Map Plus picture set and overview images. Nearby images are cached in memory. The pictures are a snapshot. New areas or seasonal changes can look different until a new build updates the pictures. Reframe still needs the client's map definitions, key, labels and sprites.
-- The included catalogue covers 244 maps and 3,812 marker positions. The client provides the player position. Extra charts use their own projections. Some places lack links or have incomplete quest and skill requirements. Only linked icons take you inside. An unlinked icon may simply show a name or highlight its location.
+- Reframe uses the game's official world map coverage for display, search and navigation. The available maps depend on the game’s map definitions. Additional area records can supply location names for the illustrations. Some places lack links or have incomplete quest and skill requirements. Only linked icons take you inside. An unlinked icon may simply show a name or highlight its location.
 - Search covers places and landmarks. Item and monster search, the older map plugin’s party sharing, custom house and boat views and its route planner are inactive. Some shared source files and historical credits remain.
 - Pins need a visible image and a location from the other plugin. Hidden quest steps, overlays drawn directly on the game scene and uncharted instances can lack a usable map point. Reframe cannot reconstruct an undisclosed location.
 - No game account was used in the build checks. Windows behavior, live cache loading, plugin interactions and performance still need in-game verification.
