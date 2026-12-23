@@ -12,13 +12,11 @@ Choose your scale and position the game frame anywhere in RuneLite.
 
 **Missing Quick Search options in 0.6.35** — We’ve fixed this for the next update with shortcuts to official maps and entrances. For now, try typing a shorter name like **Barrows** in **Search places**.
 
-Overlays placed in the margins can drift over the game when you resize RuneLite.
-
 > **Tip from the Reframe devs**
 >
 > Want your overlays to stay in place when resizing? Shift + right-click an overlay and select **Overlay Origin → Minimap**.
 >
-> Repeat for each overlay you want to follow the minimap. RuneLite remembers the setting after you restart. If the window gets too narrow, widen it to restore the gap.
+> Repeat for each overlay you want to follow the game frame. RuneLite remembers the setting after you restart. If the window gets too narrow, widen it to restore the gap.
 
 ## Reframe in action
 
