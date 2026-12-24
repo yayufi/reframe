@@ -1,5 +1,7 @@
 # <img src="icon.png" alt="" width="40" height="40"> Reframe
 
+**December 24, 2026 — This guide previews Reframe 0.6.37, which is awaiting RuneLite review. The Combat & XP bar and overlay panels aren’t available on the Plugin Hub yet.**
+
 **Reframe** lets you place RuneLite overlays **outside the game frame**, keeping them in sight and out of the way.
 
 Enjoy the classic **765 × 503** fixed-mode experience at any scale, with the familiar proportions that make precise clicks, gear swaps and prayer flicks second nature.
