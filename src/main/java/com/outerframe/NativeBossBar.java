@@ -32,7 +32,7 @@ final class NativeBossBar
         this.client = client;
     }
 
-    // Called after the strip painted successfully on ABOVE_SCENE. Never hide
+    // Called after the strip painted successfully on UNDER_WIDGETS. Never hide
     // the widget with setHidden: the game's own HP update script reads that flag.
     void afterStrip(Graphics2D g, Rectangle bounds, TopHealth health)
     {

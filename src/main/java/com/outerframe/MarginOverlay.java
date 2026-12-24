@@ -61,7 +61,7 @@ final class MarginOverlay extends Overlay
         this.client = client;
         this.expanded = expanded;
         setPosition(OverlayPosition.DYNAMIC);
-        setLayer(OverlayLayer.ABOVE_SCENE);
+        setLayer(OverlayLayer.UNDER_WIDGETS);
         SceneClip.configure(this);
     }
 

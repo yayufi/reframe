@@ -8,7 +8,7 @@ import net.runelite.api.Client;
 import net.runelite.client.ui.overlay.Overlay;
 
 /**
- * A late background pass on the world layer. RuneLite resets Graphics2D's clip
+ * A single background pass before the widgets. RuneLite resets Graphics2D's clip
  * for each overlay, so clipping one overlay cannot constrain the next one.
  * The existing frame and trim instead mask any world drawings outside the scene.
  */
@@ -20,10 +20,10 @@ public final class SceneClip
 
     static void configure(Overlay background)
     {
-        // DYNAMIC on ABOVE_SCENE sorts in ascending priority. Object Indicators
-        // and Ground Markers use 0, Ground Items .25 and Tile Indicators .5.
-        // Normal panels and the interface layers are rendered afterwards.
-        background.setPriority(Overlay.PRIORITY_HIGHEST);
+        // UNDER_WIDGETS follows ABOVE_SCENE. Dynamic overlays draw in ascending
+        // priority, so cover world markers (including HIGH resource tiles) before
+        // RuneLite's HIGHEST widget feedback and the anchored panels that follow.
+        background.setPriority(Math.nextDown(Overlay.PRIORITY_HIGHEST));
     }
 
     static void paintMargins(Graphics2D g, Frame f, Client client)

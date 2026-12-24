@@ -2,7 +2,7 @@
 
 ## 0.6.37 verification notes
 
-All 522 automated tests across 72 suites passed against RuneLite 1.13.10, including a run from the packaged plugin JAR. The offline checks cover boss and target health, XP menu input, overlay panels, centered zoom and route updates. They do not confirm live encounter behavior.
+All 523 automated tests across 72 suites passed against RuneLite 1.13.10, including a run from the packaged plugin JAR. The offline checks cover boss and target health, XP menu input, overlay panels, scene marker clipping, centered zoom and route updates. They do not confirm live encounter behavior.
 
 ## 0.6.36 verification notes
 
