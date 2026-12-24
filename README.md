@@ -4,7 +4,7 @@
 
 **Reframe** lets you place RuneLite overlays **outside the game frame**, keeping them in sight and out of the way.
 
-Enjoy the classic **765 × 503** fixed-mode experience at any scale, with the familiar proportions that make precise clicks, gear swaps and prayer flicks second nature.
+Our gold standard is the classic **765 × 503** game frame that shaped Old School RuneScape’s gameplay and cutscenes. Reframe preserves the familiar proportions that make precise clicks, gear swaps and prayer flicks second nature.
 
 > **Tip from the Reframe devs**
 >
@@ -20,38 +20,25 @@ Enjoy the classic **765 × 503** fixed-mode experience at any scale, with the fa
 
 The whole screen is your canvas.
 
-[User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Large bank](#large-bank) · [Dockable world map](#dockable-world-map) · [Patch notes](CHANGELOG.md) · [Build and test](#development)
+Special thanks to RuneLite community member **[RuneNexusGroup](https://www.youtube.com/@RuneNexusGroup/shorts)** for his help and guidance.
+
+[User guide](docs/usage.md) · [Large bank](#large-bank) · [Patch notes](CHANGELOG.md) · [Build and test](#development)
 
 We'd like to thank everyone who has helped with testing and feedback so far.
 
-## Choose your layout
-
-Switch back to **Resizable - Modern Layout** and keep your frame, docked map and overlay panels. Use **Frame size** for the game area and RuneLite’s **Stretched Mode** for UI scaling.
-
-### Set up the classic view
-
-1. In Old School RuneScape, select **Resizable - Classic Layout**. Turn off **Transparent Chatbox** and **Transparent Side Panel** for the classic look.
-2. If you moved the chatbox, inventory or minimap in RuneLite, hold **Alt** and **right-click** each one to restore its default position.
-3. Choose a **Frame size** in Reframe.
-4. Hold **Alt** and drag a movable RuneLite overlay into a margin.
-
-Under **General Settings → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**.
-
-> **Prefer transparent chat?** Enable **click-through** in game so you can click the ground behind your messages.
-
 ## Combat & XP bar
 
-See boss and target HP side by side.
+Keep the fight in view with boss and target HP side by side above the game frame.
 
 <img src="docs/Combat-bar.svg" alt="Eldric the Ice King at 367/600 HP alongside an Ice elemental at 0/40 HP, with Strength and Hitpoints XP on the right" width="760">
 
-Track your three most recent skills, a single skill or Total XP.
+The XP bar sits above the game frame and tracks up to 3 recent skills. Click the bar to focus a single skill or Total XP.
 
-<img src="docs/XP-tracker.webp" alt="Hunter selected in the XP menu at level 90, with 36% progress and 354,352 XP to level 91" width="760">
+<img src="docs/XP-tracker.webp" alt="The full XP menu with Hunter selected at level 90, showing 36% progress and 354,072 XP to level 91" width="760">
 
 ## Large bank
 
-The **Large bank** option automatically minimizes chat while banking. Large bank and Minimizable chat apply only to Classic.
+The **Large bank** option automatically minimizes chat for fixed-style enjoyers.
 
 <img src="docs/Large-bank.webp" alt="Large bank with chat minimized, extra rows visible and Total XP above the minimap" width="760">
 
@@ -96,6 +83,18 @@ Search by name or use **Quick Search** to jump to a map, lobby or dungeon entran
 
 <img src="docs/Icon-filters.webp" alt="Map panel with all 29 Services icons checked and category controls on the right" width="760">
 
+*If map data is unavailable, let the game cache finish loading, then switch the map off and back on.*
+
+<details>
+<summary>Map credits and notices</summary>
+
+- The renderer and map catalogue adapt [World Map Plus](https://github.com/KingKj52/world-map-plus/tree/76908ed45f5e619fd5f1dd44f00c7f0c69404cb6) by KingKj52 ([license](src/main/resources/META-INF/LICENSE-World-Map-Plus.txt), [credits and data sources](src/main/resources/META-INF/NOTICE-World-Map-Plus.txt)). The [map tools](tools/maps/README.md) document the bundled snapshot.
+- Reframe adapts [Reimagined World Map](https://github.com/Maiz19/reimagined-world-map/tree/17ef7b27a812875a75614397d653dafba6990b11) by maiz ([license](src/main/resources/META-INF/LICENSE-Reimagined-World-Map.txt)) with changes to the controls, layout and integration with the game frame.
+- Game imagery belongs to Jagex Limited. The [Old School RuneScape Wiki](https://maps.runescape.wiki/osrs/) provided the original map imagery. See the [data notice](src/main/resources/com/outerframe/atlas/plus/DATA-LICENCE.txt) and [Jagex Fan Content Policy](https://legal.jagex.com/docs/policies/fan-content-policy).
+- [Third-party notices](src/main/resources/META-INF/map-notices.md) cover RuneLite, [Shortest Path](src/main/resources/META-INF/LICENSE-shortest-path), Jagex and OSRS Wiki materials.
+
+</details>
+
 ## Plugin compatibility
 
 Have feedback or want Reframe to support your plugin? Message `yayufi` on Discord or **Yayufi** in game.
@@ -105,7 +104,7 @@ Have feedback or want Reframe to support your plugin? Message `yayufi` on Discor
 <details>
 <summary>Build and run locally</summary>
 
-Use JDK 17. Clone the repository or extract the complete source ZIP before launching. The first run downloads Gradle and RuneLite dependencies. Framing activates only on OSRS revision 243.
+Use JDK 17. Clone the repository or extract the complete source ZIP before launching. The first run downloads Gradle and RuneLite dependencies. The classic layout activates only on OSRS revision 243.
 
 On Windows, run `Launch-Reframe.cmd` to open the development client or `Test-Reframe.cmd` to build and test without logging in.
 
@@ -124,8 +123,6 @@ See the [verification notes](docs/verification.md) for build details and known l
 <summary>Troubleshooting</summary>
 
 - **Launch fails.** Check that `JAVA_HOME` points to a JDK with `javac` and that the entire project has been extracted.
-- **Panel missing.** Check the game layout and revision, choose an active frame size, and check both **Enable Reframe's Map** and **Enable Docked Map**. Leave enough space in the margin.
-- **Map data unavailable.** Let the game cache finish loading, then switch the map off and back on.
 - **Files in use on Windows.** Close the development client first. If files stay locked, finish any other Gradle 8.10 builds before using the manual `Stop-Gradle.cmd` helper.
 
 </details>
@@ -140,10 +137,6 @@ Reframe’s source code is licensed under the [BSD 2-Clause license](LICENSE). G
 <summary>Contributors, data sources and license notices</summary>
 
 - The layout draws on [Fixed Resizable Hybrid](https://github.com/Lapask/fixed-resizable-hybrid/tree/f5cff9f1174d8d41a094a8d26d4c009eaee7af25) by Lapask ([notice](src/main/resources/META-INF/LICENSE-Fixed-Resizable-Hybrid.txt)) and [Letterbox](https://github.com/randall-hash/letterbox/tree/e257c644ab63cd3759efa5b6893ba08942d1cb65) by Randall Fiorentino ([notice](src/main/resources/META-INF/LICENSE-Letterbox.txt)).
-- The renderer and map catalogue adapt [World Map Plus](https://github.com/KingKj52/world-map-plus/tree/76908ed45f5e619fd5f1dd44f00c7f0c69404cb6) by KingKj52 ([license](src/main/resources/META-INF/LICENSE-World-Map-Plus.txt), [credits and data sources](src/main/resources/META-INF/NOTICE-World-Map-Plus.txt)). The [map tools](tools/maps/README.md) document the bundled snapshot.
-- Reframe adapts [Reimagined World Map](https://github.com/Maiz19/reimagined-world-map/tree/17ef7b27a812875a75614397d653dafba6990b11) by maiz ([license](src/main/resources/META-INF/LICENSE-Reimagined-World-Map.txt)) with changes to the controls, layout and integration with the game frame.
-- Game imagery belongs to Jagex Limited. The [Old School RuneScape Wiki](https://maps.runescape.wiki/osrs/) provided the original map imagery. See the [data notice](src/main/resources/com/outerframe/atlas/plus/DATA-LICENCE.txt) and [Jagex Fan Content Policy](https://legal.jagex.com/docs/policies/fan-content-policy).
-- [Third-party notices](src/main/resources/META-INF/map-notices.md) cover RuneLite, [Shortest Path](src/main/resources/META-INF/LICENSE-shortest-path), Jagex and OSRS Wiki materials.
 - The wrapper is distributed under the [Gradle license](gradle/GRADLE-LICENSE.txt) and [notice](gradle/GRADLE-NOTICE.txt).
 
 </details>
