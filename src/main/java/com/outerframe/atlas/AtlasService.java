@@ -715,8 +715,8 @@ public final class AtlasService implements PinnedMapHost.Window {
         }
     }
 
-    @Override public void syncPanels(Rectangle game, java.awt.Dimension canvas, PinnedMapHost.Mode mode,
-                                     PanelLayout panels) {
-        if (fullMap != null) fullMap.syncFrame(game, canvas, mode, panels);
+    @Override public void syncLayout(Rectangle game, java.awt.Dimension canvas, PinnedMapHost.Mode mode,
+                                     PanelLayout panels, Rectangle floater) {
+        if (fullMap != null) fullMap.syncFrame(game, canvas, mode, panels, floater);
     }
 }

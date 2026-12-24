@@ -1,9 +1,13 @@
 # Reframe user guide
 
+## Play in Modern
+
+Choose **Resizable - Modern Layout** in OSRS. In Reframe, choose a **Frame size**. Use RuneLite’s **Stretched Mode** to scale the interface. Modern keeps the in-game chat, bank, inventory and minimap.
+
 ## Set up the classic view
 
 1. In OSRS, select **Resizable - Classic Layout**. Turn off **Transparent Chatbox** and **Transparent Side Panel** for the classic look.
-2. In Reframe, set **Classic scale** to a size that feels comfortable.
+2. In Reframe, set **Frame size** to a size that feels comfortable.
 3. Hold **Alt** and drag RuneLite overlays into the margins.
 
 Use **Horizontal offset** and **Vertical offset** to move the game frame. Under **General Settings → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**.
@@ -35,7 +39,7 @@ Hold **Alt** and **right-click** the overlay, minimap, chatbox or inventory to r
 </details>
 
 <details>
-<summary>Chat while banking</summary>
+<summary>Chat while banking in Classic</summary>
 
 **Large bank** minimizes chat to show more rows. Click a chat tab to talk. Click the active tab again to get the extra rows back.
 
@@ -48,7 +52,7 @@ Turn on **Minimizable chat** to restore your previous chat state when the bank c
 
 - With **Panel padding** at its **0 px** default, the game and aligned dock share a thin frame. Increase the padding to leave a gap for overlays.
 - Set **Panel size** to **Resizable** and turn off **Lock position and size**. Drag the top grip to move the map or an edge to resize it.
-- If the dock is missing, check **Enable Docked Map** and make room by reducing **Classic scale** or enlarging RuneLite.
+- If the dock is missing, check **Enable Docked Map** and make room by reducing **Frame size** or enlarging RuneLite.
 
 </details>
 
@@ -84,12 +88,9 @@ Click the globe beside the minimap or assign a **Map hotkey** under **Map Option
 <details>
 <summary>Use the map in other layouts</summary>
 
-The classic frame and dock are exclusive to **Resizable - Classic Layout**. Use the OSRS globe or your map hotkey in either of these layouts.
+**Resizable - Modern Layout** supports the same dock. Without a dock, you can move and resize the floating map.
 
-- **Fixed Mode** fills the game area with the map.
-- **Resizable - Modern Layout** remembers the floating map’s position and size.
-
-Switch back to Classic to use your saved frame and dock settings.
+**Fixed Mode** opens the map over the game. Use the OSRS globe or your map hotkey.
 
 </details>
 

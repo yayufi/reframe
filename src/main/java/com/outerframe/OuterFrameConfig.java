@@ -37,7 +37,7 @@ public interface OuterFrameConfig extends Config
         + "<td nowrap style='padding-right:7px'>";
     String SUBSETTING_HELP = "</td></tr></table>";
 
-    @ConfigSection(name = "General Settings", description = "Set the game scale, position, background, bank and chat layout.",
+    @ConfigSection(name = "General Settings", description = "Set the frame size, position, background, bank and chat layout.",
         position = 0, closedByDefault = false)
     String generalSettings = "generalSettings";
 
@@ -57,7 +57,7 @@ public interface OuterFrameConfig extends Config
 
     @ConfigItem(position = 0, keyName = MAP_OPT_IN, name = MAP_TITLE, section = mapDisplay,
         description = "Uses bundled map pictures and game data on this client.<br>"
-            + "Dock it in Resizable - Classic or open it on demand in any layout.")
+            + "Dock it in Classic or Modern or open it on demand in any layout.")
     default boolean pinnedMap()
     {
         return false;
@@ -87,7 +87,7 @@ public interface OuterFrameConfig extends Config
         description = "By default, open the map across the entire RuneLite window,<br>"
             + "including the margins. The RuneLite sidebar stays visible.<br>"
             + "Applies to the panel button, hotkey and OSRS globe shortcut.<br>"
-            + "Leave off in Modern for a movable, resizable map.<br>"
+            + "In Modern without a dock, leave off for a movable map.<br>"
             + "Fixed Mode already fills the game canvas and ignores this setting.")
     default boolean fullScreenDefault()
     {
@@ -130,7 +130,7 @@ public interface OuterFrameConfig extends Config
 
     @ConfigItem(position = 0, keyName = SHOW_MAP_PANEL, name = "Enable Docked Map", section = mapPanelLayout,
         description = "Show the map in a margin beside the game.<br>Minimize hides the dock without moving the game.<br>"
-            + "Requires Resizable - Classic, Reframe's map and an active Classic scale.")
+            + "Requires Classic or Modern, Reframe's map and an active Frame size.")
     default boolean showMapPanel()
     {
         return false;
@@ -288,8 +288,7 @@ public interface OuterFrameConfig extends Config
         XL("250%", 250),
         TRIPLE("300%", 300),
         QUAD("400%", 400),
-        CUSTOM("Custom", -1),
-        AUTO("Auto", 0);
+        CUSTOM("Custom", -1);
 
         private final String label;
         final int percent;
@@ -314,18 +313,16 @@ public interface OuterFrameConfig extends Config
     @ConfigItem(position = -1, keyName = "setupNote", description = "",
         name = "<html><div style='padding-bottom:4px'><font color='#FFFFFF'><b>In-game instructions:</b></font></div>"
             + "<div style='padding-bottom:3px'><font color='#FFFFFF'>-<span style='font-size:6pt'>&nbsp;</span>"
-            + "Select [Resizable - Classic Layout]</font></div>"
+            + "Use Resizable Classic or Modern</font></div>"
             + "<font color='#FFFFFF'>-<span style='font-size:6pt'>&nbsp;</span>"
-            + "Disable [Transparent Chatbox]</font><br>&nbsp;</html>")
+            + "Modern supports Stretched Mode</font><br>&nbsp;</html>")
     default Void setupNote()
     {
         return null;
     }
 
-    @ConfigItem(position = 0, section = generalSettings, keyName = "preset", name = "Classic scale",
-        description = "100% (native) uses the original 765 x 503 game frame.<br>Off leaves the map available without changing the game layout.<br>"
-            + "Auto picks the largest preset that fits the window<br>"
-            + "with room for the margins and any visible map panel.")
+    @ConfigItem(position = 0, section = generalSettings, keyName = "preset", name = "Frame size",
+        description = "Classic scales the 765 x 503 game frame. Modern resizes the frame<br>and leaves scaling to Stretched Mode. Off keeps the map only.")
     default Preset preset()
     {
         return Preset.CLASSIC;
@@ -335,7 +332,7 @@ public interface OuterFrameConfig extends Config
     @Units(Units.PERCENT)
     @ConfigItem(position = 1, section = generalSettings, keyName = "percent",
         name = SUBSETTING + "Custom",
-        description = SUBSETTING_HELP + "Choose Custom under Classic scale.<br>Enter a value from 100% to 400%.")
+        description = SUBSETTING_HELP + "Choose Custom under Frame size.<br>Enter a value from 100% to 400%.")
     default int percent()
     {
         return 118;
@@ -400,7 +397,7 @@ public interface OuterFrameConfig extends Config
     }
 
     @ConfigItem(position = 7, section = generalSettings, keyName = "largeBank", name = "Large bank",
-        description = "Use the chat area for extra bank rows.<br>Click a chat tab to show messages.<br>"
+        description = "In Classic, use the chat area for extra bank rows.<br>Click a chat tab to show messages.<br>"
             + "Click the active tab again to expand the bank.")
     default boolean largeBank()
     {
@@ -408,7 +405,7 @@ public interface OuterFrameConfig extends Config
     }
 
     @ConfigItem(position = 8, section = generalSettings, keyName = ALLOW_CHAT_MINIMIZATION, name = "Minimizable chat",
-        description = "Click the active tab to hide chat and enlarge the game view.<br>"
+        description = "In Classic, click the active tab to hide chat and enlarge the view.<br>"
             + "Click a tab to reopen chat. With this on, closing the bank<br>"
             + "restores your previous chat visibility.")
     default boolean allowChatMinimization()

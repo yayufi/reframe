@@ -17,73 +17,48 @@ import static org.mockito.Mockito.*;
 public class ScaleTest
 {
     @Test
-    public void autoPreservesRoomAtCenter()
+    public void manualSizeOnlyShrinksWhenTheFrameWouldNotFit()
     {
-        assertEquals(150, ScalePlan.fit(0, 1647, 1008));
-        assertEquals(175, ScalePlan.fit(0, 1920, 1080));
-        assertEquals(200, ScalePlan.fit(0, 2560, 1440));
-        assertEquals(300, ScalePlan.fit(0, 3840, 2160));
-        assertEquals(100, ScalePlan.fit(0, 1010, 590));
-        assertEquals(118, ScalePlan.fit(118, 1647, 1008));
-        assertEquals(200, ScalePlan.fit(300, 1647, 1008));
+        assertEquals(118, ScalePlan.fit(118, 1647, 1008, 0));
+        assertEquals(200, ScalePlan.fit(300, 1647, 1008, 0));
+        assertEquals(100, ScalePlan.fit(125, 765, 503, 36));
+        assertEquals(125, ScalePlan.fit(125, 1366, 720, 36));
     }
 
     @Test
-    public void autoReservesAnActualMapMarginOnlyWhenEnabled()
+    public void everyActivePresetHasAnExplicitSize()
     {
-        assertEquals(150, ScalePlan.fit(0, 1642, 1008, false));
-        assertEquals(125, ScalePlan.fit(0, 1642, 1008, true));
-        assertEquals(150, ScalePlan.fit(150, 1642, 1008, true));
-        assertEquals(110, ScalePlan.fit(110, 1642, 1008, true));
-        assertEquals(100, ScalePlan.fit(0, 765, 503, true));
-        assertEquals(175, ScalePlan.fit(0, 2560, 1440, true));
-        assertEquals(118, ScalePlan.fit(0, 1366, 720, false));
-        assertEquals(100, ScalePlan.fit(0, 1366, 720, true));
-    }
-
-    @Test
-    public void autoReservesSpaceOnThePreferredAxis()
-    {
-        for (OuterFrameConfig.Snap edge : OuterFrameConfig.Snap.values())
+        for (OuterFrameConfig.Preset p : OuterFrameConfig.Preset.values())
         {
-            assertEquals(118, ScalePlan.fit(0, 1366, 720, false, edge));
-            assertEquals(125, ScalePlan.fit(125, 1366, 720, true, edge));
-            assertEquals(100, ScalePlan.fit(0, 765, 503, true, edge));
+            OuterFrameConfig choice = new OuterFrameConfig()
+            {
+                @Override public Preset preset() { return p; }
+                @Override public int percent() { return 137; }
+            };
+            int size = ScalePlan.request(choice);
+            if (p == OuterFrameConfig.Preset.OFF) assertTrue(size < 0);
+            else
+            {
+                assertTrue(size >= 100 && size <= 400);
+                if (p == OuterFrameConfig.Preset.CUSTOM) assertEquals(137, size);
+                assertEquals(size, ScalePlan.fit(size, 3840, 2160, 36));
+            }
         }
-        assertEquals(118, ScalePlan.fit(0, 1366, 720, true, OuterFrameConfig.Snap.LEFT));
-        assertEquals(118, ScalePlan.fit(0, 1366, 720, true, OuterFrameConfig.Snap.RIGHT));
-        assertEquals(100, ScalePlan.fit(0, 1366, 720, true, OuterFrameConfig.Snap.TOP));
-        assertEquals(100, ScalePlan.fit(0, 1366, 720, true, OuterFrameConfig.Snap.BOTTOM));
     }
 
     @Test
-    public void spacingAffectsOnlyAutoScaleWithPinnedMapEnabled()
-    {
-        OuterFrameConfig.Snap right = OuterFrameConfig.Snap.RIGHT;
-        assertEquals(118, ScalePlan.fit(0, 1366, 720, true, right, 40));
-        assertEquals(110, ScalePlan.fit(0, 1366, 720, true, right, 160));
-        assertEquals(118, ScalePlan.fit(0, 1366, 720, false, right, 160));
-        assertEquals(118, ScalePlan.fit(118, 1366, 720, true, right, 160));
-        assertEquals(118, ScalePlan.fit(0, 1642, 1008, true, OuterFrameConfig.Snap.TOP, 40));
-        assertEquals(110, ScalePlan.fit(0, 1642, 1008, true, OuterFrameConfig.Snap.TOP, 72));
-    }
-
-    @Test
-    public void autoMakesRoomForTallHorizontalMapsWithoutShrinkingManualOrUnpinnedLayouts()
+    public void horizontalDockRetainsItsMarginAtSelectedSizes()
     {
         for (OuterFrameConfig.Snap edge : new OuterFrameConfig.Snap[]{OuterFrameConfig.Snap.TOP, OuterFrameConfig.Snap.BOTTOM})
         {
-            // Canvas width and height, then Auto percentages with and without a pinned map.
             for (int[] sample : new int[][]{{1647, 1008, 125, 150}, {2560, 1440, 175, 200}, {3840, 2160, 250, 300}})
             {
                 int w = sample[0], h = sample[1], gap = 15;
-                int auto = ScalePlan.fit(0, w, h, true, edge, gap);
-                assertEquals(sample[2], auto);
-                assertEquals(sample[3], ScalePlan.fit(0, w, h, false, edge, gap));
-                assertEquals(sample[3], ScalePlan.fit(sample[3], w, h, true, edge, gap));
+                assertEquals(sample[2], ScalePlan.fit(sample[2], w, h, 0));
+                assertEquals(sample[3], ScalePlan.fit(sample[3], w, h, 0));
 
                 // Check the actual margin after aligning and rounding both game edges.
-                double factor = auto / 100.0;
+                double factor = sample[2] / 100.0;
                 Dimension logical = new Dimension((int) (w / factor), (int) (h / factor));
                 Frame frame = Frame.fit(logical.width, logical.height, 0, 0);
                 assertNotNull(frame);
@@ -98,7 +73,7 @@ public class ScaleTest
     }
 
     @Test
-    public void ultrawideAutoScaleLeavesRoomForThePanel()
+    public void ultrawideNativeSizeLeavesRoomForThePanel()
     {
         for (int[] monitor : new int[][]{{2560, 1080}, {3440, 1440}, {3840, 1600}, {5120, 1440}, {5120, 2160}})
         {
@@ -111,7 +86,7 @@ public class ScaleTest
                     int w = (int) (monitor[0] / dpi) - sidebar;
                     for (OuterFrameConfig.Snap edge : OuterFrameConfig.Snap.values())
                     {
-                        int percent = ScalePlan.fit(0, w, h, true, edge, MapPlacement.DEFAULT_GAP);
+                        int percent = ScalePlan.fit(100, w, h, 0);
                         double scale = 1.0 + (percent - 100) / 100.0;
                         Dimension logical = new Dimension((int) (w / scale), (int) (h / scale));
                         Frame frame = Frame.fit(logical.width, logical.height, 0, 0);
@@ -150,18 +125,15 @@ public class ScaleTest
         {
             for (int h : new int[]{503, 592, 768, 1008, 1080, 1440, 2160})
             {
-                for (int n = 99; n <= 400; n++)
+                for (int n = 100; n <= 400; n++)
                 {
-                    int total = ScalePlan.fit(n == 99 ? 0 : n, w, h);
+                    int total = ScalePlan.fit(n, w, h, 0);
                     double factor = 1.0 + (total - 100) / 100.0;
                     Frame f = Frame.fit((int)(w / factor), (int)(h / factor), 0, 0);
                     assertNotNull(f);
                     assertEquals(765, f.width);
                     assertEquals(503, f.height);
-                    if (n == 99 && total > 100)
-                    {
-                        assertTrue(f.x >= 160 && f.y >= 48);
-                    }
+                    assertTrue(total <= n && total >= 100);
                 }
             }
         }

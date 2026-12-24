@@ -4,6 +4,7 @@ import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,15 +17,12 @@ public final class PinnedMapHost
 {
     // A 765 x 503 canvas can be a native Fixed game, a small resizable
     // window or a Classic frame. The dimensions cannot identify the mode.
-    public enum Mode { CLASSIC, MODERN, FIXED }
+    public enum Mode { CLASSIC, MODERN, FIXED, FRAMED_MODERN }
 
     public interface Window
     {
         void syncFrame(Rectangle game, Dimension canvas, Mode mode);
-        default void syncPanels(Rectangle game, Dimension canvas, Mode mode, PanelLayout panels)
-        {
-            syncFrame(game, canvas, mode);
-        }
+        void syncLayout(Rectangle game, Dimension canvas, Mode mode, PanelLayout panels, Rectangle floater);
         void stop();
 
         // The client thread reads cached geometry and pixels only.
@@ -41,7 +39,21 @@ public final class PinnedMapHost
     private final Factory factory;
     private final AtomicBoolean pending = new AtomicBoolean();
     private final AtomicBoolean reload = new AtomicBoolean();
-    private volatile Frame frame;
+    // Publish the game and its native floating area together. A resize can
+    // change either one while Swing is still processing the previous frame.
+    private static final class Layout
+    {
+        final Frame frame;
+        final Rectangle floater;
+
+        Layout(Frame frame, Rectangle floater)
+        {
+            this.frame = frame;
+            this.floater = floater == null ? null : new Rectangle(floater);
+        }
+    }
+
+    private volatile Layout current = new Layout(null, null);
     private volatile boolean enabled;
     private volatile boolean closed;
     private volatile Window window;
@@ -61,13 +73,13 @@ public final class PinnedMapHost
     Rectangle dockBounds()
     {
         Window active = window;
-        return enabled() && frame != null && active != null ? active.dockBounds() : null;
+        return enabled() && current.frame != null && active != null ? active.dockBounds() : null;
     }
 
     void paintDock(Graphics2D g)
     {
         Window active = window;
-        if (enabled() && frame != null && active != null)
+        if (enabled() && current.frame != null && active != null)
         {
             active.paintDock(g);
         }
@@ -83,6 +95,17 @@ public final class PinnedMapHost
         schedule();
     }
 
+    /** A missing or stale widget during a layout switch should leave the
+     * native inventory and chat space clear. All coordinates are logical. */
+    public static Rectangle modernArea(Rectangle game, Rectangle floater)
+    {
+        if (floater != null && !floater.isEmpty() && game.contains(floater))
+        {
+            return new Rectangle(floater);
+        }
+        return new Rectangle(game.x, game.y, Math.max(1, game.width - 215), Math.max(1, game.height - 165));
+    }
+
     void layoutCanvas(int width, int height, Mode mode, Rectangle floater)
     {
         if (width <= 0 || height <= 0)
@@ -90,39 +113,28 @@ public final class PinnedMapHost
             layout(null);
             return;
         }
-        int x = 0, y = 0, w = width, h = height;
-        if (mode == Mode.MODERN)
-        {
-            if (floater != null && !floater.isEmpty() && floater.x >= 0 && floater.y >= 0
-                && floater.getMaxX() <= width && floater.getMaxY() <= height)
-            {
-                x = floater.x;
-                y = floater.y;
-                w = floater.width;
-                h = floater.height;
-            }
-            else
-            {
-                // During a layout switch the native parent can lag one frame.
-                // Use Modern's default inventory and chat insets until it settles.
-                w = Math.max(1, width - 215);
-                h = Math.max(1, height - 165);
-            }
-        }
-        Frame previous = frame;
-        if (previous == null || previous.mode != mode || previous.x != x || previous.y != y
-            || previous.width != w || previous.height != h
+        Rectangle area = new Rectangle(width, height);
+        if (mode == Mode.MODERN) area = modernArea(area, floater);
+        Frame previous = current.frame;
+        if (previous == null || previous.mode != mode || previous.x != area.x || previous.y != area.y
+            || previous.width != area.width || previous.height != area.height
             || previous.canvasWidth != width || previous.canvasHeight != height)
         {
-            layout(new Frame(width, height, x, y, w, h, mode));
+            layout(new Frame(width, height, area.x, area.y, area.width, area.height, mode));
         }
     }
 
     void layout(Frame next)
     {
-        if (next != frame)
+        layout(next, null);
+    }
+
+    void layout(Frame next, Rectangle floater)
+    {
+        Layout previous = current;
+        if (next != previous.frame || !Objects.equals(floater, previous.floater))
         {
-            frame = next;
+            current = new Layout(next, floater);
             if (enabled)
             {
                 schedule();
@@ -164,7 +176,8 @@ public final class PinnedMapHost
         {
             return;
         }
-        Frame f = frame;
+        Layout snapshot = current;
+        Frame f = snapshot.frame;
         try
         {
             if (window == null && f != null && !failed)
@@ -175,9 +188,9 @@ public final class PinnedMapHost
             {
                 Rectangle game = f == null ? null : new Rectangle(f.x, f.y, f.width, f.height);
                 Dimension canvas = f == null ? null : new Dimension(f.canvasWidth, f.canvasHeight);
-                if (f != null && f.panels != null)
+                if (f != null && (f.panels != null || f.mode == Mode.FRAMED_MODERN))
                 {
-                    window.syncPanels(game, canvas, f.mode, f.panels);
+                    window.syncLayout(game, canvas, f.mode, f.panels, snapshot.floater);
                 }
                 else
                 {

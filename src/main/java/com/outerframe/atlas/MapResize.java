@@ -13,7 +13,7 @@ import javax.swing.SwingUtilities;
 
 import static java.lang.Math.*;
 
-/** Direct manipulation of the Classic dock and Modern floating window on the EDT. */
+/** Direct manipulation of the dock and Modern floating window on the EDT. */
 final class MapResize extends MouseAdapter {
     private static final int GRIP_HALF = 45;
     private static final Point MOVE = new Point();
@@ -69,8 +69,11 @@ final class MapResize extends MouseAdapter {
     }
 
     private String stored() {
-        if (edge == null) return host.screen.config.mapModernBounds();
-        return sideDock() ? host.screen.config.mapVerticalBounds() : host.screen.config.mapHorizontalBounds();
+        return edge == null ? host.screen.config.mapModernBounds() : dockBounds(sideDock());
+    }
+
+    private String dockBounds(boolean vertical) {
+        return vertical ? host.screen.config.mapVerticalBounds() : host.screen.config.mapHorizontalBounds();
     }
 
     static Rectangle decode(String text) {
@@ -128,9 +131,11 @@ final class MapResize extends MouseAdapter {
         OuterFrameConfig config = host.screen.config;
         MapSizing mode = config.mapSizing();
         boolean free = mode == MapSizing.CUSTOM;
-        if (game == null || base == null && !free || view.width < MapPlacement.MIN_WIDTH
+        boolean noDock = base == null && (!free || decode(dockBounds(config.verticalMap())) == null);
+        if (game == null || noDock || view.width < MapPlacement.MIN_WIDTH
             || view.height < minimumHeight(free && config.verticalMap())) {
-            clear();
+            // When the dock cannot fit, keep an in-progress drag on the floating map.
+            if (!host.modernFloating()) clear();
             return null;
         }
         // A compact dock may temporarily fall back to another edge. A free window's
@@ -142,7 +147,7 @@ final class MapResize extends MouseAdapter {
     }
 
     Rectangle placeModern(Rectangle view, Rectangle nativeBounds) {
-        // A null edge distinguishes the floating map from either Classic dock.
+        // A null edge distinguishes the floating map from either dock.
         prepare(view, null, true);
         return placeFree(view, nativeBounds);
     }

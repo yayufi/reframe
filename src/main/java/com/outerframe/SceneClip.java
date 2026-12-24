@@ -39,7 +39,7 @@ public final class SceneClip
         {
             surround(g, background, 0, 0, f.canvasWidth, f.canvasHeight, f.x, f.y, f.width, f.height);
             border(g, f, background, dock);
-            if (client != null)
+            if (client != null && f.mode == PinnedMapHost.Mode.CLASSIC)
             {
                 cameraBars(g, f, client, height);
             }

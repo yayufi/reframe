@@ -4,6 +4,9 @@
 
 ## 0.6.37
 
+- Fixed an issue that let tile highlights and resource icons appear outside the game frame.
+- Switch back to **Resizable - Modern Layout** and keep your frame, docked map and overlay panels. Use RuneLite’s **Stretched Mode** for UI scaling.
+- **Frame size** replaces **Classic scale**. Saved **Auto** selections switch to **100%**. Your custom percentage stays saved.
 - See boss and target HP above the game. Track your three most recent skills, one skill or Total XP.
 - Add overlay panels to the left, right or bottom with or without the map. The dock starts off on new profiles.
 - Zoom in and out around the center of the map. Shortest Path routes now update as you move and take detours.

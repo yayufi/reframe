@@ -57,7 +57,7 @@ final class TopHud extends Overlay
     // Only geometry and click intent cross the EDT/client-thread boundary.
     synchronized void prepare(Frame frame, boolean menuOpen)
     {
-        Rectangle top = frame == null || frame.panels == null ? null : frame.panels.top;
+        Rectangle top = frame == null || frame.panels == null ? null : frame.panels.readout;
         if (top != null)
         {
             PanelLayout panels = frame.panels;

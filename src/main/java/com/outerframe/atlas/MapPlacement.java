@@ -9,7 +9,7 @@ import static java.lang.Math.round;
 
 /** Convert between RuneLite game coordinates and the Swing map window's AWT desktop coordinates. */
 public final class MapPlacement {
-    static final int MIN_WIDTH = 320, MIN_HEIGHT = 200;
+    public static final int MIN_WIDTH = 320, MIN_HEIGHT = 200;
     public static final int DEFAULT_GAP = 0, MAX_GAP = 256;
     private static final int PAD = 8;
 
@@ -20,43 +20,8 @@ public final class MapPlacement {
         return min(MAX_GAP, max(0, gap));
     }
 
-    /** Auto should leave a readable panel, even if another scale would fit a minimal one. */
-    public static boolean hasRoom(int width, int height, int logicalGameWidth, int logicalGameHeight, double scale) {
-        return hasRoom(width, height, logicalGameWidth, logicalGameHeight, scale, Snap.BOTTOM);
-    }
-
-    public static boolean hasRoom(int width, int height, int logicalGameWidth, int logicalGameHeight,
-                                  double scale, Snap snap) {
-        return hasRoom(width, height, logicalGameWidth, logicalGameHeight, scale, snap, DEFAULT_GAP);
-    }
-
-    public static boolean hasRoom(int width, int height, int logicalGameWidth, int logicalGameHeight,
-                                  double scale, Snap snap, int gap) {
-        gap = clampGap(gap);
-        int logicalWidth = (int) (width / scale);
-        int logicalHeight = (int) (height / scale);
-        if (logicalWidth < logicalGameWidth || logicalHeight < logicalGameHeight) {
-            return false;
-        }
-        // Use actual drawable pixels after RuneLite truncates the logical dimensions.
-        // Reserve a share of the host for the map, capped at its normal compact size
-        // on exceptionally tall/wide screens. Fall back to native scale in tight spaces.
-        boolean side = snap == Snap.LEFT || snap == Snap.RIGHT;
-        int host = side ? width : height;
-        int logical = side ? logicalWidth : logicalHeight;
-        int game = side ? logicalGameWidth : logicalGameHeight;
-        int minimum = side ? MIN_WIDTH : MIN_HEIGHT;
-        double stretch = (double) host / logical;
-        int spare = host - (int) Math.ceil(game * stretch);
-        int span = side ? (int) round((double) height * logicalGameHeight / logicalHeight)
-            : (int) round((double) width * logicalGameWidth / logicalWidth);
-        int target = min(desired(side, span), (int) round(host * (side ? .25 : .30)));
-        int budget = spare - gap - PAD;
-        return budget - oppositeMargin(budget - minimum, stretch) >= max(minimum, target);
-    }
-
     private static int oppositeMargin(int extra, double scale) {
-        // Keep the scale test and final placement in sync. An overlay still needs room opposite the map.
+        // Reserve some space for overlays opposite the map.
         return min((int) round(48 * scale), max(0, extra) / 3);
     }
 

@@ -4,15 +4,15 @@
 
 ## Layout
 
-**Switching layouts.** Reframe applies its game frame and dock only in **Resizable - Classic Layout**. In **Fixed Mode** and **Resizable - Modern Layout**, open the undocked map with your map hotkey or the OSRS globe. Switch back to Classic to use your saved scale and dock settings again.
+**Switching layouts.** Classic and Modern share the frame size, offsets and dock. Modern keeps the native chat, inventory, minimap and bank. RuneLite’s Stretched Mode controls scaling. The frame needs at least 765 × 503 logical pixels, so high stretch settings can raise the smallest displayed size.
 
-**Map only in Classic.** Choose **Classic scale → Off (map only)** to keep the original game layout and use the map on demand, even when **Enable Docked Map** is checked.
+**Map only.** Choose **Frame size → Off (map only)** to keep the original game layout and use the map on demand, even when **Enable Docked Map** is checked.
 
 **Compact game.** Select **Resizable - Classic Layout** in game. For the classic appearance, turn off **Transparent Chatbox** and **Transparent Side Panel**. The [in-game instructions](Setup.png) stay visible above **General Settings**, even when you collapse that section. Open a chat tab if you previously minimized chat. Disable Letterbox, Fixed Resizable Hybrid and other plugins that move the same widgets. Start with Stretched Mode off. If another map plugin takes over the minimap globe, choose one left-click handler.
 
 **Panel positions.** By default the minimap sits above the inventory and chat sits below the scene. RuneLite handles your saved positions and Alt-dragging within the game frame. **Alt + right-click** a moved widget to reset it. Green snap targets are shared between overlays and can appear outside the frame. The optional world map panel has separate layout controls.
 
-The frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. To enter a scale from 100% to 400%, choose **Custom** under **Classic scale** and enter the percentage below. Choosing a preset keeps your custom value. All scales keep the same proportions, with up to a pixel of rounding. **Auto** chooses a preset that also leaves space for the map panel when enabled. Where space permits, it budgets about 30% of the canvas height for a top or bottom map, or 25% of its width for a side map, up to the compact map size. The game stays at or above 100%. The plugin temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
+The Classic frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. To enter a scale from 100% to 400%, choose **Custom** under **Frame size** and enter the percentage below. Choosing a preset keeps your custom value. All scales keep the same proportions, with up to a pixel of rounding. The game stays at or above 100%. In Classic, Reframe temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
 
 **Background.** Under **General Settings**, choose **Black**, **Espresso**, **Walnut** or **Sand**. **Espresso** is the default. Choose **Black** for the original appearance. The background fills the margins and the gap between the game and the docked map. Changing it keeps the game and map in place.
 
@@ -21,8 +21,8 @@ The frame is 765 × 503 logical pixels, including a 512 × 334 scene above open,
 - **Alt + left-drag** moves a movable RuneLite overlay into a margin. **Alt + right-click** resets it. To move an individual infobox, use **Shift + right-click → Detach** when offered, then move the detached group. Fixed drawings and game widgets have their own positioning rules.
 - **Empty margins** always block ordinary presses and scrolling while the compact layout is active. Alt-drag, Shift + right-click, open context menus and the map panel stay interactive.
 - **Transparent Chatbox** is an in-game setting. With transparent messages visible, the world extends behind them and the camera recenters in the same 512 × 476 area used for minimized chat. The tabs stay in place. **Enable click-through in OSRS when using transparent chat.** Otherwise, messages can block clicks on the ground near your character. Reframe leaves this setting under your control. Opaque dialogues and input prompts temporarily restore the shorter view.
-- **Minimizable chat** starts off. Turn it on and click the active channel to fold your messages. The camera expands and recenters in a 512 × 476 area. The tabs, inventory, minimap and frame stay put. Click a channel to show messages again. The view stays tall with transparent chat and returns to 512 × 334 with opaque chat. Reopen chat manually if you disable this option while chat is already folded. An explicit previous choice to turn off Keep chat open carries forward.
-- **Large bank** starts with extra rows. Click any channel tab to bring back chat, switch channels normally, or click the active tab again to expand the bank. Search and quantity prompts temporarily take priority. Closing the bank clears the temporary fold. With **Minimizable chat** on, Reframe restores the open or minimized view you had before banking. Reframe leaves the game’s own chat preferences untouched.
+- **Minimizable chat** is a Classic option and starts off. Turn it on and click the active channel to fold your messages. The camera expands and recenters in a 512 × 476 area. The tabs, inventory, minimap and frame stay put. Click a channel to show messages again. The view stays tall with transparent chat and returns to 512 × 334 with opaque chat. Reopen chat manually if you disable this option while chat is already folded. An explicit previous choice to turn off Keep chat open carries forward.
+- **Large bank** starts with extra rows in Classic. Click any channel tab to bring back chat, switch channels normally, or click the active tab again to expand the bank. Search and quantity prompts temporarily take priority. Closing the bank clears the temporary fold. With **Minimizable chat** on, Reframe restores the open or minimized view you had before banking. Reframe leaves the game’s own chat preferences untouched.
 - The scene mask trims standard world drawings at the camera. A third-party plugin that draws later may still show marks outside it. Source plugins control hit targets.
 
 ## Combat & XP bar and overlay panels
@@ -37,16 +37,16 @@ The left, right and bottom **Overlay Panels** are optional. Each works with the 
 
 Under **Map Options**, turn on **Enable Reframe's Map**. For a dock, also turn on **Docked Map → Enable Docked Map**. Both start off on new profiles.
 
-| Game layout | Classic scale | Enable Docked Map | When you close the map |
+| Game layout | Frame size | Enable Docked Map | When you close the map |
 | --- | --- | --- | --- |
-| Resizable - Classic | Any active scale | On | The panel returns |
-| Resizable - Classic | Any active scale | Off | The map hides |
-| Resizable - Classic | Off (map only) | Ignored | The map hides |
-| Resizable - Modern or Fixed Mode | Any | Ignored | The map hides |
+| Resizable - Classic or Modern | Any active scale | On | The panel returns |
+| Resizable - Classic or Modern | Any active scale | Off | The map hides |
+| Resizable - Classic or Modern | Off (map only) | Ignored | The map hides |
+| Fixed Mode | Any | Ignored | The map hides |
 
 **Fixed Mode** has a single view. The floating map fills the game area, so there’s no extra **Fullscreen** button or **Exit Fullscreen** panel. Both globe choices and the map hotkey open the same map. Click **X**, press **Esc** or use your map hotkey again to close it.
 
-**In Classic**, click **−** to minimize the dock. A bronze **+** stays in the same spot. Click it to restore the dock. The game stays in place. Opening the map with any shortcut also restores an enabled dock when there’s room.
+**In Classic or Modern**, click **−** to minimize the dock. A bronze **+** stays in the same spot. Click it to restore the dock. The game stays in place. Opening the map with any shortcut also restores an enabled dock when there’s room.
 
 **Set a shortcut for on-demand use.** Open **Map Options** in Reframe’s settings. Assign a key to **Map hotkey** or turn on **Use OSRS globe**. The hotkey starts unassigned. The globe shortcuts default to Reframe once the map is enabled. An explicit saved preference takes priority. Without a dock, you need at least one shortcut to open the map.
 
@@ -57,7 +57,7 @@ Under **Map Options**, turn on **Enable Reframe's Map**. For a dock, also turn o
 
 ### Floating map
 
-In Classic, the floating view covers the whole game frame, including chat and inventory. The surrounding margins remain available for overlays. With Classic scale off, the game already occupies the whole game canvas, so there are no additional margins.
+In Classic, the floating view covers the whole game frame, including chat and inventory. The surrounding margins remain available for overlays. With Frame size off, the game already occupies the whole game canvas, so there are no additional margins.
 
 Click **Expand Map** on the dock to open the floating map. The same button becomes **Back to Dock**, or **Back** on a narrow portrait panel. Click **−** on the compass pad to close the floating map and hide the dock together.
 
@@ -71,7 +71,7 @@ The controls stay in the margin, where the old map area becomes a compass pad. D
 
 **Without a panel in Classic**, the controls occupy the inventory column. Reframe also uses this layout when the panel cannot fit or a manually placed panel overlaps the game. Your saved panel bounds stay unchanged.
 
-**In Resizable - Modern Layout**, the floating map first uses the space OSRS reserves for it. Drag the top grip to move it or drag a border or corner to resize it. Reframe saves your position and size when you release the mouse. A smaller RuneLite window temporarily limits the map to the available space. Changing the Classic dock settings has no effect on this view.
+**In Modern without a dock**, the map opens in the space OSRS reserves for it. Drag the top grip to move the map or an edge to resize it. Reframe remembers that position and size separately from your dock.
 
 Click the divider to fold the controls. In **Portrait mode**, both rows fold away. The arrows stay at the right end of the divider. If a route is active, **Clear route** stays on the left. Unfold it to see **Map Icons** again. Reframe remembers your choice when you reopen the map during the same session.
 
@@ -87,7 +87,7 @@ The **You** and **Route** arrows and pins such as Quest Helper and clues move cl
 
 ### Position the docked map
 
-Select **Resizable - Classic Layout** in game, choose an active **Classic scale** and open **Docked Map**. Turn on **Enable Docked Map** and choose a side with the two layout checkboxes.
+Select **Resizable - Classic Layout** or **Resizable - Modern Layout** in game, choose an active **Frame size** and open **Docked Map**. Turn on **Enable Docked Map** and choose a side with the two layout checkboxes.
 
 | Portrait mode | Switch sides | Starting position |
 | --- | --- | --- |

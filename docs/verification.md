@@ -2,7 +2,7 @@
 
 ## 0.6.37 verification notes
 
-All 523 automated tests across 72 suites passed against RuneLite 1.13.10, including a run from the packaged plugin JAR. The offline checks cover boss and target health, XP menu input, overlay panels, scene marker clipping, centered zoom and route updates. They do not confirm live encounter behavior.
+All 540 automated tests across 74 suites passed against RuneLite 1.13.10, including a run from the packaged plugin JAR. The offline checks cover switching between Classic and Modern, restoring Stretched Mode settings, dock placement, the floating map’s initial size and saved bounds, and migration from Auto to 100%. They also cover boss and target health, XP menu input, overlay panels, scene marker clipping, centered zoom and route updates. They do not confirm live encounter behavior.
 
 ## 0.6.36 verification notes
 

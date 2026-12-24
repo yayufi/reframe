@@ -177,21 +177,12 @@ public class PanelLayoutTest
         }
     }
 
-    @Test public void autoCountsBothColumnsAndBottomEvenWithNoDock()
-    {
-        assertEquals(150, ScalePlan.fit(0, 1920, 1080, false, Snap.BOTTOM, 0, 0, 2, false));
-        assertEquals(150, ScalePlan.fit(0, 1920, 1080, false, Snap.LEFT, 210, 32, 0, true));
-        assertEquals(175, ScalePlan.fit(0, 1920, 1080, false, Snap.TOP, 0, 0, 0, false));
-    }
-
     @Test public void scaleLimitUsesTheActualBarHeight()
     {
         settings.top = true;
-        assertEquals(200, ScalePlan.fit(200, 1600, 1070, false, Snap.BOTTOM, 0,
-            PanelLayout.topHeight(settings), 0, false));
+        assertEquals(200, ScalePlan.fit(200, 1600, 1070, PanelLayout.topHeight(settings)));
         settings.transparent = true;
-        assertEquals(198, ScalePlan.fit(200, 1600, 1070, false, Snap.BOTTOM, 0,
-            PanelLayout.topHeight(settings), 0, false));
+        assertEquals(198, ScalePlan.fit(200, 1600, 1070, PanelLayout.topHeight(settings)));
     }
 
     @Test public void fractionalScalingAndTightCanvasesNeverCoverTheGame()
@@ -243,12 +234,12 @@ public class PanelLayoutTest
         }
     }
 
-    @Test public void autoLeavesRoomForExtensionsAndNativeCanvasStaysUsable()
+    @Test public void manualSizeFitsExtensionsAndNativeCanvasStaysUsable()
     {
         for (Snap snap : Snap.values())
         {
             boolean portrait = snap == Snap.LEFT || snap == Snap.RIGHT;
-            int scale = ScalePlan.fit(0, 1890, 1053, true, snap, portrait ? 210 : 64, 32, 2, true);
+            int scale = ScalePlan.fit(110, 1890, 1053, 32);
             Dimension logical = new Dimension((int) (1890 / (scale / 100.0)), (int) (1053 / (scale / 100.0)));
             choose(15 | 64);
             settings.vertical = portrait;

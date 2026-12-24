@@ -5,6 +5,7 @@ import static javax.swing.SwingUtilities.*;
 import com.outerframe.OuterFrameConfig;
 import com.outerframe.OuterFrameConfig.Snap;
 import com.outerframe.PanelLayout;
+import com.outerframe.PinnedMapHost;
 import com.outerframe.PinnedMapHost.Mode;
 import com.outerframe.SceneClip;
 import java.awt.*;
@@ -27,7 +28,7 @@ class BigWindow {
     final MapScreen screen;
     final MapPanelOverlay panelOverlay;
     final MapResize resize = new MapResize(this);
-    private Rectangle game;
+    private Rectangle game, floatingArea;
     private PanelLayout panels;
     private Rectangle outline;
     private Dimension logicalCanvas;
@@ -120,10 +121,17 @@ class BigWindow {
     }
 
     void syncFrame(Rectangle game, Dimension canvasSize, Mode mode, PanelLayout panels) {
+        syncFrame(game, canvasSize, mode, panels, null);
+    }
+
+    void syncFrame(Rectangle game, Dimension canvasSize, Mode mode, PanelLayout panels, Rectangle floater) {
         if (disposed) {
             return;
         }
         this.mode = mode;
+        // A full-frame placeholder can appear while the new interface is loading.
+        floatingArea = mode == Mode.FRAMED_MODERN && game != null
+            ? PinnedMapHost.modernArea(game, game.equals(floater) ? null : floater) : null;
         // A free dock can stay pinned while the far edge of the game moves under its key.
         this.panels = panels;
         Rectangle nextOutline = panels == null ? game : panels.outline();
@@ -225,13 +233,17 @@ class BigWindow {
         return mode == Mode.FIXED;
     }
 
+    private boolean framed() {
+        return mode == Mode.CLASSIC || mode == Mode.FRAMED_MODERN;
+    }
+
     boolean modernFloating() {
-        return mode == Mode.MODERN && maximised && floating;
+        return (mode == Mode.MODERN || mode == Mode.FRAMED_MODERN) && maximised && floating;
     }
 
     boolean canMinimizeDock() {
         // A full-window map can cover the dock. A standalone map has no dock to hide.
-        return mode == Mode.CLASSIC && OuterFrameConfig.panelEnabled(screen.config)
+        return framed() && OuterFrameConfig.panelEnabled(screen.config)
             && (!maximised || screen.detached || (!floating && resize.sideDock() != null));
     }
 
@@ -249,8 +261,8 @@ class BigWindow {
     }
 
     boolean minimized() {
-        // Opening an undocked map in another layout leaves the Classic dock as it was.
-        return dockMinimized && mode == Mode.CLASSIC && !maximised;
+        // Opening an undocked map in another layout leaves the dock as it was.
+        return dockMinimized && framed() && !maximised;
     }
 
     void openDefault() {
@@ -591,8 +603,8 @@ class BigWindow {
             return;
         }
         canOpen = true;
-        boolean panel = mode == Mode.CLASSIC && OuterFrameConfig.panelEnabled(screen.config);
-        if (mode == Mode.CLASSIC && !panel) dockMinimized = false;
+        boolean panel = framed() && OuterFrameConfig.panelEnabled(screen.config);
+        if (framed() && !panel) dockMinimized = false;
         boolean minimized = minimized();
         if (!maximised && !panel) {
             hideWindow();
@@ -614,9 +626,13 @@ class BigWindow {
                 right = dock.getMaxX() > actual.getMaxX();
                 dock = new Rectangle(actual.x, dock.y, actual.width, dock.height);
             }
-        } else if (modernFloating()) {
-            actual = resize.placeModern(view, actual);
-        } else {
+        }
+        if (dock == null && modernFloating()) {
+            // The native area is only the starting size. MapResize gives the
+            // player's saved position and any drag in progress precedence.
+            Rectangle initial = floatingArea == null ? actual : MapPlacement.physical(floatingArea, logicalCanvas, view);
+            actual = resize.placeModern(view, initial);
+        } else if (!panel) {
             resize.clear();
         }
         if (!maximised && dock == null) {

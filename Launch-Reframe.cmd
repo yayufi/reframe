@@ -21,10 +21,11 @@ if errorlevel 1 (
 :java_ready
 echo Reframe 0.6.37 - local RuneLite development client
 echo Run Test-Reframe.cmd to check the plugin without logging in.
-echo The classic layout remains inactive outside OSRS revision 243.
-echo Select Resizable - Classic Layout in game. For the classic look, turn off
+echo Framing requires OSRS revision 243.
+echo Use Resizable - Classic or Modern in game. For the classic look, turn off
 echo Transparent Chatbox and Transparent Side Panel. With transparent chat on,
 echo the game view extends behind messages.
+echo In Modern, Frame size sets the game area. Use Stretched Mode to scale the UI.
 echo Disable Letterbox and Fixed Resizable Hybrid.
 echo General Settings - Background offers Black, Espresso (default), Walnut and Sand.
 echo All four backgrounds are solid. Panel padding defaults to 0 px.
@@ -36,19 +37,19 @@ echo Enable a left or right overlay panel to see the faceted stars.
 echo For exact boss HP, keep Show boss health overlay enabled in OSRS.
 echo Click the XP area above the minimap for Default, Total XP or a skill.
 echo Hover there and click X to clear only the XP display.
-echo Wide chat is automatic. Large bank is on by default.
+echo In Classic, wide chat is automatic and Large bank is on by default.
 echo Click a chat tab while banking to show chat. Click the same tab to expand the bank again.
 echo Minimizable chat is off by default.
 echo The map uses bundled map pictures and game data. No map service is needed.
 echo Enable Reframe's Map and set Map hotkey or enable Use OSRS globe.
 echo Enable Docked Map and a side panel to see the stone compass beside a horizontal dock.
 echo Fill panel corners widens the map instead. Resizable maps are independent.
-echo In Fixed Mode and Resizable - Modern Layout, the map opens without a dock.
-echo Return to Classic to restore your scale and dock. Set Classic scale to Off for map only.
+echo Enable Docked Map in Classic or Modern. Fixed Mode opens the map on demand.
+echo Set Frame size to Off for map only.
 echo Click the minus on the dock to hide it. Click the plus in the same spot to restore it.
 echo In Classic and Modern, use the bottom-right icon for Fullscreen.
 echo In Fixed Mode, both globe options open the same map.
-echo In Modern, move the map by its top grip and resize it by any edge.
+echo In Modern without a dock, move the map by its top grip or resize it by any edge.
 echo Click X, press Esc or use the map hotkey to close either map view.
 echo In an uncharted area, choose View Entrance, View Gielinor or Expand Map.
 echo In the Gauntlet, click the minimap globe for the native map. Ctrl+M also works if enabled in OSRS.

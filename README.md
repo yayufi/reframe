@@ -1,6 +1,6 @@
 # <img src="icon.png" alt="" width="40" height="40"> Reframe
 
-**December 24, 2026 — This guide previews Reframe 0.6.37, which is awaiting RuneLite review. The Combat & XP bar and overlay panels aren’t available on the Plugin Hub yet.**
+**December 24, 2026 — This guide previews Reframe 0.6.37, which is awaiting RuneLite review. Modern framing, the Combat & XP bar and overlay panels aren’t available on the Plugin Hub yet.**
 
 **Reframe** lets you place RuneLite overlays **outside the game frame**, keeping them in sight and out of the way.
 
@@ -24,11 +24,15 @@ The whole screen is your canvas.
 
 We'd like to thank everyone who has helped with testing and feedback so far.
 
-## Set up the classic view
+## Choose your layout
+
+Switch back to **Resizable - Modern Layout** and keep your frame, docked map and overlay panels. Use **Frame size** for the game area and RuneLite’s **Stretched Mode** for UI scaling.
+
+### Set up the classic view
 
 1. In Old School RuneScape, select **Resizable - Classic Layout**. Turn off **Transparent Chatbox** and **Transparent Side Panel** for the classic look.
 2. If you moved the chatbox, inventory or minimap in RuneLite, hold **Alt** and **right-click** each one to restore its default position.
-3. Choose a **Classic scale** in Reframe. **Auto** leaves room for the map panel when space allows.
+3. Choose a **Frame size** in Reframe.
 4. Hold **Alt** and drag a movable RuneLite overlay into a margin.
 
 Under **General Settings → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**.
@@ -47,7 +51,7 @@ Track your three most recent skills, a single skill or Total XP.
 
 ## Large bank
 
-The **Large bank** option automatically minimizes chat while banking.
+The **Large bank** option automatically minimizes chat while banking. Large bank and Minimizable chat apply only to Classic.
 
 <img src="docs/Large-bank.webp" alt="Large bank with chat minimized, extra rows visible and Total XP above the minimap" width="760">
 
@@ -101,7 +105,7 @@ Have feedback or want Reframe to support your plugin? Message `yayufi` on Discor
 <details>
 <summary>Build and run locally</summary>
 
-Use JDK 17. Clone the repository or extract the complete source ZIP before launching. The first run downloads Gradle and RuneLite dependencies. The classic layout activates only on OSRS revision 243.
+Use JDK 17. Clone the repository or extract the complete source ZIP before launching. The first run downloads Gradle and RuneLite dependencies. Framing activates only on OSRS revision 243.
 
 On Windows, run `Launch-Reframe.cmd` to open the development client or `Test-Reframe.cmd` to build and test without logging in.
 
@@ -120,7 +124,7 @@ See the [verification notes](docs/verification.md) for build details and known l
 <summary>Troubleshooting</summary>
 
 - **Launch fails.** Check that `JAVA_HOME` points to a JDK with `javac` and that the entire project has been extracted.
-- **Panel missing.** Check the game layout and revision, choose an active scale, and check both **Enable Reframe's Map** and **Enable Docked Map**. Leave enough space in the margin.
+- **Panel missing.** Check the game layout and revision, choose an active frame size, and check both **Enable Reframe's Map** and **Enable Docked Map**. Leave enough space in the margin.
 - **Map data unavailable.** Let the game cache finish loading, then switch the map off and back on.
 - **Files in use on Windows.** Close the development client first. If files stay locked, finish any other Gradle 8.10 builds before using the manual `Stop-Gradle.cmd` helper.
 

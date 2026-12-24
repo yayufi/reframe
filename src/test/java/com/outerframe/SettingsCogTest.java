@@ -242,7 +242,7 @@ public class SettingsCogTest
         MultiplexingPluginPanel muxer = (MultiplexingPluginPanel) list[0].getParent();
         JLabel pluginName = controls(list[0], JLabel.class)
             .filter(label -> "Reframe".equals(label.getText())).findFirst().orElseThrow();
-        assertTooltip(pluginName, "classic fixed view", "RuneLite overlays", "outside the game screen");
+        assertTooltip(pluginName, "Classic or Modern", "RuneLite overlays", "outside the game screen");
         OuterFrameConfig.Preset initialPreset = config.preset();
         JButton cog = controls(list[0], JButton.class)
             .filter(b -> "Edit plugin configuration".equals(b.getToolTipText())).findFirst().orElseThrow();
@@ -273,8 +273,8 @@ public class SettingsCogTest
             assertTrue(first.isVisible() && setup.isVisible());
             assertFalse(setup.getText().contains("In-game setup"));
             assertTrue(setup.getText().contains("<b>In-game instructions:</b>"));
-            assertTrue(setup.getText().contains("Select [Resizable - Classic Layout]"));
-            assertTrue(setup.getText().contains("Disable [Transparent Chatbox]"));
+            assertTrue(setup.getText().contains("Use Resizable Classic or Modern"));
+            assertTrue(setup.getText().contains("Modern supports Stretched Mode"));
             assertFalse(setup.getText().contains("click-through"));
             checkNote(setup, false);
             JLabel general = controls(settings, JLabel.class)
@@ -340,15 +340,16 @@ public class SettingsCogTest
             assertEquals(n == 1, config.topPanel());
             JLabel custom = controls(rows.getComponent(1), JLabel.class)
                 .filter(l -> l.getText().endsWith(">Custom")).findFirst().orElseThrow();
-            assertTooltip(custom, "Custom under Classic scale", "100% to 400%");
+            assertTooltip(custom, "Custom under Frame size", "100% to 400%");
             assertNull(manager.getConfiguration(GROUP, "setupNote"));
-            assertTooltip(scaleLabel, "game frame", "Auto", "largest preset", "map panel");
+            assertEquals("Frame size", scaleTitle);
+            assertTooltip(scaleLabel, "Classic", "Modern", "Stretched Mode", "game frame");
             String scaleTip = scaleLabel.getToolTipText().toLowerCase(Locale.ROOT);
+            assertFalse(scaleTip.contains("auto") || scaleTip.contains("largest preset"));
             assertFalse(scaleTip.contains("resizable") || scaleTip.contains("chatbox") || scaleTip.contains("click-through") || scaleTip.contains("setup"));
             int last = scale.getItemCount() - 1;
-            assertEquals(OuterFrameConfig.Preset.CUSTOM, scale.getItemAt(last - 1));
-            assertEquals(OuterFrameConfig.Preset.AUTO, scale.getItemAt(last));
-            assertEquals(List.of("Off (map only)", "100% (native)", "110%", "118%", "125%", "150%", "175%", "200%", "250%", "300%", "400%", "Custom", "Auto"),
+            assertEquals(OuterFrameConfig.Preset.CUSTOM, scale.getItemAt(last));
+            assertEquals(List.of("Off (map only)", "100% (native)", "110%", "118%", "125%", "150%", "175%", "200%", "250%", "300%", "400%", "Custom"),
                 Arrays.stream(OuterFrameConfig.Preset.values()).map(Object::toString).collect(Collectors.toList()));
             if (n == 0)
             {
@@ -357,9 +358,9 @@ public class SettingsCogTest
             else
             {
                 // Reopening the settings panel restores the saved enum key.
-                assertEquals("AUTO", manager.getConfiguration(GROUP, "preset"));
-                assertEquals(OuterFrameConfig.Preset.AUTO, scale.getSelectedItem());
-                assertEquals(OuterFrameConfig.Preset.AUTO, config.preset());
+                assertEquals("CUSTOM", manager.getConfiguration(GROUP, "preset"));
+                assertEquals(OuterFrameConfig.Preset.CUSTOM, scale.getSelectedItem());
+                assertEquals(OuterFrameConfig.Preset.CUSTOM, config.preset());
                 scale.setSelectedItem(initialPreset);
                 assertEquals(initialPreset, config.preset());
                 assertEquals(initialPreset.name(), manager.getConfiguration(GROUP, "preset"));
@@ -368,7 +369,7 @@ public class SettingsCogTest
             JCheckBox panelToggle = checkbox(settings, "Enable Docked Map");
             JLabel panelLabel = controls(panelToggle.getParent(), JLabel.class)
                 .filter(l -> "Enable Docked Map".equals(l.getText())).findFirst().orElseThrow();
-            assertTooltip(panelLabel, "margin beside the game", "active Classic scale");
+            assertTooltip(panelLabel, "margin beside the game", "active Frame size");
             String panelTip = panelLabel.getToolTipText().toLowerCase(Locale.ROOT);
             assertFalse(panelTip.contains("hotkey") || panelTip.contains("globe") || panelTip.contains("when off"));
             JLabel keyLabel = controls(settings, JLabel.class)
@@ -575,8 +576,8 @@ public class SettingsCogTest
             if (n == 0)
             {
                 scale.setSelectedIndex(last);
-                assertEquals(OuterFrameConfig.Preset.AUTO, config.preset());
-                assertEquals("AUTO", manager.getConfiguration(GROUP, "preset"));
+                assertEquals(OuterFrameConfig.Preset.CUSTOM, config.preset());
+                assertEquals("CUSTOM", manager.getConfiguration(GROUP, "preset"));
             }
             sections.forEach(b -> b.doClick(0));
             muxer.popState();
@@ -584,6 +585,11 @@ public class SettingsCogTest
     }
 
     private void open(boolean existing, String... missingKeys) throws Exception
+    {
+        openProfile(existing, false, missingKeys);
+    }
+
+    private void openProfile(boolean existing, boolean retiredAuto, String... missingKeys) throws Exception
     {
         ConfigManager manager = newProfile();
         if (existing)
@@ -615,7 +621,18 @@ public class SettingsCogTest
             manager.unsetConfiguration(GROUP, key);
             assertNull(manager.getConfiguration(GROUP, key));
         }
-        if (existing && missingKeys.length == 0)
+        if (retiredAuto)
+        {
+            manager.setConfiguration(GROUP, "preset", "AUTO");
+            manager.setConfiguration(GROUP, "percent", "137");
+            OuterFrameConfig repaired = new OuterFramePlugin().provideConfig(manager);
+            assertEquals("CLASSIC", manager.getConfiguration(GROUP, "preset"));
+            assertEquals(OuterFrameConfig.Preset.CLASSIC, repaired.preset());
+            assertEquals(137, repaired.percent());
+            assertEquals(302, repaired.dx());
+            assertEquals(-150, repaired.dy());
+        }
+        else if (existing && missingKeys.length == 0)
         {
             // An imported profile can reach the cog before the plugin is enabled.
             manager.setConfiguration(GROUP, "background", "INVALID_BACKGROUND");
@@ -639,7 +656,8 @@ public class SettingsCogTest
         });
         assertNull(manager.getConfiguration(GROUP, "routePlanner"));
         assertEquals(existing ? "ARROWS" : "TILES", manager.getConfiguration(GROUP, "routeStyle"));
-        assertEquals(existing ? "SMALL" : "CLASSIC", config.preset().name());
+        assertEquals(existing && !retiredAuto ? "SMALL" : "CLASSIC", config.preset().name());
+        if (retiredAuto) assertEquals(137, config.percent());
         assertEquals(existing ? 302 : 0, config.dx());
         assertEquals(existing ? -150 : 0, config.dy());
         assertEquals(!existing, config.largeBank());
@@ -821,6 +839,7 @@ public class SettingsCogTest
     }
 
     @Test public void cogOpensOnFreshProfile() throws Exception { open(false); }
+    @Test public void cogOpensAfterProvisioningRepairsRetiredAutoToNative() throws Exception { openProfile(true, true); }
     @Test public void cogPreservesExistingPreferencesAndRepairsMissingDefaults() throws Exception { open(true); }
     @Test public void cogOpensOnProfileWithoutBackground() throws Exception { open(true, "background"); }
     @Test public void cogOpensWithoutScale() throws Exception { open(false, "preset"); }
@@ -841,7 +860,7 @@ public class SettingsCogTest
             b.bind(MouseManager.class).toProvider(() -> mock(MouseManager.class));
             b.bind(OuterFrameConfig.class).toInstance(config);
         }).injectMembers(plugin);
-        manager.setConfiguration(GROUP, "preset", "AUTO");
+        manager.setConfiguration(GROUP, "preset", "MEDIUM");
         manager.setConfiguration(GROUP, "background", "WALNUT");
         manager.setConfiguration(GROUP, "mapSizing", "CUSTOM");
         bus.register(plugin);
@@ -851,7 +870,7 @@ public class SettingsCogTest
             assertEquals("ESPRESSO", manager.getConfiguration(GROUP, "background"));
             manager.setConfiguration(GROUP, "background", "UNKNOWN_COLOR");
             assertEquals("ESPRESSO", manager.getConfiguration(GROUP, "background"));
-            assertEquals("AUTO", manager.getConfiguration(GROUP, "preset"));
+            assertEquals("MEDIUM", manager.getConfiguration(GROUP, "preset"));
             assertEquals("CUSTOM", manager.getConfiguration(GROUP, "mapSizing"));
             manager.unsetConfiguration(GROUP, "preset");
             manager.unsetConfiguration(GROUP, "mapSizing");
@@ -868,11 +887,13 @@ public class SettingsCogTest
     public void providingSettingsPreservesSavedDropdowns() throws Exception
     {
         ConfigManager manager = newProfile();
-        manager.setConfiguration(GROUP, "preset", "AUTO");
+        manager.setConfiguration(GROUP, "preset", "CUSTOM");
+        manager.setConfiguration(GROUP, "percent", "137");
         manager.setConfiguration(GROUP, "background", "SAND");
         manager.setConfiguration(GROUP, "mapSizing", "CUSTOM");
         OuterFrameConfig config = new OuterFramePlugin().provideConfig(manager);
-        assertEquals(OuterFrameConfig.Preset.AUTO, config.preset());
+        assertEquals(OuterFrameConfig.Preset.CUSTOM, config.preset());
+        assertEquals(137, config.percent());
         assertEquals(OuterFrameConfig.Background.SAND, config.background());
         assertEquals(OuterFrameConfig.MapSizing.CUSTOM, config.mapSizing());
     }

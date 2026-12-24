@@ -98,10 +98,10 @@ final class MarginOverlay extends Overlay
                 }
                 if (hud != null && panels.top != null)
                 {
-                    hud.draw(g, panels.top);
+                    hud.draw(g, panels.readout);
                 }
             }
-            if (active != null)
+            if (active != null && f.mode == PinnedMapHost.Mode.CLASSIC)
             {
                 trim.draw(g, active, f, height, tall || expanded.getAsBoolean());
             }

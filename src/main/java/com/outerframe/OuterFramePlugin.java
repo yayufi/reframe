@@ -5,6 +5,7 @@ import com.outerframe.PinnedMapHost.Mode;
 import com.outerframe.atlas.AtlasService;
 import java.awt.Canvas;
 import java.awt.Container;
+import java.awt.Rectangle;
 import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.ChatMessageType;
@@ -43,7 +44,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 @PluginDescriptor(
     name = "Reframe",
     internalName = "reframe",
-    description = "Recreate the classic fixed view and place<br>RuneLite overlays outside the game screen.",
+    description = "Frame the Classic or Modern layout and place<br>RuneLite overlays outside the game screen.",
     tags = {
         "fixed", "mode", "classic", "hybrid", "ui", "hud", "viewport", "view", "center", "centre",
         "margins", "overlay", "overlays", "infobox", "letterbox", "layout", "compact", "resize",
@@ -79,14 +80,9 @@ public class OuterFramePlugin extends Plugin
 
     @Inject private ConfigManager configs;
     private volatile PinnedMapHost pinned;
-    private volatile OuterFrameConfig.Snap snap = OuterFrameConfig.Snap.BOTTOM;
-    private volatile int mapGap;
-    private volatile boolean showPanel;
     private volatile int topHeight;
     private volatile boolean showVirtualLevels;
     private volatile int xpTimeout;
-    private volatile int panelColumns;
-    private volatile boolean bottomPanel;
     private volatile TopHud hud;
     private volatile boolean mapOnly;
     private volatile NativeScale scaling;
@@ -183,15 +179,9 @@ public class OuterFramePlugin extends Plugin
     {
         background.setBackground(config.background());
         requested = ScalePlan.request(config);
-        boolean lockedDock = config.mapSizing() != OuterFrameConfig.MapSizing.CUSTOM;
-        mapGap = PanelLayout.gap(config.mapGap(), lockedDock && config.fillGap(), config.verticalMap());
         topHeight = PanelLayout.topHeight(config);
         showVirtualLevels = config.showVirtualLevels();
         xpTimeout = config.xpTimeout();
-        panelColumns = (config.leftPanel() ? 1 : 0) + (config.rightPanel() ? 1 : 0);
-        bottomPanel = config.bottomPanel();
-        snap = OuterFrameConfig.Snap.from(config);
-        showPanel = OuterFrameConfig.panelEnabled(config);
         mapOnly = config.preset() == OuterFrameConfig.Preset.OFF;
     }
 
@@ -552,7 +542,7 @@ public class OuterFramePlugin extends Plugin
             GameState state = client.getGameState();
             if (mapOnly)
             {
-                // Release the classic HUD once. Margin input and clipping use only this frame.
+                // Release the framed HUD once. Margin input and clipping use only this frame.
                 layout.release();
                 frame = null;
             }
@@ -588,34 +578,35 @@ public class OuterFramePlugin extends Plugin
             if (map != null && state != GameState.LOADING)
             {
                 Mode mode = frame == null && map.enabled() && state == GameState.LOGGED_IN ? standaloneMode() : null;
+                // Only the client thread can read OSRS widget bounds. Keep the floating
+                // area separate from the full game rectangle used by an expanded dock.
+                boolean modern = mode == Mode.MODERN || frame != null && frame.mode == Mode.FRAMED_MODERN;
+                Widget floater = modern && map.enabled() ? client.getWidget(InterfaceID.ToplevelPreEoc.FLOATER) : null;
+                Rectangle bounds = floater == null ? null : floater.getBounds();
                 if (mode != null)
                 {
-                    // Read the native floating area only on the client thread. The
-                    // map never moves this widget or writes the game's map settings.
-                    Widget floater = mode == Mode.MODERN ? client.getWidget(InterfaceID.ToplevelPreEoc.FLOATER) : null;
-                    map.layoutCanvas(client.getCanvasWidth(), client.getCanvasHeight(), mode,
-                        floater == null ? null : floater.getBounds());
+                    map.layoutCanvas(client.getCanvasWidth(), client.getCanvasHeight(), mode, bounds);
                 }
                 else
                 {
-                    map.layout(frame);
+                    map.layout(frame, bounds);
                 }
             }
             NativeScale current = scaling;
             if (current != null && state != GameState.LOADING)
             {
-                if (frame == null)
+                // Modern keeps RuneLite's own stretch settings and input translators.
+                if (frame == null || frame.mode != Mode.CLASSIC)
                 {
                     current.request(0);
                     return;
                 }
-                // Measure the unscaled host, never feed our scaled canvas back into Auto.
+                // Cap the requested Classic size against the unscaled window.
                 Canvas canvas = client.getCanvas();
                 Container host = canvas == null ? null : canvas.getParent();
                 if (host != null && host.getWidth() > 0 && host.getHeight() > 0)
                 {
-                    current.request(ScalePlan.fit(requested, host.getWidth(), host.getHeight(),
-                        showPanel && map != null && map.enabled(), snap, mapGap, topHeight, panelColumns, bottomPanel));
+                    current.request(ScalePlan.fit(requested, host.getWidth(), host.getHeight(), topHeight));
                 }
             }
         }
