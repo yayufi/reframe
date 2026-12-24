@@ -12,7 +12,7 @@ import static com.outerframe.atlas.BaseMap.SURFACE;
 import static java.awt.BasicStroke.*;
 import static com.outerframe.atlas.PoiType.*;
 import static java.awt.RenderingHints.*;
-import static com.outerframe.atlas.HousePlan.*;
+import static com.outerframe.atlas.HouseCoordinates.*;
 import static com.outerframe.atlas.TileCache.*;
 import static java.lang.Math.*;
 
@@ -142,8 +142,6 @@ class MapView extends JComponent {
     double zoom = 1;
     double targetX = centerX, targetY = centerY;
     double targetZoom = zoom;
-    Point anchorScreen;
-    Point2D anchorWorld;
     static final int STEP_MS = 15;
     final Timer animator = new Timer(STEP_MS, e -> step());
     long lastStep;
@@ -213,9 +211,9 @@ class MapView extends JComponent {
 
     public boolean shows(WorldPoint point) {
         // One's house: on the surface map, at its edge.
-        return point != null && maps != null && map != null && (HousePlan.contains(point.getX(), point.getY())
+        return point != null && maps != null && map != null && (HouseCoordinates.contains(point.getX(), point.getY())
             ? map.id == SURFACE || map.id == FULL : map.id == FULL
-            ? maps.find(point.getX(), point.getY()) != null || WorldMapMoves.drawn(point) != null
+            ? maps.find(point.getX(), point.getY()) != null
             : toDrawn(map.id, point) != null || maps.drawsGame(map, point));
     }
 
@@ -223,10 +221,10 @@ class MapView extends JComponent {
         if (map == null) {
             return drawn;
         }
-        if (HousePlan.contains(drawn.getX() - DRAWN_X + X, drawn.getY() - DRAWN_Y + Y)) {
+        if (HouseCoordinates.contains(drawn.getX() - DRAWN_X + X, drawn.getY() - DRAWN_Y + Y)) {
             return drawn.dx(X - DRAWN_X).dy(Y - DRAWN_Y);
         }
-        var game = map.id == FULL ? fromDrawnAnywhere(drawn) : WorldMapMoves.toWorld(map.id, drawn);
+        var game = map.id == FULL ? drawn : WorldMapMoves.toWorld(map.id, drawn);
         // Ground the map draws on another floor than it is walked on (the region table's floor lines): that floor.
         return maps == null ? game : maps.gameFloor(map, game, drawn.getPlane(), ground);
     }
@@ -242,11 +240,10 @@ class MapView extends JComponent {
         if (game == null || on == null) {
             return game;
         }
-        if (HousePlan.contains(game.getX(), game.getY())) {
+        if (HouseCoordinates.contains(game.getX(), game.getY())) {
             return game.dx(DRAWN_X - X).dy(DRAWN_Y - Y);
         }
-        var moved = on.id == FULL ? WorldMapMoves.drawn(game) : null;
-        var drawn = moved != null ? moved.point : on.id == FULL ? game : Objects.requireNonNullElse(toDrawn(on.id, game), game);
+        var drawn = on.id == FULL ? game : Objects.requireNonNullElse(toDrawn(on.id, game), game);
         // Ground the map draws on another floor than it is walked on (the region table's floor lines).
         int floor = on.maps == null ? -1 : on.maps.drawnFloor(on, game);
         return floor < 0 || floor == drawn.getPlane() ? drawn : new WorldPoint(drawn.getX(), drawn.getY(), floor);
@@ -358,7 +355,7 @@ class MapView extends JComponent {
             }
 
             public void mouseWheelMoved(MouseWheelEvent e) {
-                zoomAt(-e.getPreciseWheelRotation() * 0.5, e.getPoint());
+                zoomBy(-e.getPreciseWheelRotation() * 0.5);
             }
         };
         addMouseListener(mouse);
@@ -598,7 +595,6 @@ class MapView extends JComponent {
         targetHere();
         boolean interruptedZoom = zoom != targetZoom;
         targetZoom = zoom;
-        anchorScreen = null;
         setFollowing(false);
         if (interruptedZoom) stateChanged.run();
         moving = true;
@@ -610,87 +606,12 @@ class MapView extends JComponent {
         repaint();
     }
 
-    void zoomBy(double delta) {
-        zoomAt(delta, new Point(getWidth() / 2, getHeight() / 2));
-    }
-
     /** Restore the configured scale without moving the map or interrupting a search or follow. */
     void resetZoom() {
         if (noticeVisible() || waitingForLocation && following) return;
-        anchorScreen = null;
         zoom = targetZoom = playerZoom();
         stateChanged.run();
         repaint();
-    }
-
-    /** A boat in the scene: its models seen from above and its south-west, south-east and north-west corners (tiles). */
-    @RequiredArgsConstructor
-    static final class Boat {
-        /** Per face, north up in the deck's local units (128 a tile), the lower first: corners, height, colour. */
-        final List<double[]> faces;
-        /** Its deck's size in tiles. */
-        final int tilesX, tilesY;
-        final double[] corners;
-
-        /** A face's width seen from above: twice its area over its longest side. */
-        static double width(double[] f) {
-            double area = abs((f[2] - f[0]) * (f[5] - f[1]) - (f[4] - f[0]) * (f[3] - f[1]));
-            double longest = max(hypot(f[2] - f[0], f[3] - f[1]), max(hypot(f[4] - f[2], f[5] - f[3]),
-                hypot(f[0] - f[4], f[1] - f[5])));
-            return longest == 0 ? 0 : area / longest;
-        }
-
-        /**
-         * A boat at {@code scale} pixels a tile, north up, as the game's minimap shows one: its faces unsmoothed, the
-         * higher over the lower, with a dark edge a pixel wide round them. Ropes and faces seen edge on, thinner than
-         * half a pixel, are left out: only the edge round them showed (squiggles).
-         */
-        static BufferedImage picture(List<double[]> faces, int tilesX, int tilesY, int scale) {
-            int w = tilesX * scale, h = tilesY * scale;
-            var image = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-            var g = image.createGraphics();
-            g.scale(scale / 128.0, scale / 128.0);
-            var path = new Path2D.Double();
-            for (var f : faces) {
-                if (width(f) * scale / 128 >= 0.5) {
-                    path.reset();
-                    path.moveTo(f[0], f[1]);
-                    path.lineTo(f[2], f[3]);
-                    path.lineTo(f[4], f[5]);
-                    path.closePath();
-                    g.setColor(new Color((int) f[7], true));
-                    g.fill(path);
-                }
-            }
-            g.dispose();
-            // The edge: each clear pixel beside a drawn one.
-            int[] px = image.getRGB(0, 0, w, h, null, 0, w), out = px.clone();
-            for (int i = 0; i < px.length; i++) {
-                int x = i % w, y = i / w;
-                if (px[i] >>> 24 == 0 && (x > 0 && px[i - 1] >>> 24 != 0 || x < w - 1 && px[i + 1] >>> 24 != 0
-                    || y > 0 && px[i - w] >>> 24 != 0 || y < h - 1 && px[i + w] >>> 24 != 0)) {
-                    out[i] = 0xff000001;
-                }
-            }
-            image.setRGB(0, 0, w, h, out, 0, w);
-            return image;
-        }
-    }
-
-    List<Boat> boats = List.of();
-    /** Each boat's picture, by the faces it was made of. Swing thread. */
-    Map<List<double[]>, BufferedImage> boatPictures = new IdentityHashMap<>();
-
-    void setBoats(List<Boat> boats) {
-        boolean same = boats.size() == this.boats.size();
-        for (int i = 0; same && i < boats.size(); i++) {
-            same = boats.get(i).faces == this.boats.get(i).faces
-                && Arrays.equals(boats.get(i).corners, this.boats.get(i).corners);
-        }
-        if (!same) {
-            this.boats = boats;
-            repaint();
-        }
     }
 
     void setPlayer(WorldPoint player) {
@@ -733,7 +654,7 @@ class MapView extends JComponent {
     private void clearPresentation() {
         animator.stop();
         moving = dragging = centerPressed = rightPressed = false;
-        anchorScreen = pressed = lastDrag = null;
+        pressed = lastDrag = null;
         pressedButton = MouseEvent.NOBUTTON;
         pressedControl = hoveredControl = playerArrow = routeArrow = centerButton = null;
         routeFlag = null;
@@ -789,7 +710,7 @@ class MapView extends JComponent {
 
     /** Where "nearest" counts from: the player, in one's house its portal outside. */
     WorldPoint near() {
-        return player != null && HousePlan.contains(player.getX(), player.getY()) ? outside : player;
+        return player != null && HouseCoordinates.contains(player.getX(), player.getY()) ? outside : player;
     }
 
     /** The default zoom on the player: two to the third pixels a tile, setting 6. */
@@ -903,7 +824,6 @@ class MapView extends JComponent {
         if (jump) {
             animator.stop();
             moving = false;
-            anchorScreen = null;
             centerX = x;
             centerY = y;
             zoom = targetZoom = clampZoom(z);
@@ -916,7 +836,6 @@ class MapView extends JComponent {
     }
 
     void animateTo(double x, double y, double z) {
-        anchorScreen = null;
         targetZoom = clampZoom(z);
         double scale = pow(2, targetZoom);
         boolean sized = map != null && getWidth() > 0 && getHeight() > 0;
@@ -932,14 +851,13 @@ class MapView extends JComponent {
         animator.start();
     }
 
-    void zoomAt(double delta, Point at) {
+    /** Change only the scale. Keep the browsed centre or the player's latest follow destination. */
+    void zoomBy(double delta) {
         if (noticeVisible() || waitingForLocation && following) return;
         double next = clampZoom(targetZoom + delta);
         if (next == targetZoom) {
             return;
         }
-        anchorScreen = at;
-        anchorWorld = toWorld(at);
         targetZoom = next;
         moving = true;
         animator.start();
@@ -1001,29 +919,18 @@ class MapView extends JComponent {
         double dz = targetZoom - zoom;
         boolean done = !(abs(dz) > 0.002);
         zoom = done ? targetZoom : zoom + dz * ease;
-        if (anchorScreen != null) {
-            double scale = scale();
-            centerX = targetX = anchorWorld.getX() - (anchorScreen.x - getWidth() / 2.0) / scale;
-            centerY = targetY = anchorWorld.getY() + (anchorScreen.y - getHeight() / 2.0) / scale;
-            if (done) {
-                anchorScreen = null;
-            }
+        double dx = targetX - centerX, dy = targetY - centerY;
+        if (hypot(dx, dy) * scale() > 0.3) {
+            centerX += dx * ease;
+            centerY += dy * ease;
+            done = false;
         } else {
-            double dx = targetX - centerX, dy = targetY - centerY;
-            if (hypot(dx, dy) * scale() > 0.3) {
-                centerX += dx * ease;
-                centerY += dy * ease;
-                done = false;
-            } else {
-                centerX = targetX;
-                centerY = targetY;
-            }
+            centerX = targetX;
+            centerY = targetY;
         }
         clampCenter();
-        if (anchorScreen != null || done) {
-            targetHere();
-        }
         if (done) {
+            targetHere();
             animator.stop();
             moving = false;
         }
@@ -1094,7 +1001,6 @@ class MapView extends JComponent {
                 }
             }
             paintSpecial(g);
-            paintBoats(g);
             paintPlayer(g);
             if (hovered != null && hovered != selected) {
                 paintLabel(g, hovered);
@@ -1169,10 +1075,8 @@ class MapView extends JComponent {
         endLevel = level;
         if (targetZoom < zoom && animator.isRunning()) {
             double endScale = pow(2, targetZoom);
-            double x = anchorScreen == null ? targetX : anchorWorld.getX() - (anchorScreen.x - getWidth() / 2.0) / endScale;
-            double y = anchorScreen == null ? targetY : anchorWorld.getY() + (anchorScreen.y - getHeight() / 2.0) / endScale;
-            x = clampAxis(x, map.minX, map.maxX);
-            y = clampAxis(y, map.minY, map.maxY);
+            double x = clampAxis(targetX, map.minX, map.maxX);
+            double y = clampAxis(targetY, map.minY, map.maxY);
             endLevel = min(level, tileLevel(targetZoom));
             end = tilesInView(endLevel, x, y, endScale);
             while (endLevel > TileCache.MIN_ZOOM && !tiles.fits(this, count(end))) {
@@ -1377,7 +1281,7 @@ class MapView extends JComponent {
         }
         // Each stroke costs about 80 ns a pixel of line (fairy rings: 2.4-6.4 ms): no shadow while dragged or zoomed by
         // hand. Following the player keeps it, or it would blink each tick.
-        boolean shadow = !dragging && anchorScreen == null;
+        boolean shadow = !dragging && zoom == targetZoom;
         // Dashed: a random destination, or a locked one (grey).
         stroke(g, lockedLines, LOCKED_LINK, width, LINK_DASH, shadow);
         stroke(g, usableLines, color, width, selected.type.isRandomDestination() ? LINK_DASH : null, shadow);
@@ -1708,39 +1612,6 @@ class MapView extends JComponent {
         }
         var button = PlayerMarker.pointer(g, text, edge.getX(), edge.getY(), angle, 1, PlayerMarker.YELLOW, "You");
         playerArrow = new Control(button, centerAction, null, "Center Map");
-    }
-
-    /** Pixels a tile of the boat's picture: the minimap's look, blown up. */
-    static final int BOAT_SCALE = 8;
-
-    /**
-     * The boats on the surface as the game's minimap draws them, turned and placed as they lie: their pixels blown up
-     * unsmoothed, sharp squares (smoothed they blurred).
-     */
-    void paintBoats(Graphics2D g) {
-        if (boats.isEmpty() || plane != 0 || map == null || map.id != SURFACE && map.id != FULL) {
-            return;
-        }
-        var made = new IdentityHashMap<List<double[]>, BufferedImage>();
-        for (var boat : boats) {
-            var picture = boatPictures.get(boat.faces);
-            made.put(boat.faces, picture != null ? picture
-                : Boat.picture(boat.faces, boat.tilesX, boat.tilesY, BOAT_SCALE));
-            paintBoat(g, boat, made.get(boat.faces));
-        }
-        boatPictures = made;
-    }
-
-    void paintBoat(Graphics2D g, Boat boat, BufferedImage boatPicture) {
-        double[] c = boat.corners;
-        double sx = screenX(c[0]), sy = screenY(c[1]), ex = screenX(c[2]), ey = screenY(c[3]);
-        double nx = screenX(c[4]), ny = screenY(c[5]);
-        double pw = boatPicture.getWidth(), ph = boatPicture.getHeight();
-        var d = (Graphics2D) g.create();
-        d.setRenderingHint(KEY_INTERPOLATION, VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        d.drawImage(boatPicture, new AffineTransform((ex - sx) / pw, (ey - sy) / pw, (sx - nx) / ph, (sy - ny) / ph, nx,
-            ny), null);
-        d.dispose();
     }
 
     boolean obstructed(double x, double y, double w, double h) {

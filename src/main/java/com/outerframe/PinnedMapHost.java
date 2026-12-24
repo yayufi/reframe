@@ -21,6 +21,10 @@ public final class PinnedMapHost
     public interface Window
     {
         void syncFrame(Rectangle game, Dimension canvas, Mode mode);
+        default void syncPanels(Rectangle game, Dimension canvas, Mode mode, PanelLayout panels)
+        {
+            syncFrame(game, canvas, mode);
+        }
         void stop();
 
         // The client thread reads cached geometry and pixels only.
@@ -169,8 +173,16 @@ public final class PinnedMapHost
             }
             if (window != null)
             {
-                window.syncFrame(f == null ? null : new Rectangle(f.x, f.y, f.width, f.height),
-                    f == null ? null : new Dimension(f.canvasWidth, f.canvasHeight), f == null ? null : f.mode);
+                Rectangle game = f == null ? null : new Rectangle(f.x, f.y, f.width, f.height);
+                Dimension canvas = f == null ? null : new Dimension(f.canvasWidth, f.canvasHeight);
+                if (f != null && f.panels != null)
+                {
+                    window.syncPanels(game, canvas, f.mode, f.panels);
+                }
+                else
+                {
+                    window.syncFrame(game, canvas, f == null ? null : f.mode);
+                }
             }
         }
         catch (Exception | LinkageError error)

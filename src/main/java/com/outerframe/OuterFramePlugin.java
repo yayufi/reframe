@@ -13,10 +13,14 @@ import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MessageNode;
 import net.runelite.api.Player;
+import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.BeforeRender;
+import net.runelite.api.events.FocusChanged;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.InteractingChanged;
 import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.events.StatChanged;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InterfaceID.Chatbox;
 import net.runelite.api.gameval.VarClientID;
@@ -49,6 +53,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 public class OuterFramePlugin extends Plugin
 {
     private static final String TIP_SEEN = "overlayOriginTipSeen";
+    private static final String XP_PIN = "xpPin";
     // Match the regions where RuneLite's ChatMessageManager suppresses plugin messages.
     private static final Set<Integer> TUTORIAL_ISLAND = Set.of(12336, 12335, 12592, 12080, 12079, 12436);
     private static final String OVERLAY_TIP = new ChatMessageBuilder()
@@ -77,6 +82,12 @@ public class OuterFramePlugin extends Plugin
     private volatile OuterFrameConfig.Snap snap = OuterFrameConfig.Snap.BOTTOM;
     private volatile int mapGap;
     private volatile boolean showPanel;
+    private volatile int topHeight;
+    private volatile boolean showVirtualLevels;
+    private volatile int xpTimeout;
+    private volatile int panelColumns;
+    private volatile boolean bottomPanel;
+    private volatile TopHud hud;
     private volatile boolean mapOnly;
     private volatile NativeScale scaling;
     private volatile int requested;
@@ -87,7 +98,7 @@ public class OuterFramePlugin extends Plugin
     private volatile int tipTicks;
     private final MarginOverlay background = new MarginOverlay(() -> frame, () -> client,
         () -> layout != null && layout.expanded(), () -> layout != null && layout.tallScene(), () -> pinned);
-    private final MarginInput input = new MarginInput(() -> frame, () -> menuOpen);
+    private final MarginInput input = new MarginInput(() -> frame, () -> menuOpen, () -> hud);
 
     @Provides
     OuterFrameConfig provideConfig(ConfigManager manager)
@@ -172,7 +183,13 @@ public class OuterFramePlugin extends Plugin
     {
         background.setBackground(config.background());
         requested = ScalePlan.request(config);
-        mapGap = config.mapGap();
+        boolean lockedDock = config.mapSizing() != OuterFrameConfig.MapSizing.CUSTOM;
+        mapGap = PanelLayout.gap(config.mapGap(), lockedDock && config.fillGap(), config.verticalMap());
+        topHeight = PanelLayout.topHeight(config);
+        showVirtualLevels = config.showVirtualLevels();
+        xpTimeout = config.xpTimeout();
+        panelColumns = (config.leftPanel() ? 1 : 0) + (config.rightPanel() ? 1 : 0);
+        bottomPanel = config.bottomPanel();
         snap = OuterFrameConfig.Snap.from(config);
         showPanel = OuterFrameConfig.panelEnabled(config);
         mapOnly = config.preset() == OuterFrameConfig.Preset.OFF;
@@ -187,6 +204,24 @@ public class OuterFramePlugin extends Plugin
                 layout.invalidate();
             }
         });
+    }
+
+    TopHud openHud()
+    {
+        return getInjector().getInstance(TopHud.class);
+    }
+
+    private void resetHud()
+    {
+        TopHud previous = hud;
+        hud = null;
+        background.setHud(null);
+        if (previous != null)
+        {
+            previous.nativeBoss.restore();
+            previous.dismiss();
+            overlays.remove(previous);
+        }
     }
 
     PinnedMapHost.Window openMap()
@@ -245,6 +280,7 @@ public class OuterFramePlugin extends Plugin
         overlays.remove(background);
         clientThread.invokeLater(() ->
         {
+            resetHud();
             if (layout != null)
             {
                 layout.release();
@@ -266,6 +302,7 @@ public class OuterFramePlugin extends Plugin
     @Subscribe
     public void onProfileChanged(ProfileChanged event)
     {
+        clientThread.invokeLater(this::resetHud);
         tipTicks = 2;
         ensureDropdownDefaults(configs);
         refreshLayoutSettings();
@@ -304,7 +341,20 @@ public class OuterFramePlugin extends Plugin
                 background.setBackground(config.background());
                 return;
             }
+            if ("showVirtualLevels".equals(key))
+            {
+                showVirtualLevels = config.showVirtualLevels();
+                return;
+            }
+            if ("xpTimeout".equals(key))
+            {
+                xpTimeout = config.xpTimeout();
+                return;
+            }
             boolean placement = "verticalMap".equals(key) || "invertMapSide".equals(key)
+                || "topPanel".equals(key) || "leftPanel".equals(key) || "rightPanel".equals(key)
+                || "bottomPanel".equals(key) || "transparentBar".equals(key)
+                || "fillGap".equals(key) || "fillPanelCorners".equals(key)
                 || "mapGap".equals(key) || "mapSizing".equals(key) || OuterFrameConfig.SHOW_MAP_PANEL.equals(key);
             boolean visibility = OuterFrameConfig.MAP_OPT_IN.equals(key);
             if (visibility)
@@ -324,8 +374,47 @@ public class OuterFramePlugin extends Plugin
     }
 
     @Subscribe
+    public void onInteractingChanged(InteractingChanged event)
+    {
+        if (enabled && hud != null && event.getTarget() != null && event.getSource() == client.getLocalPlayer()
+            && client.getGameState() == GameState.LOGGED_IN)
+        {
+            hud.health.onInteraction(event.getTarget());
+        }
+    }
+
+    @Subscribe
+    public void onActorDeath(ActorDeath event)
+    {
+        if (enabled && hud != null && client.getGameState() == GameState.LOGGED_IN)
+        {
+            hud.health.onDeath(event.getActor());
+        }
+    }
+
+    @Subscribe
+    public void onFocusChanged(FocusChanged event)
+    {
+        TopHud active = hud;
+        if (!event.isFocused() && active != null) active.dismiss();
+    }
+
+    @Subscribe
+    public void onStatChanged(StatChanged event)
+    {
+        if (enabled && hud != null && client.getGameState() == GameState.LOGGED_IN)
+        {
+            hud.panel.onStatChanged(event);
+        }
+    }
+
+    @Subscribe
     public void onGameTick(GameTick event)
     {
+        if (enabled && hud != null && client.getGameState() == GameState.LOGGED_IN)
+        {
+            hud.tick();
+        }
         if (!enabled || tipTicks == 0 || client.getGameState() != GameState.LOGGED_IN)
         {
             return;
@@ -359,6 +448,16 @@ public class OuterFramePlugin extends Plugin
     public void onGameStateChanged(GameStateChanged event)
     {
         frame = null;
+        if (hud != null) hud.nativeBoss.restore();
+        if (event.getGameState() != GameState.LOADING && event.getGameState() != GameState.LOGGED_IN)
+        {
+            resetHud();
+        }
+        else if (hud != null && event.getGameState() == GameState.LOADING)
+        {
+            hud.dismiss();
+            hud.health.clear();
+        }
         if (tipTicks != 0 && event.getGameState() != GameState.LOGGED_IN)
         {
             tipTicks = 2;
@@ -445,6 +544,8 @@ public class OuterFramePlugin extends Plugin
     @Subscribe(priority = 10)
     public void onBeforeRender(BeforeRender event)
     {
+        // A loading transition or interrupted frame can skip the final overlay pass.
+        if (hud != null) hud.nativeBoss.restore();
         if (enabled && layout != null)
         {
             menuOpen = client.isMenuOpen();
@@ -458,6 +559,30 @@ public class OuterFramePlugin extends Plugin
             else
             {
                 frame = layout.update();
+            }
+            if (hud != null && (topHeight == 0 || mapOnly))
+            {
+                resetHud();
+            }
+            if (hud == null && topHeight > 0 && frame != null && frame.panels != null && frame.panels.top != null)
+            {
+                hud = openHud();
+                hud.panel.track(XpPicker.restore(configs.getConfiguration(OuterFrameConfig.GROUP, XP_PIN)));
+                background.setHud(hud);
+                overlays.add(hud);
+            }
+            if (hud != null)
+            {
+                hud.panel.setVirtualLevels(showVirtualLevels);
+                hud.panel.setXpTimeout(xpTimeout);
+                int before = hud.panel.selected();
+                hud.prepare(frame, menuOpen || state != GameState.LOGGED_IN);
+                if (before != hud.panel.selected())
+                {
+                    String pin = XpPicker.key(hud.panel.selected());
+                    if (pin == null) configs.unsetConfiguration(OuterFrameConfig.GROUP, XP_PIN);
+                    else configs.setConfiguration(OuterFrameConfig.GROUP, XP_PIN, pin);
+                }
             }
             PinnedMapHost map = pinned;
             if (map != null && state != GameState.LOADING)
@@ -490,7 +615,7 @@ public class OuterFramePlugin extends Plugin
                 if (host != null && host.getWidth() > 0 && host.getHeight() > 0)
                 {
                     current.request(ScalePlan.fit(requested, host.getWidth(), host.getHeight(),
-                        showPanel && map != null && map.enabled(), snap, mapGap));
+                        showPanel && map != null && map.enabled(), snap, mapGap, topHeight, panelColumns, bottomPanel));
                 }
             }
         }

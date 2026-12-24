@@ -25,9 +25,17 @@ The frame is 765 × 503 logical pixels, including a 512 × 334 scene above open,
 - **Large bank** starts with extra rows. Click any channel tab to bring back chat, switch channels normally, or click the active tab again to expand the bank. Search and quantity prompts temporarily take priority. Closing the bank clears the temporary fold. With **Minimizable chat** on, Reframe restores the open or minimized view you had before banking. Reframe leaves the game’s own chat preferences untouched.
 - The scene mask trims standard world drawings at the camera. A third-party plugin that draws later may still show marks outside it. Source plugins control hit targets.
 
+## Combat & XP bar and overlay panels
+
+The **Combat & XP bar** starts on with a transparent background and virtual levels enabled. A **~** marks estimated HP. Keep **Show boss health overlay** enabled in OSRS for exact boss HP. Reframe leaves special meters visible.
+
+Click above the minimap to track recent skills, one skill or Total XP. Recent skills stay visible for 12 seconds by default. The **×** clears XP without clearing targets.
+
+The left, right and bottom **Overlay Panels** are optional. Each works with the docked map on or off.
+
 ## World map
 
-Under **Map Options**, turn on **Enable Reframe's Map**. The map starts off on fresh profiles. Under **Docked Map**, **Enable Docked Map** is checked by default.
+Under **Map Options**, turn on **Enable Reframe's Map**. For a dock, also turn on **Docked Map → Enable Docked Map**. Both start off on new profiles.
 
 | Game layout | Classic scale | Enable Docked Map | When you close the map |
 | --- | --- | --- | --- |
@@ -38,7 +46,7 @@ Under **Map Options**, turn on **Enable Reframe's Map**. The map starts off on f
 
 **Fixed Mode** has a single view. The floating map fills the game area, so there’s no extra **Fullscreen** button or **Exit Fullscreen** panel. Both globe choices and the map hotkey open the same map. Click **X**, press **Esc** or use your map hotkey again to close it.
 
-**In Classic**, look for the dark iron bracket with two rivets at the corner of the dock facing the game. It sits flush inside the dock frame at any padding. Click **−** to minimize the dock. The iron corner disappears with the map, leaving a bronze **+** in the same spot. Click it to restore the dock. The game stays in place. Opening the map with any shortcut also restores an enabled dock when there’s room.
+**In Classic**, click **−** to minimize the dock. A bronze **+** stays in the same spot. Click it to restore the dock. The game stays in place. Opening the map with any shortcut also restores an enabled dock when there’s room.
 
 **Set a shortcut for on-demand use.** Open **Map Options** in Reframe’s settings. Assign a key to **Map hotkey** or turn on **Use OSRS globe**. The hotkey starts unassigned. The globe shortcuts default to Reframe once the map is enabled. An explicit saved preference takes priority. Without a dock, you need at least one shortcut to open the map.
 
@@ -91,6 +99,8 @@ Select **Resizable - Classic Layout** in game, choose an active **Classic scale*
 | Setting | Effect |
 | --- | --- |
 | Panel padding | Gap between the game and the docked map, from 0 to 256 px. The default is 0 px. A previously saved value takes priority. Try 48 px at 110% game scale for a row of infoboxes. |
+| Fill padding | Turn the gap into a panel for overlays. |
+| Fill panel corners | Extend the horizontal map across the side panels’ width in place of the compass design. Both fill options leave Resizable maps unchanged. |
 | Panel size | **Compact** (default) follows the game width or height. **Fill to edge** extends the panel to the edge of the game canvas. **Resizable** lets you position and size the map yourself. |
 | Lock position and size | Keeps the Resizable window in place and prevents edge and corner resizing. Panning, zooming and the controls still work. Starts off. |
 
@@ -112,7 +122,7 @@ RuneLite panels, infoboxes, menus and tooltips can appear above the dock. On des
 
 **Center Map** appears near the top of the map whenever tracking pauses, even after a short drag that leaves your character in view. It stays available with the panel open or folded until tracking resumes. The button stays in a fixed position over pins and arrows. Pan to uncover a marker. If space is tight, the button shrinks to a gold crosshair. Click it or the yellow **You** arrow to clear the search and return to your character on the current floor at your preferred zoom. Your route stays active.
 
-**Drag to pan** with the left, middle or right button. A middle-button click on its own has no action. Scroll the wheel or press **+** and **−** to zoom. Double-clicking the terrain leaves the zoom unchanged. When your zoom differs from your default, the **Zoom** label becomes a **Reset Zoom** button with a gold arrow. Click anywhere on the button to restore your preferred zoom without changing your location, floor or tracking mode.
+**Drag to pan** with the left, middle or right button. A middle-button click on its own has no action. Scroll the wheel or press **+** and **−** to zoom around the center of the map. Double-clicking the terrain leaves the zoom unchanged. When your zoom differs from your default, the **Zoom** label becomes a **Reset Zoom** button with a gold arrow. Click anywhere on the button to restore your preferred zoom without changing your location, floor or tracking mode.
 
 **Floor controls** show the level you’re viewing. Use **↓** and **↑** to change it. When the viewed floor differs from your character’s, a gold return arrow appears on the left. Click the arrow or the floor label to return to your floor and keep the same map position and zoom. Tracking stays paused until you use **Center Map**.
 
@@ -168,7 +178,7 @@ The **Route** arrow points toward a destination outside the visible area. If the
 
 Reframe displays location pins that plugins expose to RuneLite for the current chart. When a plugin enables edge snapping, Reframe keeps its marker inside the map and separates overlapping edge pins when space allows. A plugin can supply a separate destination for a marker. Reframe uses it for both focusing and routing. Shift-clicking a linked dungeon entrance targets its tile without entering the map.
 
-The route preview comes from Shortest Path. Gold shows walking, purple marks transport endpoints and the red flag marks your chosen destination. The path can finish on a nearby reachable tile. It shortens as you follow it. After a detour or a change to travel settings, clear the preview and request a new one. Use Shortest Path for drawing in the game and minimap. The clear action verifies that the target still matches. Another route to the exact same destination can be indistinguishable.
+The route preview comes from Shortest Path. Gold shows walking, purple marks transport endpoints and the red flag marks your chosen destination. The path can finish on a nearby reachable tile. It shortens as you follow it and refreshes after detours. If you change travel settings, clear the preview and request a new one. Use Shortest Path for drawing in the game and minimap. Clearing a route checks that the destination still matches. If another plugin has temporary Shortest Path settings, only the Reframe preview clears. Two routes to the same destination with no overrides can be indistinguishable.
 
 ## Coverage
 

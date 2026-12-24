@@ -1,5 +1,9 @@
 # Reframe verification notes
 
+## 0.6.37 verification notes
+
+All 522 automated tests across 72 suites passed against RuneLite 1.13.10, including a run from the packaged plugin JAR. The offline checks cover boss and target health, XP menu input, overlay panels, centered zoom and route updates. They do not confirm live encounter behavior.
+
 ## 0.6.36 verification notes
 
 The clean build passed 382 tests across 59 suites against RuneLite 1.13.10. Dock checks cover all four edges, the 45 × 45 restore target, hover and press states, trim, shadows, narrow gaps and resized panels.

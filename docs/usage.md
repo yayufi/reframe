@@ -10,7 +10,7 @@ Use **Horizontal offset** and **Vertical offset** to move the game frame. Under 
 
 ## Dock the world map
 
-Turn on **Map Options → Enable Reframe's Map**. The map docks below the game by default when there’s room.
+Turn on **Map Options → Enable Reframe's Map** and **Docked Map → Enable Docked Map**. The map docks below the game when there’s room.
 
 Under **Docked Map**, choose **Portrait mode** to dock on the left. **Switch sides** moves the map to the opposite edge.
 

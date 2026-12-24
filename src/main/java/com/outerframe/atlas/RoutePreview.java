@@ -8,7 +8,7 @@ import java.awt.geom.RoundRectangle2D;
 import java.util.List;
 import net.runelite.api.coords.WorldPoint;
 
-/** The snapshot returned by Shortest Path. Game and minimap overlays remain entirely its own. */
+/** The remaining route on Reframe's map. Shortest Path owns the game and minimap overlays. */
 final class RoutePreview implements MapView.Overlay {
     private static final Color WALK = new Color(255, 230, 67);
     private static final Color EDGE = new Color(25, 15, 6, 208);
@@ -16,28 +16,20 @@ final class RoutePreview implements MapView.Overlay {
     private static final Color DESTINATION = new Color(229, 60, 49);
     private static final Color TRANSFER = new Color(230, 181, 255);
     private List<WorldPoint> steps = List.of();
-    private WorldPoint target, lastPlayer;
+    private WorldPoint target;
     private WorldPoint[] visible;
     private BaseMap projected;
     private int first;
     private boolean reached;
 
-    void set(WorldPoint next, List<WorldPoint> path, boolean complete) {
+    void set(WorldPoint next, ShortestPathBridge.Line line) {
         target = next;
-        steps = path;
-        reached = complete;
-        projected = null;
-        visible = null;
-        lastPlayer = null;
-        first = 0;
-    }
-
-    // Only trim points actually visited. Do not suggest a shortcut if the player
-    // leaves the path or a transport jumps between disconnected maps.
-    static int progress(List<WorldPoint> path, int from, WorldPoint player) {
-        if (player == null) return from;
-        for (int i = from; i < path.size(); i++) if (player.equals(path.get(i))) return i;
-        return from;
+        if (steps != line.steps) {
+            steps = line.steps;
+            visible = null;
+        }
+        reached = line.reached;
+        first = line.first;
     }
 
     private WorldPoint locate(MapView view, WorldPoint p) {
@@ -57,10 +49,6 @@ final class RoutePreview implements MapView.Overlay {
             projected = view.map;
             visible = new WorldPoint[steps.size()];
             for (int i = 0; i < steps.size(); i++) visible[i] = locate(view, steps.get(i));
-        }
-        if (lastPlayer != view.player) {
-            lastPlayer = view.player;
-            first = progress(steps, first, lastPlayer);
         }
         var line = new Path2D.Double();
         for (int i = first; i < steps.size(); i++) {

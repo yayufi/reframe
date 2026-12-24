@@ -2,14 +2,12 @@ package com.outerframe.atlas;
 
 import static com.outerframe.atlas.BaseMap.*;
 
-import com.google.gson.*;
 import com.outerframe.atlas.plus.map.MapInfo;
-import java.io.*;
 import java.util.*;
 import java.util.function.*;
 import net.runelite.api.coords.*;
 
-/** A map version's map list (our map server's maps.json); its region table decides where bounds overlap. */
+/** Maps in display order, indexed by id and region. */
 class BaseMaps {
     LocalMapIndex local;
     final DungeonEntrances entrances = new DungeonEntrances();
@@ -32,31 +30,6 @@ class BaseMaps {
             byId.put(map.id, map);
             map.maps = this;
         }
-    }
-
-    /** maps.json's entries: {@code {mapId, name, bounds: [[minX, minY], [maxX, maxY]], center: [x, y], tiles}}. */
-    static class Entry {
-        int mapId;
-        String name;
-        int[][] bounds;
-        int[] center;
-        /** Absent: its own. */
-        Integer tiles;
-    }
-
-    /** An unreadable list gives no maps (the builders check the entries: BaseMapsTest). */
-    static BaseMaps parse(Gson gson, Reader json) {
-        var maps = new ArrayList<BaseMap>();
-        try {
-            for (var e : gson.fromJson(json, Entry[].class)) {
-                // A map without a name (the sort below needs it) makes the file unusable, as one without bounds.
-                maps.add(new BaseMap(e.mapId, Objects.requireNonNull(e.name), e.bounds[0][0], e.bounds[0][1], e.bounds[1][0], e.bounds[1][1],
-                    e.center[0], e.center[1], e.tiles == null ? e.mapId : e.tiles));
-            }
-        } catch (RuntimeException e) {
-            maps.clear();
-        }
-        return new BaseMaps(maps);
     }
 
     BaseMap byId(int id) {
@@ -126,12 +99,6 @@ class BaseMaps {
         var floor = line == null ? null : byId(line[0]);
         if (floor != null && floor.contains(x, y)) {
             return floor;
-        }
-        var drawn = WorldMapMoves.drawn(game);
-        var moved = drawn == null ? null : byId(drawn.map);
-        // Some moves put a place outside the bounds of the map they name.
-        if (moved != null && moved.contains(drawn.point.getX(), drawn.point.getY())) {
-            return moved;
         }
         var found = find(x, y);
         if (found != null && WorldMapMoves.covers(found.id, x, y)) {

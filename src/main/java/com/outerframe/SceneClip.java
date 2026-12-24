@@ -54,7 +54,11 @@ public final class SceneClip
     // Work in the visible dock's logical coordinates, including fallback sides and custom sizes.
     private static void border(Graphics2D g, Frame f, Color background, Rectangle dock)
     {
-        int x = f.x, y = f.y, w = f.width, h = f.height;
+        Rectangle outline = f.panels == null ? null : f.panels.outer;
+        int x = outline == null ? f.x : outline.x;
+        int y = outline == null ? f.y : outline.y;
+        int w = outline == null ? f.width : outline.width;
+        int h = outline == null ? f.height : outline.height;
         if (dock != null && !dock.isEmpty())
         {
             if (dock.x == x && dock.width == w && (dock.y == y + h || dock.y + dock.height == y))
@@ -87,12 +91,32 @@ public final class SceneClip
         framed(g, x, y, w, h, background, false);
     }
 
+    /** Share narrow gaps exactly as the perimeter does. Leave a joined edge to its neighbor. */
+    static void clipHeader(Graphics2D g, PanelLayout panels, Rectangle neighbor)
+    {
+        Rectangle top = panels.top;
+        int left = panels.left == null ? top.x : panels.left.x;
+        int right = top.x + top.width + (panels.right == null ? 0 : panels.right.width);
+        int above = top.y - neighbor.y - neighbor.height;
+        int west = left - neighbor.x - neighbor.width;
+        int east = neighbor.x - right;
+        if (above < 0 && west < 0 && east < 0) return;
+        int x = left - trimReach(west, false);
+        int y = top.y - trimReach(above, false);
+        g.clipRect(x, y, right + trimReach(east, true) - x, top.y + top.height + TRIM.length - y);
+    }
+
+    private static int trimReach(int gap, boolean first)
+    {
+        return gap < 0 ? TRIM.length : Math.min(TRIM.length, (gap + (first ? 1 : 0)) / 2);
+    }
+
     /** Shadows may meet in the gap, but must stop before the other frame's trim.
      *  Split gaps narrower than two borders between the two facing edges. */
     private static void separated(Graphics2D canvas, Frame f, Color background, Rectangle box,
                                   boolean stacked, boolean first, int gap)
     {
-        int reach = gap >= 2 * TRIM.length ? gap - TRIM.length : (gap + (first ? 1 : 0)) / 2;
+        int reach = gap >= 2 * TRIM.length ? gap - TRIM.length : trimReach(gap, first);
         Graphics2D g = (Graphics2D) canvas.create();
         try
         {

@@ -93,15 +93,36 @@ public class SettingsCogTest
         return controls(label.getParent(), JCheckBox.class).findFirst().orElseThrow();
     }
 
-    private static List<JButton> openMapSections(Component settings)
+    private static JLabel togglePanelOption(Container section, int row, String name, boolean selected, String... tooltip)
+    {
+        JCheckBox option = checkbox(section.getComponent(row), name);
+        JLabel label = controls(option.getParent(), JLabel.class).findFirst().orElseThrow();
+        assertTooltip(label, tooltip);
+        assertEquals(name, selected, option.isSelected());
+        option.doClick(0);
+        assertEquals(name, !selected, option.isSelected());
+        return label;
+    }
+
+    private static String renderedTooltip(JLabel label) throws javax.swing.text.BadLocationException
+    {
+        JToolTip tip = label.createToolTip();
+        tip.setTipText(label.getToolTipText());
+        View html = (View) tip.getClientProperty(BasicHTML.propertyKey);
+        assertNotNull(html);
+        return html.getDocument().getText(0, html.getDocument().getLength());
+    }
+
+    private static List<JButton> openSections(Component settings)
     {
         List<JButton> sections = controls(settings, JButton.class)
             .filter(b -> "Expand".equals(b.getToolTipText())).collect(Collectors.toList());
-        assertEquals(2, sections.size());
-        List<String> titles = List.of("Map Options", "Docked Map");
+        assertEquals(3, sections.size());
+        List<String> titles = List.of("Map Options", "Docked Map", "Overlay Panels");
         List<Container> groups = List.of(
             checkbox(settings, "Use OSRS globe").getParent().getParent(),
-            checkbox(settings, "Enable Docked Map").getParent().getParent());
+            checkbox(settings, "Enable Docked Map").getParent().getParent(),
+            checkbox(settings, "Left panel").getParent().getParent());
         for (int i = 0; i < sections.size(); i++)
         {
             String title = titles.get(i);
@@ -265,7 +286,7 @@ public class SettingsCogTest
             assertTrue(first.isVisible());
             button.doClick(0);
             assertTrue(rows.isVisible());
-            assertEquals(9, rows.getComponentCount());
+            assertEquals(13, rows.getComponentCount());
             JComboBox<?> background = controls(rows.getComponent(5), JComboBox.class).findFirst().orElseThrow();
             assertEquals(List.of("Black", "Espresso", "Walnut", "Sand"),
                 Arrays.stream(OuterFrameConfig.Background.values()).map(Object::toString).collect(Collectors.toList()));
@@ -283,6 +304,40 @@ public class SettingsCogTest
             checkSpacing(rows, 6, manager, "bankSpacing");
             assertSame(rows.getComponent(7), checkbox(rows, "Large bank").getParent());
             assertSame(rows.getComponent(8), checkbox(rows, "Minimizable chat").getParent());
+            JLabel combat = togglePanelOption(rows, 9, "Combat & XP bar", n == 0,
+                "Shows boss and target HP above the game, with up to three recent skills.",
+                "Click above the minimap to track one skill or Total XP.", "Hover for exact XP.",
+                "The × clears XP from this bar.", "A ~ marks estimated HP.");
+            String combatTip = renderedTooltip(combat);
+            assertTrue(combatTip.contains("Combat & XP bar") && combatTip.contains("A ~ marks estimated HP."));
+            assertEquals(n == 1, config.topPanel());
+            assertEquals(n == 0, config.showVirtualLevels());
+            togglePanelOption(rows, 10, OuterFrameConfig.SUBSETTING + "Transparent bar", n == 0,
+                "without a stone frame", "top of the game");
+            assertEquals(n != 0, config.transparentBar());
+            JLabel virtual = togglePanelOption(rows, 11, OuterFrameConfig.SUBSETTING + "Show virtual levels", n == 0,
+                "progress past level 99", "Skill priority stays the same");
+            assertTrue(renderedTooltip(virtual).contains("Combat & XP bar"));
+            JLabel duration = controls(rows.getComponent(12), JLabel.class)
+                .filter(l -> (OuterFrameConfig.SUBSETTING + "XP display time").equals(l.getText())).findFirst().orElseThrow();
+            assertTooltip(duration, "last XP gain", "seconds", "0 for no timeout", "Pinned skills and Total XP");
+            JSpinner seconds = controls(duration.getParent(), JSpinner.class).findFirst().orElseThrow();
+            Container timeRow = duration.getParent();
+            timeRow.setSize(203, timeRow.getPreferredSize().height);
+            timeRow.doLayout();
+            assertTrue("XP label fits the narrow sidebar", duration.getWidth() >= duration.getMinimumSize().width);
+            assertTrue("XP input fits the narrow sidebar", seconds.getWidth() > 0 && seconds.getX() + seconds.getWidth() <= 203);
+            var field = ((JSpinner.DefaultEditor) seconds.getEditor()).getTextField();
+            assertEquals(n == 0 ? 12 : 0, config.xpTimeout());
+            assertEquals(config.xpTimeout(), seconds.getValue());
+            assertTrue(field.getText().endsWith("s"));
+            field.setText(n == 0 ? "0" : "45");
+            seconds.commitEdit();
+            assertEquals(n == 0 ? 0 : 45, config.xpTimeout());
+            assertEquals(n == 0 ? "0" : "45", manager.getConfiguration(GROUP, "xpTimeout"));
+            if (n == 0) assertNull(seconds.getPreviousValue());
+            assertEquals(n == 1, config.showVirtualLevels());
+            assertEquals(n == 1, config.topPanel());
             JLabel custom = controls(rows.getComponent(1), JLabel.class)
                 .filter(l -> l.getText().endsWith(">Custom")).findFirst().orElseThrow();
             assertTooltip(custom, "Custom under Classic scale", "100% to 400%");
@@ -309,7 +364,7 @@ public class SettingsCogTest
                 assertEquals(initialPreset, config.preset());
                 assertEquals(initialPreset.name(), manager.getConfiguration(GROUP, "preset"));
             }
-            List<JButton> sections = openMapSections(settings);
+            List<JButton> sections = openSections(settings);
             JCheckBox panelToggle = checkbox(settings, "Enable Docked Map");
             JLabel panelLabel = controls(panelToggle.getParent(), JLabel.class)
                 .filter(l -> "Enable Docked Map".equals(l.getText())).findFirst().orElseThrow();
@@ -323,7 +378,7 @@ public class SettingsCogTest
             Keybind ctrlM = new Keybind(KeyEvent.VK_M, KeyEvent.CTRL_DOWN_MASK);
             assertEquals(n == 0 ? Keybind.NOT_SET : ctrlM, config.mapHotkey());
             assertEquals(config.mapHotkey().toString(), key.getText());
-            assertEquals(n == 0, panelToggle.isSelected());
+            assertEquals(n == 1, panelToggle.isSelected());
             if (n == 0)
             {
                 // Exercise the real key editor and its save-on-blur listener.
@@ -338,7 +393,18 @@ public class SettingsCogTest
                 Arrays.stream(key.getFocusListeners()).forEach(l -> l.focusLost(blur));
                 assertEquals(ctrlM, config.mapHotkey());
                 assertEquals(ctrlM.toString(), key.getText());
-
+            }
+            assertFalse(panelToggle.getParent().getParent().isVisible());
+            sections.get(1).doClick(0);
+            assertTrue(panelToggle.getParent().getParent().isVisible());
+            panelToggle.doClick(0);
+            assertEquals(n == 0, config.showMapPanel());
+            assertEquals(Boolean.toString(n == 0), manager.getConfiguration(GROUP, "pinMapStrip"));
+            assertNull(manager.getConfiguration(GROUP, "showMapPanel"));
+            assertEquals(n == 0, OuterFrameConfig.panelEnabled(config));
+            assertEquals(n == 1, config.pinnedMap());
+            if (n == 0)
+            {
                 OuterFrameConfig.Preset original = config.preset();
                 assertTrue(OuterFrameConfig.panelEnabled(config));
                 scale.setSelectedItem(OuterFrameConfig.Preset.OFF);
@@ -349,15 +415,6 @@ public class SettingsCogTest
                 scale.setSelectedItem(original);
                 assertTrue(OuterFrameConfig.panelEnabled(config));
             }
-            assertFalse(panelToggle.getParent().getParent().isVisible());
-            sections.get(1).doClick(0);
-            assertTrue(panelToggle.getParent().getParent().isVisible());
-            panelToggle.doClick(0);
-            assertEquals(n == 1, config.showMapPanel());
-            assertEquals(Boolean.toString(n == 1), manager.getConfiguration(GROUP, "pinMapStrip"));
-            assertNull(manager.getConfiguration(GROUP, "showMapPanel"));
-            assertEquals(n == 1, OuterFrameConfig.panelEnabled(config));
-            assertEquals(n == 1, config.pinnedMap());
             assertFalse(controls(settings, JLabel.class).anyMatch(l -> "Show in game".equals(l.getText())));
             JCheckBox vertical = checkbox(settings, "Portrait mode");
             JCheckBox invert = checkbox(settings, "Switch sides");
@@ -376,6 +433,27 @@ public class SettingsCogTest
                     || "Custom height".equals(label.getText())));
             JLabel padding = controls(settings, JLabel.class)
                 .filter(l -> "Panel padding".equals(l.getText())).findFirst().orElseThrow();
+            var layoutSection = padding.getParent().getParent();
+            sections.get(2).doClick(0);
+            Container extras = checkbox(settings, "Left panel").getParent().getParent();
+            assertTrue(extras.isVisible());
+            assertEquals(3, extras.getComponentCount());
+            togglePanelOption(extras, 0, "Left panel", n == 1, "Alt-drag overlays", "left of the game", "with or without a map");
+            assertEquals(n == 0, config.leftPanel());
+            assertEquals(n == 1, config.rightPanel());
+            togglePanelOption(extras, 1, "Right panel", n == 1, "Alt-drag overlays", "right of the game", "with or without a map");
+            assertEquals(n == 0, config.rightPanel());
+            assertEquals(n == 1, config.bottomPanel());
+            togglePanelOption(extras, 2, "Bottom panel", n == 1, "Alt-drag overlays", "below the game", "with or without a map");
+            assertEquals(n == 0, config.bottomPanel());
+            assertEquals(n == 1, config.fillGap());
+            assertSame(layoutSection.getComponent(3), padding.getParent());
+            togglePanelOption(layoutSection, 4, OuterFrameConfig.SUBSETTING + "Fill padding", n == 1,
+                "64 px", "210 px", "Compact and Fill to edge");
+            assertEquals(n == 0, config.fillGap());
+            togglePanelOption(layoutSection, 5, "Fill panel corners", n == 1,
+                "stone compass", "Compact and Fill to edge", "Resizable");
+            assertEquals(n == 0, config.fillPanelCorners());
             JSpinner gap = controls(padding.getParent(), JSpinner.class).findFirst().orElseThrow();
             assertEquals(n == 0 ? 0 : 52, config.mapGap());
             gap.setValue(n == 0 ? 52 : 0);
@@ -405,6 +483,12 @@ public class SettingsCogTest
             {
                 sizing.setSelectedItem(mode);
                 assertEquals(mode, config.mapSizing());
+                assertEquals(n == 0, config.leftPanel());
+                assertEquals(n == 0, config.rightPanel());
+                assertEquals(n == 0, config.bottomPanel());
+                assertEquals(n == 0, config.fillGap());
+                assertEquals(n == 0, config.fillPanelCorners());
+                assertEquals(n == 0 ? 52 : 0, config.mapGap());
             }
             boolean wasLocked = config.lockMapSize();
             assertEquals(wasLocked, lock.isSelected());
@@ -416,17 +500,16 @@ public class SettingsCogTest
             assertTrue(generalPanel.isVisible());
             assertEquals(7, generalPanel.getComponentCount());
             checkSpacing(generalPanel, 4, manager, "zoomSpacing");
-            var layoutSection = padding.getParent().getParent();
             assertNotSame(generalPanel, layoutSection);
-            assertEquals(6, layoutSection.getComponentCount());
+            assertEquals(8, layoutSection.getComponentCount());
             assertSame(layoutSection, vertical.getParent().getParent());
             assertSame(layoutSection, invert.getParent().getParent());
             assertEquals(1, layoutSection.getComponentZOrder(vertical.getParent()));
             assertEquals(2, layoutSection.getComponentZOrder(invert.getParent()));
-            assertSame(layoutSection, sizing.getParent().getParent());
+            assertSame(layoutSection.getComponent(6), sizing.getParent());
             assertTrue(controls(sizing.getParent(), JLabel.class)
                 .anyMatch(l -> "Panel size".equals(l.getText())));
-            assertSame(layoutSection, lock.getParent().getParent());
+            assertSame(layoutSection.getComponent(7), lock.getParent());
             assertSame(layoutSection, panelToggle.getParent().getParent());
             assertEquals(0, layoutSection.getComponentZOrder(panelToggle.getParent()));
             assertFalse(controls(settings, JLabel.class).anyMatch(l -> "Include in screenshots".equals(l.getText())));
@@ -467,11 +550,7 @@ public class SettingsCogTest
             assertTooltip(fullScreenLabel, "By default", "entire RuneLite window", "including the margins",
                 "sidebar stays visible", "panel button", "hotkey", "OSRS globe shortcut", "Fixed Mode");
             // Verify the title and the last shortcut both render in the tooltip.
-            JToolTip tip = fullScreenLabel.createToolTip();
-            tip.setTipText(fullScreenLabel.getToolTipText());
-            View html = (View) tip.getClientProperty(BasicHTML.propertyKey);
-            assertNotNull(html);
-            String rendered = html.getDocument().getText(0, html.getDocument().getLength());
+            String rendered = renderedTooltip(fullScreenLabel);
             assertTrue(rendered.contains("Fullscreen spans") && rendered.contains("OSRS globe shortcut"));
             JCheckBox fullScreen = checkbox(generalPanel, fullScreenLabel.getText());
             assertEquals(3, generalPanel.getComponentZOrder(fullScreen.getParent()));
@@ -571,6 +650,7 @@ public class SettingsCogTest
         assertEquals(existing ? "583" : null, manager.getConfiguration(GROUP, "customMapWidth"));
         assertEquals(existing ? "503" : null, manager.getConfiguration(GROUP, "customMapHeight"));
         assertEquals(0, config.mapGap());
+        assertEquals(45, config.xpTimeout());
         assertFalse(config.pinnedMap());
         assertEquals(OuterFrameConfig.Snap.RIGHT, OuterFrameConfig.Snap.from(config));
         manager.setDefaultConfiguration(config, true);
@@ -655,14 +735,27 @@ public class SettingsCogTest
     {
         ConfigManager manager = newProfile();
         manager.setConfiguration(GROUP, "mapGap", "18");
+        manager.setConfiguration(GROUP, "fillGap", "true");
+        manager.setConfiguration(GROUP, "leftPanel", "true");
+        manager.setConfiguration(GROUP, "topPanel", "true");
         manager.setConfiguration(GROUP, "background", "WALNUT");
         manager.setConfiguration(GROUP, "unknownOption", "true");
         OuterFrameConfig config = new OuterFramePlugin().provideConfig(manager);
         manager.setDefaultConfiguration(config, false);
         assertEquals(18, config.mapGap());
+        assertTrue(config.fillGap());
+        assertTrue(config.leftPanel());
+        assertTrue(config.topPanel());
+        assertTrue(config.showVirtualLevels());
+        assertEquals(12, config.xpTimeout());
+        assertFalse(config.rightPanel());
+        assertFalse(config.bottomPanel());
         assertEquals(OuterFrameConfig.Background.WALNUT, config.background());
         manager.setDefaultConfiguration(config, true);
         assertEquals(0, config.mapGap());
+        assertFalse(config.fillGap());
+        assertTrue(config.topPanel());
+        assertFalse(config.leftPanel());
         assertEquals(OuterFrameConfig.Background.ESPRESSO, config.background());
     }
 
@@ -673,6 +766,11 @@ public class SettingsCogTest
         manager.setConfiguration(GROUP, "mapSnap", "LEFT");
         manager.setConfiguration(GROUP, "mapGap", "48");
         manager.setConfiguration(GROUP, "mapSizing", "CUSTOM");
+        manager.setConfiguration(GROUP, "topPanel", "false");
+        manager.setConfiguration(GROUP, "showVirtualLevels", "false");
+        manager.setConfiguration(GROUP, "xpTimeout", "0");
+        manager.setConfiguration(GROUP, "rightPanel", "true");
+        manager.setConfiguration(GROUP, "bottomPanel", "true");
         manager.setConfiguration(GROUP, "lockMapSize", "true");
         OuterFrameConfig config = new OuterFramePlugin().provideConfig(manager);
         manager.setDefaultConfiguration(config, false);
@@ -680,6 +778,13 @@ public class SettingsCogTest
         assertFalse(config.invertMapSide());
         assertEquals(48, config.mapGap());
         assertEquals(OuterFrameConfig.MapSizing.CUSTOM, config.mapSizing());
+        assertTrue(config.rightPanel());
+        assertTrue(config.bottomPanel());
+        assertFalse(config.showVirtualLevels());
+        assertEquals(0, config.xpTimeout());
+        assertFalse(config.topPanel());
+        assertFalse(config.leftPanel());
+        assertFalse(config.fillGap());
         assertTrue(config.lockMapSize());
         manager.setConfiguration(GROUP, "mapVerticalBounds", "14:37:400:330");
         manager.setConfiguration(GROUP, "mapHorizontalBounds", "30:41:800:320");
@@ -690,6 +795,11 @@ public class SettingsCogTest
         assertEquals("", config.mapHorizontalBounds());
         manager.setDefaultConfiguration(config, true);
         assertFalse(config.lockMapSize());
+        assertTrue(config.topPanel());
+        assertTrue(config.showVirtualLevels());
+        assertEquals(12, config.xpTimeout());
+        assertFalse(config.rightPanel());
+        assertFalse(config.bottomPanel());
         assertEquals("", config.mapVerticalBounds());
     }
 

@@ -97,7 +97,7 @@ public class PinnedMapHostTest
         ConfigDescriptor desc = manager.getConfigDescriptor(defaults);
         assertEquals("outerframe", desc.getGroup().value());
         var sections = List.copyOf(desc.getSections());
-        assertEquals(3, sections.size());
+        assertEquals(4, sections.size());
         assertEquals("generalSettings", sections.get(0).getKey());
         assertEquals("General Settings", sections.get(0).getSection().name());
         assertFalse(sections.get(0).getSection().closedByDefault());
@@ -105,6 +105,8 @@ public class PinnedMapHostTest
         assertEquals("Map Options", sections.get(1).getSection().name());
         assertEquals("mapPanelLayout", sections.get(2).getKey());
         assertEquals("Docked Map", sections.get(2).getSection().name());
+        assertEquals("extraPanels", sections.get(3).getKey());
+        assertEquals("Overlay Panels", sections.get(3).getSection().name());
         sections.stream().skip(1).forEach(s -> assertTrue(s.getSection().closedByDefault()));
         Set<String> keys = new HashSet<>();
         Map<String, List<String>> visible = new HashMap<>();
@@ -120,10 +122,13 @@ public class PinnedMapHostTest
         assertEquals(Map.of(
             "", List.of("setupNote"),
             "generalSettings", List.of("preset", "percent", "scaleSpacing", "dx", "dy", "background",
-                "bankSpacing", "largeBank", "allowChatMinimization"),
+                "bankSpacing", "largeBank", "allowChatMinimization", "topPanel", "transparentBar", "showVirtualLevels",
+                "xpTimeout"),
             "map", List.of(OuterFrameConfig.MAP_OPT_IN, "mapHotkey", "globeExpands", "fullScreenDefault",
                 "zoomSpacing", "defaultZoom", "routeNote"),
-            "mapPanelLayout", List.of("pinMapStrip", "verticalMap", "invertMapSide", "mapGap", "mapSizing", "lockMapSize")),
+            "mapPanelLayout", List.of("pinMapStrip", "verticalMap", "invertMapSide",
+                "mapGap", "fillGap", "fillPanelCorners", "mapSizing", "lockMapSize"),
+            "extraPanels", List.of("leftPanel", "rightPanel", "bottomPanel")),
             visible);
         assertTrue(keys.contains("routeStyle"));
         assertFalse(keys.contains("routeHeading"));
@@ -142,7 +147,7 @@ public class PinnedMapHostTest
         assertFalse(defaults.routeMinimap());
         assertEquals(OuterFrameConfig.RouteStyle.TILES, defaults.routeStyle());
         assertFalse(defaults.pinnedMap());
-        assertTrue(defaults.showMapPanel());
+        assertFalse(defaults.showMapPanel());
         assertEquals(Keybind.NOT_SET, defaults.mapHotkey());
         assertEquals(OuterFrameConfig.Preset.CLASSIC, defaults.preset());
         assertEquals(-2, OuterFrameConfig.Preset.OFF.percent);
@@ -150,6 +155,15 @@ public class PinnedMapHostTest
         assertEquals(OuterFrameConfig.MapSizing.FIT, defaults.mapSizing());
         assertFalse(defaults.verticalMap());
         assertFalse(defaults.invertMapSide());
+        assertTrue(defaults.topPanel());
+        assertTrue(defaults.transparentBar());
+        assertTrue(defaults.showVirtualLevels());
+        assertEquals(12, defaults.xpTimeout());
+        assertFalse(defaults.leftPanel());
+        assertFalse(defaults.rightPanel());
+        assertFalse(defaults.bottomPanel());
+        assertFalse(defaults.fillGap());
+        assertFalse(defaults.fillPanelCorners());
         assertFalse(defaults.lockMapSize());
         assertFalse(keys.contains("includeMapInScreenshots"));
         assertFalse(keys.contains("mapSnap"));

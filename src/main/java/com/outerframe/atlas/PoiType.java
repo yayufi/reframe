@@ -20,10 +20,6 @@ enum PoiType {
     final Color color;
     /** The game map element whose icon stands for this type (GameIcons); -1 none. */
     final int element;
-    /** For routes: a trip's half ticks, its kind of jump, and the setting weighing it (RouteSource.Saving). */
-    final int cost;
-    final Edge.Kind kind;
-    final int saving;
 
     PoiType() {
         String[] cells = Rows.BY_TYPE.get(name());
@@ -31,9 +27,6 @@ enum PoiType {
         layer = Layer.valueOf(cells[2]);
         color = new Color(Integer.parseInt(cells[3], 16));
         element = cells[4].isEmpty() ? -1 : Integer.parseInt(cells[4]);
-        cost = Integer.parseInt(cells[5]);
-        kind = Edge.Kind.valueOf(cells[6]);
-        saving = Integer.parseInt(cells[7]);
     }
 
     /** A game map icon's key with no type: the name the Icons panel shows it by (empty: its own) and its group; or null. */
@@ -56,7 +49,7 @@ enum PoiType {
     static Map<String, String[]> rows(String file) {
         var rows = new HashMap<String, String[]>();
         try {
-            RouteFiles.rows(PoiType.class.getResourceAsStream(file), 0, cells -> rows.put(cells[0], cells));
+            MapRows.rows(PoiType.class.getResourceAsStream(file), 0, cells -> rows.put(cells[0], cells));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

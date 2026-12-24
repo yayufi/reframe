@@ -8,8 +8,7 @@ import com.google.gson.*;
 import java.util.zip.*;
 
 /**
- * Reads bundled landmark tables and holds map coordinate transforms. The legacy
- * planner tests can supply in-memory route archives. Reframe never downloads them.
+ * In-memory route archives for the legacy planner tests.
  */
 final class RouteFiles {
     /** Where the route tables lie on the classpath; a route.zip holds them by their file names alone. */
@@ -97,17 +96,6 @@ final class RouteFiles {
             throw new IOException("Route file too large: " + name);
         }
         return bytes;
-    }
-
-    /** Each line but {@code #} comments, split as {@code line.split("\t", limit)} does; closes {@code in}. */
-    static void rows(InputStream in, int limit, Consumer<String[]> each) throws IOException {
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-            for (String line = reader.readLine(); line != null; line = reader.readLine()) {
-                if (!line.startsWith("#")) {
-                    each.accept(line.split("\t", limit));
-                }
-            }
-        }
     }
 
     /** Whether the tables can be read: a route.zip is in use, or the classpath has them (tests, development tools). */

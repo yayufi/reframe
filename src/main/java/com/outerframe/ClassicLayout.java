@@ -1,9 +1,7 @@
 package com.outerframe;
 
-import com.outerframe.atlas.MapPlacement;
 import java.awt.Canvas;
 import java.awt.Dimension;
-import java.awt.Rectangle;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.gameval.InterfaceID;
@@ -109,20 +107,9 @@ final class ClassicLayout
         if (dirty || target == null || cw != target.canvasWidth || ch != target.canvasHeight
             || vw != viewWidth || vh != viewHeight)
         {
-            boolean docked = config.pinnedMap() && OuterFrameConfig.panelEnabled(config);
-            target = docked ? Frame.fit(cw, ch, 0, 0) : Frame.fit(cw, ch, config.dx(), config.dy());
+            target = PanelLayout.fit(new Dimension(cw, ch), new Dimension(vw, vh), config);
             viewWidth = vw;
             viewHeight = vh;
-            if (target != null && docked)
-            {
-                Rectangle aligned = new Rectangle(target.x, target.y, target.width, target.height);
-                MapPlacement.alignGame(aligned, new Dimension(cw, ch), new Dimension(vw, vh),
-                    OuterFrameConfig.Snap.from(config), config.mapGap(), config.dx(), config.dy());
-                if (aligned.x != target.x || aligned.y != target.y)
-                {
-                    target = Frame.fit(cw, ch, aligned.x - target.x, aligned.y - target.y);
-                }
-            }
             largeBank = config.largeBank();
             allowMinimization = config.allowChatMinimization();
             dirty = false;

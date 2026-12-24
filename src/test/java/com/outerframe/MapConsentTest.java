@@ -29,8 +29,23 @@ public class MapConsentTest
         assertFalse(config.pinnedMap());
         manager.setConfiguration(GROUP, MAP_OPT_IN, "true");
         assertTrue(config.pinnedMap());
+        assertFalse(config.showMapPanel());
         assertNull(manager.getConfiguration(GROUP, "pinnedMapRequested"));
         assertNull(manager.getConfiguration(GROUP, "pinnedMapConsentV1"));
+    }
+
+    @Test public void newDockDefaultPreservesExistingChoices() throws Exception
+    {
+        for (boolean docked : new boolean[]{false, true})
+        {
+            var manager = profile(null, null);
+            manager.setConfiguration(GROUP, MAP_OPT_IN, "true");
+            manager.setConfiguration(GROUP, SHOW_MAP_PANEL, Boolean.toString(docked));
+            var config = new OuterFramePlugin().provideConfig(manager);
+            manager.setDefaultConfiguration(config, false);
+            assertEquals(docked, config.showMapPanel());
+            assertTrue(config.pinnedMap());
+        }
     }
 
     @Test public void mapStaysOffAfterADeclinedOrRevokedRequest() throws Exception

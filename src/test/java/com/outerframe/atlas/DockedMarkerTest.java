@@ -32,7 +32,7 @@ public class DockedMarkerTest {
 
     private static void exercise(boolean offscreen) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {});
             BigWindow host = new BigWindow(null, screen);
             try {
                 JPanel frame = host.frame();

@@ -24,9 +24,7 @@ public class SearchModeTest {
     @Test
     public void magnifierAndContextClickPreservePlaceQueryWithoutCategoryMenu() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            var screen = new MapScreen(null, new OuterFrameConfig() {}, () -> {
-                throw new AssertionError("External search should never be consulted");
-            });
+            var screen = new MapScreen(null, new OuterFrameConfig() {});
             try {
                 screen.search.setSize(150, 30);
                 screen.search.setText("  Asgarnia  ");
@@ -51,7 +49,7 @@ public class SearchModeTest {
     @Test
     public void shiftClickWithoutRoutingLeavesThePanelAlone() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            var screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            var screen = new MapScreen(null, new OuterFrameConfig() {});
             try {
                 var surface = new BaseMap(0, "Gielinor Surface", 2000, 2000, 4000, 4000, 3000, 3000, 0);
                 screen.setSize(828, 340);

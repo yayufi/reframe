@@ -106,7 +106,7 @@ public class MapContextTest {
         when(world.getBaseX()).thenReturn(center.centerX - 7);
         when(world.getBaseY()).thenReturn(center.centerY - 6);
         SwingUtilities.invokeAndWait(() -> {
-            atlas.screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            atlas.screen = new MapScreen(null, new OuterFrameConfig() {});
             atlas.screen.view.setMaps(index.maps);
         });
         try {

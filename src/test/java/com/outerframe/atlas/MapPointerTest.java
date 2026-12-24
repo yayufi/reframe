@@ -19,7 +19,7 @@ import static org.junit.Assert.*;
 public class MapPointerTest {
     private static void onMap(int width, int height, Consumer<MapScreen> check) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {});
             new BigWindow(null, screen);
             try {
                 MapView view = screen.view;

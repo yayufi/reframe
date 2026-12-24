@@ -41,7 +41,7 @@ final class CollisionMap {
                 if ("collision.bin".equals(entry.getName())) {
                     bin = RouteFiles.read(zip, MAX_BIN_BYTES, "collision.bin");
                 } else if ("obstacles.tsv".equals(entry.getName())) {
-                    RouteFiles.rows(new ByteArrayInputStream(RouteFiles.read(zip, MAX_TABLE_BYTES, "obstacles.tsv")), 0,
+                    MapRows.rows(new ByteArrayInputStream(RouteFiles.read(zip, MAX_TABLE_BYTES, "obstacles.tsv")), 0,
                         parts -> obstacle(obstacles, parts));
                 }
             }

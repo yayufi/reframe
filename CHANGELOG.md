@@ -2,6 +2,12 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
+## 0.6.37
+
+- See boss and target HP above the game. Track your three most recent skills, one skill or Total XP.
+- Add overlay panels to the left, right or bottom with or without the map. The dock starts off on new profiles.
+- Zoom in and out around the center of the map. Shortest Path routes now update as you move and take detours.
+
 ## 0.6.36
 
 - Fixed a bug that could prevent Reframe’s settings cog from opening when a saved dropdown value was missing or invalid. Reframe checks each dropdown against its supported values and keeps valid selections.

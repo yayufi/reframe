@@ -7,9 +7,16 @@ final class Frame
 {
     final int canvasWidth, canvasHeight, x, y, width, height;
     final PinnedMapHost.Mode mode;
+    final PanelLayout panels;
 
     Frame(int cw, int ch, int x, int y, int width, int height, PinnedMapHost.Mode mode)
     {
+        this(cw, ch, x, y, width, height, mode, null);
+    }
+
+    Frame(int cw, int ch, int x, int y, int width, int height, PinnedMapHost.Mode mode, PanelLayout panels)
+    {
+        this.panels = panels;
         this.mode = mode;
         this.canvasWidth = cw;
         this.canvasHeight = ch;

@@ -97,7 +97,7 @@ public class MapResizeTest {
     /** Only the native window is replaced. Mouse events go to the component under the cursor. */
     private static final class Fixture implements AutoCloseable {
         final Preferences prefs = new Preferences();
-        final MapScreen screen = new MapScreen(null, prefs, () -> WorldData.NONE);
+        final MapScreen screen = new MapScreen(null, prefs);
         final Rectangle view = new Rectangle(-1920, -100, 1920, 1300);
         final Rectangle game = new Rectangle(550, 360, 765, 503);
         final BigWindow host;
@@ -288,7 +288,7 @@ public class MapResizeTest {
         AtlasService service = new AtlasService();
         AtomicInteger calls = new AtomicInteger();
         SwingUtilities.invokeAndWait(() -> {
-            service.screen = new MapScreen(null, config, () -> WorldData.NONE);
+            service.screen = new MapScreen(null, config);
             service.fullMap = new BigWindow(null, service.screen) {
                 @Override void place() {
                     assertTrue(SwingUtilities.isEventDispatchThread());

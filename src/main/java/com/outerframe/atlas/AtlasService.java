@@ -6,6 +6,7 @@ import static javax.swing.SwingUtilities.*;
 import static com.outerframe.OuterFrameConfig.*;
 
 import com.outerframe.OuterFrameConfig;
+import com.outerframe.PanelLayout;
 import com.outerframe.PinnedMapHost;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -38,6 +39,8 @@ public final class AtlasService implements PinnedMapHost.Window {
     @Inject net.runelite.client.plugins.PluginManager plugins;
     private volatile ShortestPathBridge routes;
     private final RoutePreview preview = new RoutePreview();
+    private Runnable displayedRoute;
+    private boolean partialNotified;
     @Inject KeyManager keys;
     @Inject MouseManager mouse;
     @Inject OverlayManager overlays;
@@ -111,7 +114,7 @@ public final class AtlasService implements PinnedMapHost.Window {
         int started = life.incrementAndGet();
         io = Executors.newFixedThreadPool(2, threads("Reframe map", Thread.NORM_PRIORITY - 1));
         tiles = new TileCache(client, clientThread, io, this::tileLoaded, gson);
-        screen = new MapScreen(tiles, config, () -> WorldData.NONE);
+        screen = new MapScreen(tiles, config);
         fullMap = new BigWindow(client, screen);
         fullMap.panelOverlay.attach(overlays);
         overlays.add(fullMap.panelOverlay);
@@ -245,6 +248,18 @@ public final class AtlasService implements PinnedMapHost.Window {
     private void refreshRoute() {
         var bridge = routes;
         var view = screen.view;
+        var action = bridge.clearAction();
+        var line = bridge.line();
+        preview.set(bridge.target(), line);
+        view.repaint();
+        // Progress does not change the controls. Warn once per selected destination.
+        if (action != displayedRoute) partialNotified = false;
+        if (!line.steps.isEmpty() && !line.reached && !partialNotified) {
+            partialNotified = true;
+            view.showToast("Partial route to the closest reachable tile");
+        }
+        if (action != null && action == displayedRoute) return;
+        displayedRoute = action;
         view.router = bridge.available() ? point -> {
             if (view.player == null) {
                 view.showToast("Waiting for your location");
@@ -256,12 +271,8 @@ public final class AtlasService implements PinnedMapHost.Window {
             }
             bridge.route(point);
         } : null;
-        var path = bridge.path();
-        preview.set(bridge.target(), path, bridge.reached());
-        screen.setRouteClear(bridge.clearAction());
-        if (!path.isEmpty() && !bridge.reached()) view.showToast("Partial route to the closest reachable tile");
+        screen.setRouteClear(action);
         screen.sidebar.sync();
-        view.repaint();
     }
 
     IconLayer gameIconLayer(MapScreen on) {
@@ -288,7 +299,8 @@ public final class AtlasService implements PinnedMapHost.Window {
         if (routes != null) {
             routes.stop();
             routes = null;
-            preview.set(null, List.of(), false);
+            displayedRoute = null;
+            preview.set(null, ShortestPathBridge.Line.EMPTY);
         }
         if (shortcuts != null) {
             mouse.unregisterMouseListener(shortcuts);
@@ -345,17 +357,18 @@ public final class AtlasService implements PinnedMapHost.Window {
     @Subscribe
     public void onGameTick(GameTick tick) {
         ticks++;
-        var bridge = routes;
-        if (bridge != null) bridge.tick();
         var player = client.getLocalPlayer();
+        WorldPoint location = null;
         if (player != null && client.getGameState() == LOGGED_IN) {
-            updatePlayer(player);
+            location = updatePlayer(player);
             updateUnlocks();
         }
+        var bridge = routes;
+        if (bridge != null) bridge.tick(location);
     }
 
     /** Keep RuneLite's current clue and quest points separate from route planning. */
-    void updatePlayer(Player player) {
+    WorldPoint updatePlayer(Player player) {
         var location = playerLocation(player);
         if (location != null) {
             MapContext context = MapContext.detect(client, location, approach);
@@ -371,6 +384,7 @@ public final class AtlasService implements PinnedMapHost.Window {
             }
         }
         updateMarks();
+        return location;
     }
 
     void updateMarks() {
@@ -699,5 +713,10 @@ public final class AtlasService implements PinnedMapHost.Window {
         if (fullMap != null) {
             fullMap.syncFrame(game, canvasSize, mode);
         }
+    }
+
+    @Override public void syncPanels(Rectangle game, java.awt.Dimension canvas, PinnedMapHost.Mode mode,
+                                     PanelLayout panels) {
+        if (fullMap != null) fullMap.syncFrame(game, canvas, mode, panels);
     }
 }

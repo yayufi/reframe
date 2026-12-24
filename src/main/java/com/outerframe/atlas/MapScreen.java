@@ -16,7 +16,6 @@ import java.awt.event.*;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.function.Supplier;
 import javax.swing.*;
 import javax.swing.Timer;
 import net.runelite.api.coords.WorldPoint;
@@ -39,7 +38,7 @@ class MapScreen extends JPanel {
     final MapSidebar.RuneButton clearRoute = new MapSidebar.RuneButton("Clear route", "CLOSE");
     private Runnable clearAction;
 
-    MapScreen(TileCache tiles, OuterFrameConfig config, Supplier<WorldData> ignored) {
+    MapScreen(TileCache tiles, OuterFrameConfig config) {
         super(null);
         this.config = config;
         setOpaque(false);
@@ -195,7 +194,7 @@ class MapScreen extends JPanel {
         int details = filtersOpen() && !sidebar.vertical && icons.detail() ? detailWidth() : 0;
         detailScroll.setVisible(details > 0);
         int space = detailInset(details);
-        int top = space > 0 && minimize.getY() == 0 ? space : 0;
+        int top = space > 0 && minimize.getY() <= DockButton.INSET_Y ? space : 0;
         detailScroll.setBounds(w - preferred.width - details, top, details, h - space);
         Rectangle terrain = sidebar.vertical
             ? new Rectangle(0, 0, w, max(0, h - preferred.height))
@@ -252,8 +251,9 @@ class MapScreen extends JPanel {
 
     private int detailInset(int details) {
         // The list may replace the whole map. Keep its first or last row accessible.
-        return details > 0 && details == getWidth() - filterWidth() && minimize.isVisible()
-            ? DockButton.SIZE - BigWindow.TOP + 3 : 0;
+        if (details <= 0 || details != getWidth() - filterWidth() || !minimize.isVisible()) return 0;
+        int offset = minimize.getWidth() == DockButton.SIZE ? DockButton.INSET_Y : 0;
+        return DockButton.SIZE - BigWindow.TOP + 3 + offset;
     }
 
     private int iconSpace() {
@@ -587,7 +587,7 @@ class MapScreen extends JPanel {
             var groups = new ArrayList<>(kind.groups);
             if (groups.isEmpty()) {
                 for (var entry : kind.entries) {
-                    if (entry.point != null) groups.add(new Spawns.Group(entry.name, "", List.of(entry.point)));
+                    if (entry.point != null) groups.add(new KindIndex.Group(List.of(entry.point)));
                 }
             }
             if (!nearest(groups)) view.showToast("No mapped location found");
@@ -603,9 +603,9 @@ class MapScreen extends JPanel {
     }
 
     /** Broad queries use the closest mapped example. No second chooser or automatic route. */
-    private boolean nearest(List<Spawns.Group> groups) {
+    private boolean nearest(List<KindIndex.Group> groups) {
         var maps = view.maps();
-        var candidates = new ArrayList<Spawns.Group>();
+        var candidates = new ArrayList<KindIndex.Group>();
         for (var group : groups) if (!group.points.isEmpty()) candidates.add(group);
         for (var group : nearestFirst(candidates, view.near())) {
             var map = SearchResults.mapOf(group, maps, Collections.emptyMap(), view.ground());

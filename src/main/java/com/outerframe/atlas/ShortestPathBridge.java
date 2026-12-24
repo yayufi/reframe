@@ -16,13 +16,15 @@ import net.runelite.client.plugins.PluginManager;
 
 /**
  * Optional Shortest Path integration using only RuneLite's event bus.
- * See shortestpath/api/PluginMessageHandler.java at Plugin Hub revision 3db1ae8c.
- * The displayed path and the read-only query are separate. Only the latter
- * supplies geometry, so the map is a snapshot, not a stream of reroutes.
+ * See Shortest Path's docs/Cross-plugin-communication.md (1b9bc43e).
+ * Only a click sets a displayed path. Movement consumes the remaining tiles
+ * locally or asks for a new read-only preview from the current player tile.
  */
 final class ShortestPathBridge {
     private static final String NAMESPACE = "shortestpath";
     private static final int CHECK_TICKS = 5;
+    private static final int QUERY_INTERVAL = 2;
+    private static final int QUERY_TIMEOUT = 10;
     private final PluginManager plugins;
     private final EventBus bus;
     private final ClientThread clientThread;
@@ -31,16 +33,38 @@ final class ShortestPathBridge {
     private volatile Plugin provider;
     private final AtomicReference<Request> request = new AtomicReference<>();
 
+    /** Publish the tiles and progress together. Swing can reuse the projected tiles on each step. */
+    static final class Line {
+        static final Line EMPTY = new Line(List.of(), 0, false);
+        final List<WorldPoint> steps;
+        final int first;
+        final boolean reached;
+
+        Line(List<WorldPoint> steps, int first, boolean reached) {
+            this.steps = steps;
+            this.first = first;
+            this.reached = reached;
+        }
+
+        Line from(WorldPoint player) {
+            for (int i = first; i < steps.size(); i++) {
+                if (player.equals(steps.get(i))) return i == first ? this : new Line(steps, i, reached);
+            }
+            return EMPTY; // Never draw a shortcut across a wall, transport or floor.
+        }
+    }
+
     /** Replacing the request invalidates all outstanding callbacks in one step. */
     private final class Request {
         final Runnable cancel = () -> clear(this);
         final WorldPoint target;
-        final String id = "reframe-" + UUID.randomUUID();
-        volatile List<WorldPoint> path = List.of();
-        volatile boolean reached;
+        volatile Line line = Line.EMPTY;
         volatile boolean clearing;
         volatile boolean sent;
-        boolean received;
+        WorldPoint player, queryPlayer;
+        String queryId;
+        int queryTicks;
+        boolean retried;
         int ticks;
         String checkId;
         boolean checkClears;
@@ -103,14 +127,9 @@ final class ShortestPathBridge {
         return r == null || r.clearing ? null : r.target;
     }
 
-    List<WorldPoint> path() {
+    Line line() {
         Request r = request.get();
-        return r == null || r.clearing ? List.of() : r.path;
-    }
-
-    boolean reached() {
-        Request r = request.get();
-        return r != null && !r.clearing && r.reached;
+        return r == null || r.clearing ? Line.EMPTY : r.line;
     }
 
     /** Called only from a player's map gesture. No config override, custom start or automated walking. */
@@ -125,10 +144,16 @@ final class ShortestPathBridge {
             r.sent = true;
             bus.post(new PluginMessage(NAMESPACE, "path", Map.of("target", tile)));
             // A new displayed path cancels queued queries. The display request must go first.
-            if (current(r) && !r.clearing) {
-                bus.post(new PluginMessage(NAMESPACE, "query", Map.of("target", tile, "id", r.id)));
-            }
+            query(r);
         });
+    }
+
+    private void query(Request r) {
+        if (!current(r) || r.clearing) return;
+        r.queryId = "reframe-" + UUID.randomUUID();
+        r.queryPlayer = r.player;
+        r.queryTicks = 0;
+        bus.post(new PluginMessage(NAMESPACE, "query", Map.of("target", r.target, "id", r.queryId)));
     }
 
     /** A global clear also removes another plugin's config overrides, so require a fresh match. */
@@ -158,15 +183,36 @@ final class ShortestPathBridge {
         if (request.getAndSet(null) != null) refresh();
     }
 
-    /** Client thread. Read the current destination only while our own route is displayed. */
-    void tick() {
+    /** Client thread. A panned, hidden or slow-to-paint map must not lose movement. */
+    void tick(WorldPoint player) {
         Request r = request.get();
-        if (r != null && r.sent && ++r.ticks >= CHECK_TICKS) {
+        if (r == null || !r.sent) return;
+        if (++r.ticks >= CHECK_TICKS) {
             // Older versions without getTarget cannot confirm a safe clear.
             if (r.clearing) {
                 if (r.checkClears) request.compareAndSet(r, null);
             } else check(r, false);
         }
+        if (r.clearing || player == null || request.get() != r) return;
+        r.queryTicks++;
+        if (!player.equals(r.player)) {
+            r.player = player;
+            r.retried = false;
+            Line remaining = r.line.from(player);
+            if (remaining != r.line) {
+                r.line = remaining;
+                refresh();
+            }
+        }
+        if (r.line != Line.EMPTY || r.queryTicks < QUERY_INTERVAL) return;
+        // A displayed route can cancel pending queries. Allow one outstanding
+        // request and at most one retry per stationary tile if an answer is lost.
+        if (r.queryId != null && r.queryTicks < QUERY_TIMEOUT) return;
+        if (player.equals(r.queryPlayer)) {
+            if (r.retried) return;
+            r.retried = true;
+        }
+        query(r);
     }
 
     private void check(Request r, boolean clear) {
@@ -195,7 +241,7 @@ final class ShortestPathBridge {
             if ((data.get("target") != null && !r.target.equals(data.get("target"))) || data.get("start") != null) {
                 if (request.compareAndSet(r, null)) refresh();
             }
-        } else if (data != null && "result".equals(name) && r.id.equals(data.get("id"))) {
+        } else if (data != null && "result".equals(name) && r.queryId != null && r.queryId.equals(data.get("id"))) {
             receive(r, data);
         } else if (data != null && "currentTarget".equals(name) && data.get("id") != null) {
             clientThread.invoke(() -> confirm(r, data));
@@ -210,12 +256,21 @@ final class ShortestPathBridge {
         if (!Boolean.TRUE.equals(data.get("set")) || !List.of(r.target).equals(data.get("target"))) {
             if (request.compareAndSet(r, null)) refresh();
         } else if (r.checkClears && request.compareAndSet(r, null)) {
-            bus.post(new PluginMessage(NAMESPACE, "clear"));
+            // We never set overrides. A provider-wide clear would discard another plugin's settings.
+            Object overrides = data.get("config");
+            if (overrides == null || (overrides instanceof Map<?, ?> && ((Map<?, ?>) overrides).isEmpty())) {
+                bus.post(new PluginMessage(NAMESPACE, "clear"));
+            }
         }
     }
 
     private void receive(Request r, Map<String, Object> data) {
-        if (r.clearing || r.received || !(data.get("target") instanceof WorldPoint)) return;
+        if (r.clearing) return;
+        if ("CANCELLED".equals(data.get("reason")) || "ERROR".equals(data.get("reason"))) {
+            r.queryId = null;
+            return;
+        }
+        if (!(data.get("target") instanceof WorldPoint)) return;
         Object points = data.get("path");
         if (!(points instanceof List<?>)) return;
         List<?> values = (List<?>) points;
@@ -229,9 +284,15 @@ final class ShortestPathBridge {
         }
         @SuppressWarnings("unchecked")
         List<WorldPoint> copy = List.copyOf((List<WorldPoint>) values);
-        r.received = true;
-        r.reached = Boolean.TRUE.equals(data.get("reached"));
-        r.path = copy;
+        r.queryId = null;
+        Line line = new Line(copy, 0, Boolean.TRUE.equals(data.get("reached")));
+        // The player may have run several tiles while Shortest Path was searching.
+        // If we've left this answer behind, the next tick requests a fresh one.
+        if (r.player != null && !r.player.equals(r.queryPlayer)) {
+            line = line.from(r.player);
+            if (line == Line.EMPTY) return;
+        }
+        r.line = line;
         refresh();
     }
 

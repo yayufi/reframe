@@ -17,7 +17,7 @@ import static org.junit.Assert.*;
 public class RectangularFrameTest {
     @Test public void completeRimSurvivesRouteChangesInBothOrientations() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {});
             BigWindow host = new BigWindow(null, screen);
             try {
                 JPanel frame = host.frame();
@@ -77,7 +77,7 @@ public class RectangularFrameTest {
                 @Override public MapSizing mapSizing() { return MapSizing.CUSTOM; }
                 @Override public boolean verticalMap() { return true; }
             };
-            MapScreen screen = new MapScreen(null, config, () -> WorldData.NONE);
+            MapScreen screen = new MapScreen(null, config);
             BigWindow host = new BigWindow(null, screen);
             try {
                 JPanel frame = host.frame();

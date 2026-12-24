@@ -10,7 +10,7 @@ import static org.junit.Assert.*;
 /** Actual sidebar actions with local map data and no game session. */
 public class MyFloorTest {
     private static MapScreen create() {
-        MapScreen screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+        MapScreen screen = new MapScreen(null, new OuterFrameConfig() {});
         new BigWindow(null, screen);
         screen.setSize(828, 340);
         screen.sidebar.setExpanded(true);

@@ -21,7 +21,7 @@ public class MapSidebarTest {
     private static MapScreen create(boolean preferFull) {
         MapScreen screen = new MapScreen(null, new OuterFrameConfig() {
             @Override public boolean fullScreenDefault() { return preferFull; }
-        }, () -> WorldData.NONE);
+        });
         new BigWindow(null, screen);
         return screen;
     }

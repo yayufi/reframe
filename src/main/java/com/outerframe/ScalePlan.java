@@ -40,16 +40,24 @@ final class ScalePlan
     static int fit(int requested, int availableWidth, int availableHeight, boolean pinnedMap,
         OuterFrameConfig.Snap snap, int gap)
     {
+        return fit(requested, availableWidth, availableHeight, pinnedMap, snap, gap, 0, 0, false);
+    }
+
+    static int fit(int requested, int availableWidth, int availableHeight, boolean pinnedMap,
+        OuterFrameConfig.Snap snap, int gap, int top, int panelColumns, boolean bottomPanel)
+    {
         if (requested == 0)
         {
-            // Both side panels and both horizontal margins, at zero offsets.
+            // Reserve the selected panels even when the map opens on demand.
+            int width = W + PanelLayout.COLUMN * panelColumns;
+            int height = H + top + (bottomPanel ? PanelLayout.ROW : 0);
             int best = 100;
             for (OuterFrameConfig.Preset p : PRESETS)
             {
                 if (p.percent > best && fits(availableWidth, availableHeight,
-                    W + 2 * SIDE, H + 2 * END, p.percent)
+                    Math.max(width, W + 2 * SIDE), Math.max(height, H + 2 * END), p.percent)
                     && (!pinnedMap || MapPlacement.hasRoom(availableWidth, availableHeight,
-                        W, H, 1.0 + (p.percent - 100) / 100.0, snap, gap)))
+                        width, height, 1.0 + (p.percent - 100) / 100.0, snap, gap)))
                 {
                     best = p.percent;
                 }
@@ -58,9 +66,9 @@ final class ScalePlan
         }
         // Scale both axes together. Leave the preference intact when a sidebar opens.
         int capped = (int) Math.min(requested,
-            Math.min(100L * availableWidth / W, 100L * availableHeight / H));
+            Math.min(100L * availableWidth / W, 100L * availableHeight / (H + top)));
         // RuneLite truncates the logical canvas, including floating point round-off.
-        if (capped > 100 && !fits(availableWidth, availableHeight, W, H, capped))
+        if (capped > 100 && !fits(availableWidth, availableHeight, W, H + top, capped))
         {
             capped--;
         }

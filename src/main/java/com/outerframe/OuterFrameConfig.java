@@ -50,6 +50,11 @@ public interface OuterFrameConfig extends Config
         position = 8, closedByDefault = true)
     String mapPanelLayout = "mapPanelLayout";
 
+    @ConfigSection(name = "Overlay Panels",
+        description = "Alt-drag overlays into panels around the game, with or without a map.",
+        position = 9, closedByDefault = true)
+    String extraPanels = "extraPanels";
+
     @ConfigItem(position = 0, keyName = MAP_OPT_IN, name = MAP_TITLE, section = mapDisplay,
         description = "Uses bundled map pictures and game data on this client.<br>"
             + "Dock it in Resizable - Classic or open it on demand in any layout.")
@@ -128,7 +133,7 @@ public interface OuterFrameConfig extends Config
             + "Requires Resizable - Classic, Reframe's map and an active Classic scale.")
     default boolean showMapPanel()
     {
-        return true;
+        return false;
     }
 
     @ConfigItem(position = 1, keyName = "verticalMap", name = "Portrait mode", section = mapPanelLayout,
@@ -154,6 +159,16 @@ public interface OuterFrameConfig extends Config
         return MapPlacement.DEFAULT_GAP;
     }
 
+    @ConfigItem(position = 4, keyName = "fillGap", section = mapPanelLayout,
+        name = SUBSETTING + "Fill padding",
+        description = SUBSETTING_HELP + "Turn the gap between the game and map into an overlay panel.<br>"
+            + "At 0 px, the panel is 64 px tall or 210 px wide in Portrait mode.<br>"
+            + "Applies to Compact and Fill to edge.")
+    default boolean fillGap()
+    {
+        return false;
+    }
+
     @RequiredArgsConstructor
     enum MapSizing
     {
@@ -170,17 +185,49 @@ public interface OuterFrameConfig extends Config
         }
     }
 
-    @ConfigItem(position = 4, keyName = "mapSizing", name = "Panel size", section = mapPanelLayout,
+    @ConfigItem(position = 5, keyName = "fillPanelCorners", name = "Fill panel corners", section = mapPanelLayout,
+        description = "Extend the horizontal map under side panels instead of showing the stone compass.<br>"
+            + "Applies to Compact and Fill to edge. Resizable maps keep their own bounds.")
+    default boolean fillPanelCorners()
+    {
+        return false;
+    }
+
+    @ConfigItem(position = 6, keyName = "mapSizing", name = "Panel size", section = mapPanelLayout,
         description = "Compact aligns the panel with the game.<br>Fill to edge uses the remaining space.<br>Resizable lets you move and resize the panel.")
     default MapSizing mapSizing()
     {
         return MapSizing.FIT;
     }
 
-    @ConfigItem(position = 5, keyName = "lockMapSize", section = mapPanelLayout,
+    @ConfigItem(position = 7, keyName = "lockMapSize", section = mapPanelLayout,
         name = SUBSETTING + "Lock position and size",
         description = SUBSETTING_HELP + "Lock the position and size of a Resizable map panel.<br>You can still drag the map to pan.")
     default boolean lockMapSize()
+    {
+        return false;
+    }
+
+    @ConfigItem(position = 0, keyName = "leftPanel", name = "Left panel", section = extraPanels,
+        description = "Alt-drag overlays into a panel to the left of the game.<br>"
+            + "Extends to the bottom corner, with or without a map.")
+    default boolean leftPanel()
+    {
+        return false;
+    }
+
+    @ConfigItem(position = 1, keyName = "rightPanel", name = "Right panel", section = extraPanels,
+        description = "Alt-drag overlays into a panel to the right of the game.<br>"
+            + "Extends to the bottom corner, with or without a map.")
+    default boolean rightPanel()
+    {
+        return false;
+    }
+
+    @ConfigItem(position = 2, keyName = "bottomPanel", name = "Bottom panel", section = extraPanels,
+        description = "Alt-drag overlays into a panel below the game.<br>"
+            + "Matches the width of the game, with or without a map.")
+    default boolean bottomPanel()
     {
         return false;
     }
@@ -367,6 +414,48 @@ public interface OuterFrameConfig extends Config
     default boolean allowChatMinimization()
     {
         return false;
+    }
+
+    @ConfigItem(position = 9, section = generalSettings, keyName = "topPanel", name = "Combat & XP bar",
+        description = "Shows boss and target HP above the game,<br>"
+            + "with up to three recent skills. Click above the minimap<br>"
+            + "to track one skill or Total XP. Hover for exact XP.<br>"
+            + "The × clears XP from this bar. A ~ marks estimated HP.<br>"
+            + "Keep Show boss health overlay on in OSRS for exact HP.<br>"
+            + "Reframe hides the duplicate when it can show the full bar.")
+    default boolean topPanel()
+    {
+        return true;
+    }
+
+    @ConfigItem(position = 10, section = generalSettings, keyName = "transparentBar",
+        name = SUBSETTING + "Transparent bar",
+        description = SUBSETTING_HELP + "Show Combat & XP without a stone frame.<br>"
+            + "Side panels start at the top of the game.")
+    default boolean transparentBar()
+    {
+        return true;
+    }
+
+    @ConfigItem(position = 11, section = generalSettings, keyName = "showVirtualLevels",
+        name = SUBSETTING + "Show virtual levels",
+        description = SUBSETTING_HELP + "Show progress past level 99 in the Combat & XP bar.<br>"
+            + "Skill priority stays the same.")
+    default boolean showVirtualLevels()
+    {
+        return true;
+    }
+
+    @Range(min = 0, max = Integer.MAX_VALUE)
+    @Units(Units.SECONDS)
+    @ConfigItem(position = 12, section = generalSettings, keyName = "xpTimeout",
+        name = SUBSETTING + "XP display time",
+        description = SUBSETTING_HELP + "How long each recent skill stays visible after its last XP gain.<br>"
+            + "Enter seconds, or 0 for no timeout.<br>"
+            + "Pinned skills and Total XP stay until you change or clear them.")
+    default int xpTimeout()
+    {
+        return TopPanel.DEFAULT_XP_TIMEOUT;
     }
 
     /** The map's Icons panel: kinds of icons hidden (one per line). */

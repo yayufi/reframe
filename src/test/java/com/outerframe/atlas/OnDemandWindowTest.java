@@ -1,6 +1,7 @@
 package com.outerframe.atlas;
 
 import com.outerframe.OuterFrameConfig;
+import com.outerframe.PanelFixture;
 import com.outerframe.PinnedMapHost.Mode;
 import com.outerframe.SceneClip;
 import java.awt.Canvas;
@@ -33,6 +34,13 @@ import static org.mockito.Mockito.*;
 public class OnDemandWindowTest {
     static final class Preferences implements OuterFrameConfig {
         boolean pinned, preferFull, vertical, invert;
+        boolean withPanels, fillCorners, noLeft, noRight, fillHeight;
+        @Override public boolean fillPanelCorners() { return fillCorners; }
+        @Override public boolean topPanel() { return withPanels; }
+        @Override public boolean leftPanel() { return withPanels && !vertical && !noLeft; }
+        @Override public boolean rightPanel() { return withPanels && !noRight; }
+        @Override public boolean bottomPanel() { return withPanels && vertical; }
+        @Override public boolean fillGap() { return withPanels; }
         Background style = Background.ESPRESSO;
         @Override public Background background() { return style; }
         int gap = 18;
@@ -45,7 +53,9 @@ public class OnDemandWindowTest {
         @Override public boolean verticalMap() { return vertical; }
         @Override public String mapHorizontalBounds() { return custom; }
         @Override public String mapVerticalBounds() { return custom; }
-        @Override public MapSizing mapSizing() { return custom.isEmpty() ? MapSizing.FIT : MapSizing.CUSTOM; }
+        @Override public MapSizing mapSizing() {
+            return !custom.isEmpty() ? MapSizing.CUSTOM : fillHeight ? MapSizing.FILL : MapSizing.FIT;
+        }
         Preset scale = Preset.CLASSIC;
         @Override public boolean pinnedMap() { return true; }
         @Override public Keybind mapHotkey() { return new Keybind(KeyEvent.VK_M, KeyEvent.CTRL_DOWN_MASK); }
@@ -59,7 +69,7 @@ public class OnDemandWindowTest {
         final Frame owner = mock(Frame.class);
         final Canvas canvas = mock(Canvas.class);
         final JWindow map = mock(JWindow.class);
-        final MapScreen screen = new MapScreen(null, prefs, () -> WorldData.NONE);
+        final MapScreen screen = new MapScreen(null, prefs);
         final BigWindow host = new BigWindow(client, screen);
         final BigWindow.FirstClick handler = host.new FirstClick();
         final JLayer<JComponent> layer = new JLayer<>(host.frame(), handler);
@@ -445,6 +455,107 @@ public class OnDemandWindowTest {
                             assertTrue(d.screen.clearRoute.isVisible());
                         }
                     }
+                }
+            }
+        });
+    }
+
+    @Test public void dockRestoresItsSelectedSpanButExpandsOnlyOverTheGame() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                d.prefs.pinned = d.prefs.withPanels = true;
+                d.prefs.gap = 0;
+                d.view.setSize(1720, 1080);
+                Dimension logical = d.view.getSize();
+                for (boolean corners : new boolean[]{false, true})
+                for (boolean vertical : new boolean[]{false, true}) {
+                    d.prefs.fillCorners = corners;
+                    d.prefs.vertical = vertical;
+                    for (boolean invert : new boolean[]{false, true}) {
+                        d.prefs.invert = invert;
+                        PanelFixture layout = new PanelFixture(d.prefs, logical, d.view.getSize());
+                        d.game.setBounds(layout.game);
+                        d.host.syncFrame(d.game, logical, Mode.CLASSIC, layout.panels);
+                        Rectangle game = MapPlacement.physical(d.game, logical, d.view);
+                        Rectangle dock = new Rectangle(d.shown);
+                        assertEquals(vertical, d.screen.sidebar.vertical);
+                        if (vertical) {
+                            assertEquals(game.y, dock.y);
+                            assertEquals(503 + 110, dock.height);
+                            assertEquals(210, invert ? dock.x - (game.x + 765 + 210)
+                                : game.x - (dock.x + dock.width));
+                        } else {
+                            assertEquals(game.x - (corners ? 210 : 0), dock.x);
+                            assertEquals(corners ? 1185 : 765, dock.width);
+                            assertEquals(64, invert ? game.y - 36 - (dock.y + dock.height)
+                                : dock.y - (game.y + 503));
+                        }
+                        hideDock(d);
+                        Rectangle key = new Rectangle(d.shown);
+                        d.host.syncFrame(d.game, logical, Mode.CLASSIC, layout.panels);
+                        assertEquals(key, d.shown);
+                        d.host.restore.doClick(0);
+                        assertEquals(dock, d.shown);
+                        d.screen.sidebar.window.doClick(0);
+                        assertTrue(d.screen.detached);
+                        assertEquals(game, d.host.terrain.getBounds());
+                        assertEquals(dock, d.shown);
+                        d.host.terrain.exit.doClick(0);
+                        assertFalse(d.screen.detached);
+                        assertEquals(dock, d.shown);
+                        assertEquals(0, d.prefs.gap);
+                    }
+                }
+            }
+        });
+    }
+
+    @Test public void stoneDoorsLeaveMapInputAndTheRestoreButtonOnTheActualMap() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            try (Desktop d = new Desktop()) {
+                d.prefs.pinned = d.prefs.withPanels = true;
+                Dimension canvas = new Dimension(1500, 960);
+                d.view.setSize(1771, 1134);
+                for (boolean invert : new boolean[]{true, false})
+                for (boolean fill : new boolean[]{false, true})
+                for (int mask : new int[]{1, 2, 3, 0}) {
+                    d.prefs.noLeft = (mask & 1) == 0;
+                    d.prefs.noRight = (mask & 2) == 0;
+                    d.prefs.invert = invert;
+                    d.prefs.fillHeight = fill;
+                    PanelFixture layout = new PanelFixture(d.prefs, canvas, d.view.getSize());
+                    d.game.setBounds(layout.game);
+                    d.host.syncFrame(d.game, canvas, Mode.CLASSIC, layout.panels);
+                    Rectangle game = MapPlacement.physical(d.game, canvas, d.view);
+                    Rectangle shown = new Rectangle(d.shown);
+                    assertEquals(game.x, shown.x);
+                    assertEquals(game.width, shown.width);
+                    if (fill) assertEquals(invert ? d.view.y : d.view.getMaxY(),
+                        invert ? shown.y : shown.getMaxY(), 0);
+                    assertEquals(d.prefs.noLeft ? BigWindow.EDGE : 0, d.screen.getX());
+                    assertEquals(shown.width - (d.prefs.noRight ? BigWindow.EDGE : 0),
+                        d.screen.getX() + d.screen.getWidth());
+                    var minus = paintButton(d.screen.minimize);
+                    int outer = minus.getRGB(3, invert ? minus.getHeight() - 4 : 3);
+                    assertEquals(d.prefs.noLeft, (outer >>> 24) != 0);
+                    Rectangle key = d.screen.minimize.face();
+                    assertEquals(d.prefs.noLeft ? 0 : 3, key.x);
+                    assertEquals(d.prefs.noLeft ? 0 : 5, invert ? shown.height - key.y - key.height : key.y);
+                    key.translate(shown.x, shown.y);
+                    d.screen.minimize.doClick(0);
+                    assertEquals(key, d.shown);
+                    d.host.restore.doClick(0);
+                    assertEquals(shown, d.shown);
+                }
+                d.prefs.noLeft = d.prefs.noRight = false;
+                d.prefs.custom = "124:316:457:310";
+                for (boolean corners : new boolean[]{true, false}) {
+                    d.prefs.fillCorners = corners;
+                    PanelFixture layout = new PanelFixture(d.prefs, canvas, d.view.getSize());
+                    d.host.syncFrame(layout.game, canvas, Mode.CLASSIC, layout.panels);
+                    assertEquals(new Rectangle(d.view.x + 124, d.view.y + 316, 457, 310), d.shown);
+                    assertEquals(BigWindow.EDGE, d.screen.getX());
+                    assertEquals(457 - 2 * BigWindow.EDGE, d.screen.getWidth());
                 }
             }
         });

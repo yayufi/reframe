@@ -78,6 +78,23 @@ public class GameSkinTest {
     }
 
     @Test
+    public void combatSlabMatchesTheMenuStoneWithoutABrightTopBevel() {
+        BufferedImage slab = new BufferedImage(765, 32, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = slab.createGraphics();
+        try {
+            CombatHeader.paint(g, new Rectangle(0, 0, 765, 32), false, false);
+        } finally {
+            g.dispose();
+        }
+        BufferedImage stone = MapSidebar.STONE.getImage();
+        for (int x = CombatHeader.INSET; x < 765 - CombatHeader.INSET; x++) {
+            assertNotEquals(0xff605748, slab.getRGB(x, 1));
+            for (int y = 0; y < 31; y++)
+                assertEquals(stone.getRGB(x % stone.getWidth(), y), slab.getRGB(x, y));
+        }
+    }
+
+    @Test
     public void frameLeavesEveryTerrainPixelUntouched() {
         int side = BigWindow.EDGE, top = BigWindow.TOP, bottom = BigWindow.BOTTOM;
         for (Dimension size : new Dimension[]{new Dimension(840, 340), new Dimension(340, 540)}) {

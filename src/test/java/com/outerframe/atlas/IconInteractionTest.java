@@ -16,7 +16,7 @@ import static org.mockito.Mockito.*;
  */
 public class IconInteractionTest {
     private static final class Fixture {
-        final MapScreen screen = new MapScreen(mock(TileCache.class), new OuterFrameConfig() {}, () -> WorldData.NONE);
+        final MapScreen screen = new MapScreen(mock(TileCache.class), new OuterFrameConfig() {});
         final BigWindow host = new BigWindow(null, screen);
         final Window desktop = mock(Window.class);
         boolean mounted;

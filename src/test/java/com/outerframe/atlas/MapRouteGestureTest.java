@@ -16,7 +16,7 @@ import static org.junit.Assert.*;
 public class MapRouteGestureTest {
     private static void onMap(Consumer<MapScreen> check) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            var screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            var screen = new MapScreen(null, new OuterFrameConfig() {});
             try {
                 var view = screen.view;
                 view.setSize(600, 350);

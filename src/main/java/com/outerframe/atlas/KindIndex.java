@@ -4,10 +4,7 @@ import java.util.*;
 import lombok.*;
 import net.runelite.api.coords.*;
 
-/**
- * Every place of one kind (herb patches, shark fishing spots, banks) from our icons, game icons and skill spots, as a
- * map version's places.json lists them (made by the test sources' KindIndexBuilder).
- */
+/** Places grouped by type for local search. */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class KindIndex {
     @RequiredArgsConstructor
@@ -26,13 +23,23 @@ final class KindIndex {
         final PoiType type;
         final String page;
         final transient List<Entry> entries = new ArrayList<>();
-        /** In places.json: its entries by number, and its places as the search lists them, those close together in one
-         * town merged ("Catherby, 4 spots"), each led by the entry numbered in {@link #firsts}. */
-        int[] places = {}, firsts = {};
-        List<Spawns.Group> groups = List.of();
+        List<Group> groups = List.of();
 
         private Kind() {
             this(null, null, null);
+        }
+    }
+
+    /** A cluster of places. Keep the marker on a real tile near the middle. */
+    @RequiredArgsConstructor
+    static final class Group {
+        final List<WorldPoint> points;
+
+        WorldPoint center() {
+            double x = points.stream().mapToInt(WorldPoint::getX).average().orElse(0);
+            double y = points.stream().mapToInt(WorldPoint::getY).average().orElse(0);
+            return points.stream().min(Comparator.comparingDouble(p -> (p.getX() - x) * (p.getX() - x)
+                + (p.getY() - y) * (p.getY() - y))).orElse(null);
         }
     }
 

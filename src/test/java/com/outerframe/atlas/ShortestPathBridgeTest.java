@@ -61,7 +61,7 @@ public class ShortestPathBridgeTest {
     }
 
     private void ticks(int count) {
-        for (int i = 0; i < count; i++) bridge.tick();
+        for (int i = 0; i < count; i++) bridge.tick(null);
     }
 
     private List<String> sent() {
@@ -76,6 +76,137 @@ public class ShortestPathBridgeTest {
         bus.post(new PluginMessage("shortestpath", "currentTarget",
             Map.of("id", id, "set", !points.isEmpty(), "target", points)));
         flush();
+    }
+
+    private void result(Object id, WorldPoint... steps) {
+        bus.post(new PluginMessage("shortestpath", "result", Map.of("id", id, "path", List.of(steps),
+            "target", B, "reached", true, "start", steps[0], "closest", B)));
+    }
+
+    private void startWalking() {
+        bridge.route(B);
+        flush();
+        result(lastId(), A, A.dx(1), A.dx(2), A.dx(3), B);
+        bridge.tick(A);
+        bridge.tick(A.dx(2));
+        assertEquals(2, bridge.line().first);
+    }
+
+    private long count(String name) {
+        return sent().stream().filter(name::equals).count();
+    }
+
+    @Test
+    public void runsAndFloorTransfersAdvanceWithoutSearchingOrPainting() {
+        startWalking();
+        var steps = bridge.line().steps;
+        bridge.tick(A.dx(3));
+        assertEquals(3, bridge.line().first);
+        bridge.tick(null); // loading
+        assertEquals(3, bridge.line().first);
+        bridge.tick(B);
+        assertEquals(4, bridge.line().first);
+        assertSame(steps, bridge.line().steps);
+        assertEquals(1, count("query"));
+        assertEquals(1, count("path"));
+        answer(lastId(), List.of());
+        assertFalse(bridge.active());
+    }
+
+    @Test
+    public void detourRequestsOnlyNewGeometryAndCatchesUpToThePlayer() {
+        startWalking();
+        Runnable clearAction = bridge.clearAction();
+        Object original = lastId();
+        WorldPoint away = A.dy(4);
+        bridge.tick(away);
+        assertTrue(bridge.line().steps.isEmpty());
+        assertEquals(B, bridge.target());
+        assertEquals(List.of("path", "query", "result", "query"), sent());
+        Object detour = lastId();
+        assertNotEquals(original, detour);
+        assertEquals(Map.of("id", detour, "target", B), messages.get(3).getData());
+        bridge.tick(away.dx(2));
+        result(original, A, B);
+        assertTrue(bridge.line().steps.isEmpty());
+        result(detour, away, away.dx(1), away.dx(2), B);
+        assertEquals(2, bridge.line().first);
+        assertEquals(away, bridge.line().steps.get(0));
+        assertSame(clearAction, bridge.clearAction());
+        for (int i = 0; i < 30; i++) bridge.tick(away.dx(2));
+        assertEquals(2, count("query"));
+        assertEquals(1, count("path"));
+        assertEquals(0, count("clear"));
+    }
+
+    @Test
+    public void goingBackOrChangingFloorsDoesNotLeaveTheOldLineBehind() {
+        startWalking();
+        bridge.tick(A.dx(1));
+        assertEquals(2, count("query"));
+        result(lastId(), A.dx(1), A.dx(2), B);
+        assertEquals(A.dx(1), bridge.line().steps.get(0));
+        var upstairs = new WorldPoint(A.getX() + 2, A.getY(), 1);
+        bridge.tick(upstairs);
+        assertTrue(bridge.line().steps.isEmpty());
+        assertEquals(2, count("query")); // minimum interval
+        bridge.tick(upstairs);
+        assertEquals(3, count("query"));
+        result(lastId(), upstairs, B);
+        assertEquals(List.of(upstairs, B), bridge.line().steps);
+    }
+
+    @Test
+    public void delayedAnswerFromBeforeAnotherTurnCannotRestoreAnObsoleteLine() {
+        startWalking();
+        bridge.tick(A.dy(1));
+        Object pendingId = lastId();
+        bridge.tick(A.dy(2));
+        bridge.tick(A.dy(3));
+        assertEquals(2, count("query"));
+        result(pendingId, A.dy(1), B);
+        assertTrue(bridge.line().steps.isEmpty());
+        bridge.tick(A.dy(3));
+        assertEquals(3, count("query"));
+        result(lastId(), A.dy(3), B);
+        assertEquals(A.dy(3), bridge.line().steps.get(0));
+    }
+
+    @Test
+    public void cancelledAndLostQueriesRetryWithoutFloodingAnIdlePlayer() {
+        startWalking();
+        WorldPoint away = A.dy(3);
+        bridge.tick(away);
+        bus.post(new PluginMessage("shortestpath", "result", Map.of("id", lastId(), "reason", "CANCELLED")));
+        bridge.tick(away);
+        assertEquals(2, count("query"));
+        for (int i = 0; i < 50; i++) bridge.tick(away);
+        assertEquals(3, count("query"));
+        bridge.tick(away.dx(1));
+        Object unanswered = lastId();
+        assertEquals(4, count("query"));
+        for (int i = 0; i < 10; i++) bridge.tick(away.dx(1));
+        assertEquals(5, count("query"));
+        Object latest = lastId();
+        result(unanswered, away.dx(1), B);
+        assertTrue(bridge.line().steps.isEmpty());
+        result(latest, away.dx(1), B);
+        assertEquals(List.of(away.dx(1), B), bridge.line().steps);
+    }
+
+    @Test
+    public void lateDetourCannotUndoClearLogoutOrANewRoute() {
+        for (Runnable end : List.<Runnable>of(bridge::clear, bridge::reset, () -> bridge.route(A),
+            () -> bus.post(new PluginMessage("shortestpath", "path", Map.of("target", A))))) {
+            startWalking();
+            bridge.tick(A.dy(1));
+            Object id = lastId();
+            end.run();
+            flush();
+            result(id, A.dy(1), B);
+            assertTrue(bridge.line().steps.isEmpty());
+            assertNotEquals(B, bridge.target());
+        }
     }
 
     @Test
@@ -116,9 +247,9 @@ public class ShortestPathBridgeTest {
         bus.post(new PluginMessage("shortestpath", "result",
             Map.of("id", id, "path", steps, "reached", true, "target", B)));
         steps.clear();
-        assertEquals(List.of(A, B), bridge.path());
-        assertTrue(bridge.reached());
-        assertThrows(UnsupportedOperationException.class, () -> bridge.path().clear());
+        assertEquals(List.of(A, B), bridge.line().steps);
+        assertTrue(bridge.line().reached);
+        assertThrows(UnsupportedOperationException.class, () -> bridge.line().steps.clear());
         assertEquals(B, bridge.target());
     }
 
@@ -130,10 +261,10 @@ public class ShortestPathBridgeTest {
         var id = lastId();
         bus.post(new PluginMessage("shortestpath", "result", Map.of("id", id, "path", List.of(A, adjusted),
             "target", adjusted, "start", A, "closest", B)));
-        assertTrue(bridge.path().isEmpty());
+        assertTrue(bridge.line().steps.isEmpty());
         bus.post(new PluginMessage("shortestpath", "result", Map.of("id", id, "path", List.of(A, adjusted),
             "target", adjusted, "start", A, "closest", adjusted, "reached", true)));
-        assertEquals(List.of(A, adjusted), bridge.path());
+        assertEquals(List.of(A, adjusted), bridge.line().steps);
         assertEquals(B, bridge.target());
         bridge.clearAction().run();
         flush();
@@ -171,17 +302,17 @@ public class ShortestPathBridgeTest {
             Map.of("id", current, "path", List.of(A), "target", B)));
         bus.post(new PluginMessage("shortestpath", "result",
             Map.of("id", current, "path", List.of(A, "x"), "target", B)));
-        assertTrue(bridge.path().isEmpty());
+        assertTrue(bridge.line().steps.isEmpty());
         bus.post(new PluginMessage("shortestpath", "result",
             Map.of("id", current, "path", List.of(A), "target", B, "reached", false)));
-        assertEquals(List.of(A), bridge.path());
-        assertFalse(bridge.reached());
+        assertEquals(List.of(A), bridge.line().steps);
+        assertFalse(bridge.line().reached);
         bus.post(new PluginMessage("shortestpath", "path",
             Map.of("target", B, "config", Map.of("postTransports", true))));
         assertEquals(B, bridge.target());
         bus.post(new PluginMessage("shortestpath", "path", Map.of("target", A)));
         assertFalse(bridge.active());
-        assertTrue(bridge.path().isEmpty());
+        assertTrue(bridge.line().steps.isEmpty());
     }
 
     @Test
@@ -232,7 +363,7 @@ public class ShortestPathBridgeTest {
             flush();
             ticks(4);
             assertEquals(List.of("path", "query"), sent());
-            bridge.tick();
+            bridge.tick(null);
             assertEquals("getTarget", messages.get(2).getName());
             Object first = lastId();
             answer(first, List.of(A));
@@ -321,5 +452,31 @@ public class ShortestPathBridgeTest {
         answer(old, List.of(A));
         assertEquals(B, bridge.target());
         assertEquals(1, sent().stream().filter("clear"::equals).count());
+    }
+
+    @Test
+    public void clearLeavesAnotherPluginsTemporaryOptionsAlone() {
+        bridge.route(A);
+        flush();
+        bridge.clear();
+        flush();
+        bus.post(new PluginMessage("shortestpath", "currentTarget",
+            Map.of("id", lastId(), "set", true, "target", List.of(A), "config", Map.of("postTransports", true))));
+        flush();
+        assertFalse(bridge.active());
+        assertFalse("Global clear would drop temporary overrides", sent().contains("clear"));
+    }
+
+    @Test
+    public void emptyOverridesStillAllowNormalClear() {
+        bridge.route(A);
+        flush();
+        bridge.clear();
+        flush();
+        bus.post(new PluginMessage("shortestpath", "currentTarget",
+            Map.of("id", lastId(), "set", true, "target", List.of(A), "config", Map.of())));
+        flush();
+        assertFalse(bridge.active());
+        assertEquals(1, count("clear"));
     }
 }

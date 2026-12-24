@@ -11,7 +11,7 @@ import static java.lang.Math.*;
  * Map-local raster styling. All paint is generated here, using the fonts already loaded by
  * RuneLite. No extra asset files, live widget queries or modifications to UIManager defaults.
  */
-final class GameSkin {
+public final class GameSkin {
     static final Font BODY = FontManager.getRunescapeFont();
     static final Font BOLD = FontManager.getRunescapeBoldFont();
     static final Font SMALL = FontManager.getRunescapeSmallFont();
@@ -44,6 +44,26 @@ final class GameSkin {
     private static final TexturePaint RED_DOWN = stone(0x601815, 5);
 
     private GameSkin() {}
+
+    /** Rendered into the game margins. No Swing component or mouse target. */
+    public static void overlayPanel(Graphics2D source, Rectangle area) {
+        overlayPanel(source, area, 0);
+    }
+
+    public static void overlayPanel(Graphics2D source, Rectangle area, int header) {
+        if (area == null || area.isEmpty() || area.height <= header) return;
+        int height = area.height - header;
+        Graphics2D g = (Graphics2D) source.create(area.x, area.y + header, area.width, height);
+        try {
+            g.setColor(new Color(0x281f1b));
+            g.fillRect(0, 0, area.width, height);
+            int side = min(BigWindow.EDGE, area.width / 4);
+            int rim = min(BigWindow.TOP, height / 4);
+            if (side >= 2 && rim >= 2) frame(g, area.width, height, side, rim, rim);
+        } finally {
+            g.dispose();
+        }
+    }
 
     /** Small seamless mottled tiles are created just once. Tile offsets are screen independent. */
     static TexturePaint stone(int rgb, int contrast) {

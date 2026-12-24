@@ -14,11 +14,11 @@ import java.util.zip.*;
  * it at {@link #DRAWN_X}, {@link #DRAWN_Y}. Immutable.
  */
 final class HousePlan {
-    static final int X = 12800, Y = 12800;
+    static final int X = HouseCoordinates.X, Y = HouseCoordinates.Y;
     /** The game's scene, 104 tiles square: the house lies within it. */
-    static final int SIZE = 104;
+    static final int SIZE = HouseCoordinates.SIZE;
     /** Where the world map draws it: the surface map's empty west edge. */
-    static final int DRAWN_X = 896, DRAWN_Y = 3000, TILES = SIZE * SIZE;
+    static final int DRAWN_X = HouseCoordinates.DRAWN_X, DRAWN_Y = HouseCoordinates.DRAWN_Y, TILES = SIZE * SIZE;
 
     /**
      * Per floor, per tile (x * SIZE + y): 1 walkable, 2 wall north, 4 wall east, 8 door north, 16 door east, 32 part of
@@ -127,7 +127,7 @@ final class HousePlan {
     }
 
     static boolean contains(int x, int y) {
-        return x >= X && x < X + SIZE && y >= Y && y < Y + SIZE;
+        return HouseCoordinates.contains(x, y);
     }
 
     long[] layers(int region, int z) {

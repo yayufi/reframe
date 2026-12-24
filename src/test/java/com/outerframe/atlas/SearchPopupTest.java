@@ -185,7 +185,7 @@ public class SearchPopupTest {
 
     @Test public void arrowsAndEnterChooseVisibleMatchesAfterScrolling() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {});
             try {
                 List<JMenuItem> items = rows(20);
                 List<String> chosen = new ArrayList<>();

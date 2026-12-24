@@ -8,11 +8,19 @@ import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.Rectangle;
+import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
+import net.runelite.api.NPC;
+import net.runelite.api.Player;
+import net.runelite.api.Skill;
+import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.BeforeRender;
 import net.runelite.api.events.GameStateChanged;
+import net.runelite.api.events.GameTick;
+import net.runelite.api.events.InteractingChanged;
+import net.runelite.api.events.StatChanged;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
@@ -20,6 +28,9 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.input.MouseManager;
+import net.runelite.client.game.NPCManager;
+import net.runelite.client.game.SkillIconManager;
+import net.runelite.client.ui.overlay.tooltip.TooltipManager;
 import net.runelite.client.plugins.stretchedmode.StretchedModeConfig;
 import net.runelite.client.ui.overlay.OverlayManager;
 import org.junit.After;
@@ -38,11 +49,22 @@ public class MapModeTest
     private final ConfigManager configs = mock(ConfigManager.class);
     private final PinnedMapHost.Window window = mock(PinnedMapHost.Window.class);
     private final OuterFrameConfig config = mock(OuterFrameConfig.class);
+    private final TooltipManager tips = new TooltipManager();
     private final OuterFramePlugin plugin = new OuterFramePlugin()
     {
         @Override PinnedMapHost.Window openMap()
         {
             return window;
+        }
+
+        @Override TopHud openHud()
+        {
+            return Guice.createInjector(b -> {
+                b.bind(Client.class).toProvider(() -> client);
+                b.bind(SkillIconManager.class).toInstance(new SkillIconManager());
+                b.bind(TooltipManager.class).toInstance(tips);
+                b.bind(NPCManager.class).toProvider(() -> mock(NPCManager.class));
+            }).getInstance(TopHud.class);
         }
     };
 
@@ -95,6 +117,278 @@ public class MapModeTest
         plugin.onConfigChanged(event);
         flush();
         render();
+    }
+
+    @Test public void topPanelWorksWithoutMapAndResetsOnProfileSwitch() throws Exception
+    {
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
+        when(config.pinnedMap()).thenReturn(false);
+        change(OuterFrameConfig.MAP_OPT_IN);
+        int startTop = scene.game.top;
+        when(config.topPanel()).thenReturn(true);
+        change("topPanel");
+        assertEquals(startTop + 16, scene.game.top);
+        when(config.transparentBar()).thenReturn(true);
+        change("transparentBar");
+        assertEquals(startTop + 18, scene.game.top);
+        assertEquals(503, scene.game.height);
+        assertEquals(765, scene.game.width);
+        plugin.onGameTick(new GameTick());
+        plugin.onStatChanged(new StatChanged(Skill.ATTACK, 12345, 1, 1));
+        plugin.onGameTick(new GameTick());
+        when(client.getMouseCanvasPosition()).thenReturn(
+            new net.runelite.api.Point(scene.game.left + 600, scene.game.top - 8));
+        var registered = ArgumentCaptor.forClass(net.runelite.client.ui.overlay.Overlay.class);
+        verify(overlays, times(2)).add(registered.capture());
+        MarginOverlay margin = (MarginOverlay) registered.getAllValues().get(0);
+        TopHud activeHud = (TopHud) registered.getAllValues().get(1);
+        corner(margin);
+        assertEquals(1, tips.getTooltips().size());
+        assertTrue(tips.getTooltips().get(0).getText().contains("12,345 XP"));
+        plugin.onStatChanged(new StatChanged(Skill.ATTACK, 13_034_431, 99, 99));
+        plugin.onGameTick(new GameTick());
+        tips.clear();
+        corner(margin);
+        assertFalse(tips.getTooltips().get(0).getText().contains("XP to"));
+        when(config.showVirtualLevels()).thenReturn(true);
+        change("showVirtualLevels");
+        tips.clear();
+        corner(margin);
+        assertTrue(tips.getTooltips().get(0).getText().contains("XP to level 100"));
+        assertEquals(startTop + 18, scene.game.top);
+        tips.clear();
+        plugin.onProfileChanged(new ProfileChanged());
+        render();
+        verify(overlays).remove(activeHud);
+        corner(margin);
+        assertTrue(tips.getTooltips().isEmpty());
+        when(config.topPanel()).thenReturn(false);
+        change("topPanel");
+        assertEquals(startTop, scene.game.top);
+        verify(window, never()).syncPanels(any(), any(), any(), any());
+    }
+
+    private TopHud enableHud() throws Exception
+    {
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
+        when(config.pinnedMap()).thenReturn(false);
+        when(config.topPanel()).thenReturn(true);
+        change(OuterFrameConfig.MAP_OPT_IN);
+        var registered = ArgumentCaptor.forClass(net.runelite.client.ui.overlay.Overlay.class);
+        verify(overlays, atLeast(2)).add(registered.capture());
+        return (TopHud) registered.getValue();
+    }
+
+    @Test public void changingXpDisplayTimeDoesNotRebuildTheBarOrChangeTargetTiming() throws Exception
+    {
+        when(config.xpTimeout()).thenReturn(12);
+        TopHud active = enableHud();
+        Player player = mock(Player.class);
+        NPC target = mock(NPC.class);
+        when(client.getLocalPlayer()).thenReturn(player);
+        when(target.getId()).thenReturn(5);
+        when(target.getName()).thenReturn("Goblin");
+        when(target.getHealthRatio()).thenReturn(10);
+        when(target.getHealthScale()).thenReturn(30);
+        when(player.getInteracting()).thenReturn(target);
+        plugin.onGameTick(new GameTick());
+        plugin.onStatChanged(new StatChanged(Skill.MINING, 250, 1, 1));
+        plugin.onGameTick(new GameTick());
+        assertTrue(active.panel.hasXp());
+        assertNotNull(active.health.target());
+        when(player.getInteracting()).thenReturn(null);
+        when(config.xpTimeout()).thenReturn(0);
+        change("xpTimeout");
+        for (int i = 0; i < 12; i++) plugin.onGameTick(new GameTick());
+        assertNotNull(active.health.target());
+        plugin.onGameTick(new GameTick());
+        assertNull(active.health.target());
+        for (int i = 0; i < 20; i++) plugin.onGameTick(new GameTick());
+        assertTrue(active.panel.hasXp());
+        when(config.xpTimeout()).thenReturn(12);
+        change("xpTimeout");
+        assertFalse(active.panel.hasXp());
+        verify(overlays, never()).remove(active);
+    }
+
+    @Test public void missedFinalPassReturnsTheBossBarOnResizeLoadProfileOrDisable() throws Exception
+    {
+        TopHud active = enableHud();
+        LayoutTest.Root hp = NativeBossBarTest.standardBoss(client);
+        var registered = ArgumentCaptor.forClass(net.runelite.client.ui.overlay.Overlay.class);
+        verify(overlays, atLeast(2)).add(registered.capture());
+        MarginOverlay margin = (MarginOverlay) registered.getAllValues().get(0);
+        var g = new BufferedImage(1647, 1008, BufferedImage.TYPE_INT_RGB).createGraphics();
+        try
+        {
+            plugin.onGameTick(new GameTick());
+            margin.render(g);
+            assertEquals(0, hp.width);
+            active.render(g);
+            assertEquals(200, hp.width);
+            margin.render(g);
+            assertEquals(0, hp.width);
+            when(client.getCanvasHeight()).thenReturn(520);
+            render();
+            margin.render(g);
+            assertEquals(200, hp.width);
+            when(client.getCanvasHeight()).thenReturn(1008);
+            render();
+            margin.render(g);
+            assertEquals(0, hp.width);
+            GameStateChanged loading = new GameStateChanged();
+            loading.setGameState(GameState.LOADING);
+            plugin.onGameStateChanged(loading);
+            assertEquals(200, hp.width);
+            render();
+            plugin.onGameTick(new GameTick());
+            margin.render(g);
+            assertEquals(0, hp.width);
+            plugin.onProfileChanged(new ProfileChanged());
+            assertEquals(200, hp.width);
+            render();
+            plugin.onGameTick(new GameTick());
+            margin.render(g);
+            assertEquals(0, hp.width);
+            when(config.topPanel()).thenReturn(false);
+            change("topPanel");
+            margin.render(g);
+            assertEquals(200, hp.width);
+            assertEquals(42, hp.height);
+        }
+        finally
+        {
+            g.dispose();
+        }
+    }
+
+    @Test public void localOneHitBetweenTicksIsRememberedWithoutCollectingOtherPlayersKills() throws Exception
+    {
+        TopHud hud = enableHud();
+        Player player = mock(Player.class);
+        NPC goblin = mock(NPC.class);
+        when(client.getLocalPlayer()).thenReturn(player);
+        when(goblin.getName()).thenReturn("Goblin");
+        when(goblin.getId()).thenReturn(5);
+        plugin.onInteractingChanged(new InteractingChanged(mock(Player.class), goblin));
+        plugin.onActorDeath(new ActorDeath(goblin));
+        plugin.onGameTick(new GameTick());
+        assertNull(hud.health.target());
+        plugin.onInteractingChanged(new InteractingChanged(player, goblin));
+        plugin.onInteractingChanged(new InteractingChanged(player, null));
+        plugin.onActorDeath(new ActorDeath(goblin));
+        plugin.onGameTick(new GameTick());
+        assertEquals("Goblin", hud.health.target().name);
+        assertEquals(0, hud.health.target().hp);
+    }
+
+    private void clickHud(TopHud hud, int x, int y) throws Exception
+    {
+        assertTrue(hud.press(new MouseEvent(new Canvas(), MouseEvent.MOUSE_PRESSED,
+            100L, 0, x, y, 1, false, MouseEvent.BUTTON1)));
+        render();
+    }
+
+    @Test public void onlyExplicitChoicesWriteThePinAndClearRemovesItFromTheProfile() throws Exception
+    {
+        String group = OuterFrameConfig.GROUP;
+        TopHud hud = enableHud();
+        plugin.onGameTick(new GameTick());
+        Rectangle xp = hud.panel.xpBounds(new Rectangle(scene.game.left, scene.game.top - 32, 765, 32));
+        XpPicker menu = new XpPicker(xp, client.getCanvasWidth(), client.getCanvasHeight());
+        clickHud(hud, xp.x + 20, xp.y + 10);
+        int slayer = XpPicker.restore("SLAYER");
+        Rectangle list = menu.bounds();
+        outer:
+        for (int y = list.y; y < list.y + list.height; y += 8)
+        {
+            for (int x = list.x; x < list.x + list.width; x += 15)
+            {
+                if (menu.hit(x, y) != slayer) continue;
+                clickHud(hud, x, y);
+                break outer;
+            }
+        }
+        assertEquals(Skill.SLAYER, XpPicker.skill(hud.panel.selected()));
+        render();
+        verify(configs, times(1)).setConfiguration(group, "xpPin", "SLAYER");
+        when(configs.getConfiguration(group, "xpPin")).thenReturn("SLAYER");
+        when(config.topPanel()).thenReturn(false);
+        change("topPanel");
+        TopHud restored = enableHud();
+        assertNotSame(hud, restored);
+        assertEquals(slayer, restored.panel.selected());
+        clickHud(restored, xp.x + xp.width - 8, xp.y + 12);
+        verify(configs).unsetConfiguration(group, "xpPin");
+        assertFalse(restored.panel.hasXp());
+        when(configs.getConfiguration(group, "xpPin")).thenReturn(null);
+        plugin.onProfileChanged(new ProfileChanged());
+        assertEquals(XpPicker.DEFAULT, enableHud().panel.selected());
+    }
+
+    @Test public void togglingDockPanelsNeverChangesTheGameDimensions() throws Exception
+    {
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
+        change("preset");
+        int startLeft = scene.game.left;
+        int startTop = scene.game.top;
+        when(config.leftPanel()).thenReturn(true);
+        change("leftPanel");
+        assertEquals(startLeft + 105, scene.game.left);
+        when(config.rightPanel()).thenReturn(true);
+        change("rightPanel");
+        assertEquals(startLeft, scene.game.left);
+        when(config.bottomPanel()).thenReturn(true);
+        change("bottomPanel");
+        when(config.fillGap()).thenReturn(true);
+        change("fillGap");
+        var captor = ArgumentCaptor.forClass(PanelLayout.class);
+        verify(window, atLeastOnce()).syncPanels(eq(new Rectangle(scene.game.left, scene.game.top, 765, 503)),
+            eq(new Dimension(1647,1008)), eq(Mode.CLASSIC), captor.capture());
+        assertEquals(1185, captor.getValue().between.width);
+        assertEquals(110, captor.getValue().bottom.height);
+        assertEquals(15, captor.getValue().between.height);
+        clearInvocations(window);
+        when(config.mapSizing()).thenReturn(OuterFrameConfig.MapSizing.CUSTOM);
+        change("mapSizing");
+        assertEquals(startLeft, scene.game.left);
+        assertTrue(scene.game.top < startTop);
+        assertEquals(765, scene.game.width);
+        assertEquals(503, scene.game.height);
+        verify(window).syncPanels(eq(new Rectangle(startLeft, scene.game.top, 765, 503)),
+            eq(new Dimension(1647, 1008)), eq(Mode.CLASSIC), captor.capture());
+        assertEquals(1185, captor.getValue().outline().width);
+        assertEquals(613, captor.getValue().left.height);
+        assertEquals(613, captor.getValue().right.height);
+        assertEquals(765, captor.getValue().bottom.width);
+        assertNull(captor.getValue().between);
+    }
+
+    @Test public void overlayPanelsRemainWhenDockOrEntireMapIsTurnedOff() throws Exception
+    {
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
+        when(config.rightPanel()).thenReturn(true);
+        when(config.bottomPanel()).thenReturn(true);
+        when(config.fillGap()).thenReturn(true);
+        when(config.showMapPanel()).thenReturn(false);
+        change(OuterFrameConfig.SHOW_MAP_PANEL);
+        int left = (1647 - 975) / 2, top = (1008 - 613) / 2;
+        assertEquals(left, scene.game.left);
+        assertEquals(top, scene.game.top);
+        var layout = ArgumentCaptor.forClass(PanelLayout.class);
+        verify(window).syncPanels(eq(new Rectangle(left, top, 765, 503)),
+            eq(new Dimension(1647, 1008)), eq(Mode.CLASSIC), layout.capture());
+        assertEquals(613, layout.getValue().right.height);
+        assertNull(layout.getValue().between);
+        when(config.pinnedMap()).thenReturn(false);
+        change(OuterFrameConfig.MAP_OPT_IN);
+        assertEquals(left, scene.game.left);
+        assertEquals(top, scene.game.top);
+        verify(window).stop();
+        when(config.leftPanel()).thenReturn(true);
+        change("leftPanel");
+        assertEquals((1647 - 765) / 2, scene.game.left);
+        assertEquals(top, scene.game.top);
     }
 
     @Test public void backgroundTracksTheProfileWithoutChangingDockOrScale() throws Exception

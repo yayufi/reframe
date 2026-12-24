@@ -18,7 +18,7 @@ public class MapKeyNavigationTest {
 
     private static MapScreen create(int width, int height) {
         Profile profile = new Profile();
-        MapScreen screen = new MapScreen(null, profile, () -> WorldData.NONE);
+        MapScreen screen = new MapScreen(null, profile);
         new BigWindow(null, screen);
         BufferedImage sprite = new BufferedImage(14, 14, BufferedImage.TYPE_INT_ARGB);
         for (Layer group : Layer.values()) {

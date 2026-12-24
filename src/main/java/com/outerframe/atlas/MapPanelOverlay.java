@@ -52,9 +52,7 @@ final class MapPanelOverlay extends Overlay {
 
     /** Reuse the existing image when only the position changes, even if the window never repaints. */
     synchronized boolean place(Rectangle view, Dimension logical, Rectangle panel, JWindow window) {
-        Rectangle relative = new Rectangle(panel);
-        relative.translate(-view.x, -view.y);
-        Rectangle next = MapPlacement.physical(relative, view.getSize(), new Rectangle(logical));
+        Rectangle next = MapPlacement.logical(panel, view, logical);
         if (next == null) {
             clear();
             return false;

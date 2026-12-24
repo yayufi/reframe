@@ -283,7 +283,9 @@ public class LayoutTest
         Scene s = new Scene();
         Frame first = s.layout.update();
         assertEquals(441, first.x);
-        assertEquals(252, first.y);
+        // Center the 36px transparent header and 503px game together.
+        assertEquals(270, first.y);
+        assertEquals(new Rectangle(441, 234, 765, 36), first.panels.top);
         assertSame(first, s.layout.update());
         verify(s.client, times(1)).runScript(904, ToplevelOsrsStretch.CONTROL, 1130);
         assertEquals(765, s.game.width);

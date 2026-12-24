@@ -4,6 +4,7 @@ import static javax.swing.SwingUtilities.*;
 
 import com.outerframe.OuterFrameConfig;
 import com.outerframe.OuterFrameConfig.Snap;
+import com.outerframe.PanelLayout;
 import com.outerframe.PinnedMapHost.Mode;
 import com.outerframe.SceneClip;
 import java.awt.*;
@@ -27,6 +28,8 @@ class BigWindow {
     final MapPanelOverlay panelOverlay;
     final MapResize resize = new MapResize(this);
     private Rectangle game;
+    private PanelLayout panels;
+    private Rectangle outline;
     private Dimension logicalCanvas;
     private Mode mode = Mode.CLASSIC;
     private boolean disposed, firstShow = true;
@@ -36,6 +39,7 @@ class BigWindow {
     // A session-only view state. It never changes the setting that reserves space for the dock.
     private boolean dockMinimized;
     private Snap corner = Snap.BOTTOM;
+    private boolean leftDoor, rightDoor;
     private AffineTransform restoreTransform;
     private JPanel frame;
     final DockButton restore = new DockButton(true);
@@ -112,14 +116,21 @@ class BigWindow {
 
     /** A null game temporarily suspends the map while OSRS changes layout, loads, or logs out. */
     void syncFrame(Rectangle game, Dimension canvasSize, Mode mode) {
+        syncFrame(game, canvasSize, mode, null);
+    }
+
+    void syncFrame(Rectangle game, Dimension canvasSize, Mode mode, PanelLayout panels) {
         if (disposed) {
             return;
         }
         this.mode = mode;
         // A free dock can stay pinned while the far edge of the game moves under its key.
-        if (this.game == null || game == null || this.game.width != game.width || this.game.height != game.height) {
+        this.panels = panels;
+        Rectangle nextOutline = panels == null ? game : panels.outline();
+        if (!java.util.Objects.equals(outline, nextOutline)) {
             restoreTransform = null;
         }
+        outline = nextOutline == null ? null : new Rectangle(nextOutline);
         this.game = game == null ? null : new Rectangle(game);
         this.logicalCanvas = canvasSize == null ? null : new Dimension(canvasSize);
         // A map opened on demand must not reopen over the next session.
@@ -440,8 +451,9 @@ class BigWindow {
                     restore.position(w, h, corner, false);
                     return;
                 }
-                screen.setBounds(EDGE, TOP, w - 2 * EDGE, h - TOP - BOTTOM);
-                screen.minimize.position(w, h, corner, resize.canEdit());
+                int left = leftDoor ? 0 : EDGE, right = rightDoor ? 0 : EDGE;
+                screen.setBounds(left, TOP, w - left - right, h - TOP - BOTTOM);
+                screen.minimize.position(w, h, corner, resize.canEdit(), leftDoor);
             }
 
             @Override protected void paintComponent(Graphics graphics) {
@@ -449,21 +461,47 @@ class BigWindow {
                 Graphics2D g = (Graphics2D) graphics.create();
                 if (minimized()) {
                     // Continue the game's border and shadow behind the key. The key casts neither.
-                    if (restoreTransform != null && game != null) {
+                    if (restoreTransform != null && outline != null) {
                         g.transform(restoreTransform);
-                        SceneClip.drawFramedGame(g, game.width, game.height, getBackground());
+                        SceneClip.drawFramedGame(g, outline.width, outline.height, getBackground());
                     }
                 } else {
-                    paintFrame(g, getWidth(), getHeight());
+                    if (leftDoor || rightDoor) {
+                        // Hide only the ends that slide behind stone. The exposed edge keeps its rim.
+                        int inset = EDGE + 2;
+                        g.translate(leftDoor ? -inset : 0, 0);
+                        paintFrame(g, getWidth() + (leftDoor ? inset : 0) + (rightDoor ? inset : 0), getHeight());
+                    } else {
+                        paintFrame(g, getWidth(), getHeight());
+                    }
                     resize.paint(g, getWidth());
                 }
                 g.dispose();
+            }
+
+            @Override protected void paintChildren(Graphics graphics) {
+                super.paintChildren(graphics);
+                if (minimized() || (!leftDoor && !rightDoor)) return;
+                Graphics2D g = (Graphics2D) graphics.create();
+                try {
+                    if (leftDoor) shadeEdge(g, 0, 10, getHeight());
+                    if (rightDoor) shadeEdge(g, getWidth(), getWidth() - 10, getHeight());
+                } finally {
+                    g.dispose();
+                }
             }
         };
         frame = root;
         showContent();
         resize.attach(root);
         return root;
+    }
+
+    private static void shadeEdge(Graphics2D g, int near, int far, int height) {
+        g.setPaint(new LinearGradientPaint(near, 0, far, 0, new float[]{0f, .22f, .57f, 1f},
+            new Color[]{new Color(0xe80a0603, true), new Color(0x970a0603, true),
+                new Color(0x2e0a0603, true), new Color(0x000a0603, true)}));
+        g.fillRect(Math.min(near, far), 0, Math.abs(near - far), height);
     }
 
     // Shrink the actual window to the button. A black panel would intercept clicks
@@ -564,10 +602,18 @@ class BigWindow {
         Rectangle actual = MapPlacement.physical(game, logicalCanvas, view);
         Rectangle dock = null;
         boolean hadDock = resize.sideDock() != null;
+        boolean left = false, right = false;
         if (panel) {
-            Rectangle snap = MapPlacement.resolve(game, logicalCanvas, view, false,
-                Snap.from(screen.config), screen.config.mapGap());
+            Rectangle snap = panels == null
+                ? MapPlacement.resolve(game, logicalCanvas, view, false, Snap.from(screen.config), screen.config.mapGap())
+                : panels.dock(game, logicalCanvas, view);
             dock = resize.place(view, actual, snap);
+            if (panels != null && screen.config.mapSizing() != OuterFrameConfig.MapSizing.CUSTOM
+                && panels.hasDoors(actual, dock)) {
+                left = dock.x < actual.x;
+                right = dock.getMaxX() > actual.getMaxX();
+                dock = new Rectangle(actual.x, dock.y, actual.width, dock.height);
+            }
         } else if (modernFloating()) {
             actual = resize.placeModern(view, actual);
         } else {
@@ -608,14 +654,19 @@ class BigWindow {
             }
         }
         // The restore window is exactly the 45 px hit target. No invisible arms intercept clicks.
-        if (maximised || minimized) panelOverlay.clear();
-        boolean moved = next != corner;
+        left &= docked;
+        right &= docked;
+        boolean captureDock = !minimized && (!maximised || split && (left || right));
+        if (!captureDock) panelOverlay.clear();
+        boolean moved = next != corner || leftDoor != left || rightDoor != right;
+        leftDoor = left;
+        rightDoor = right;
         corner = next;
         if (minimized) {
-            bounds = DockButton.target(bounds, next);
+            bounds = DockButton.target(bounds, next, leftDoor);
             var transform = AffineTransform.getTranslateInstance(view.x - bounds.x, view.y - bounds.y);
             transform.scale((double) view.width / logicalCanvas.width, (double) view.height / logicalCanvas.height);
-            transform.translate(game.x, game.y);
+            transform.translate(outline.x, outline.y);
             if (!transform.equals(restoreTransform)) {
                 restoreTransform = transform;
                 frame.repaint();
@@ -626,7 +677,7 @@ class BigWindow {
             screen.revalidate();
             screen.repaint();
         }
-        if (!maximised && !minimized && panelOverlay.place(view, logicalCanvas, bounds, window)) {
+        if (captureDock && panelOverlay.place(view, logicalCanvas, bounds, window)) {
             // Repaint even if the restored panel has the same bounds as the last capture.
             screen.repaint();
         }

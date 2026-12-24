@@ -215,7 +215,7 @@ public class MapPlacementTest {
     @Test
     public void unsyncedFrameDoesNotRespondToDragDoubleClickOrRightClick() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {});
             BigWindow host = new BigWindow(null, screen);
             host.window = mock(JWindow.class);
             try {
@@ -295,6 +295,7 @@ public class MapPlacementTest {
         SwingUtilities.invokeAndWait(() -> {
             for (Snap edge : Snap.values()) {
                 OuterFrameConfig config = new OuterFrameConfig() {
+                    @Override public boolean showMapPanel() { return true; }
                     @Override public boolean verticalMap() { return edge == Snap.LEFT || edge == Snap.RIGHT; }
                     @Override public boolean invertMapSide() { return edge == Snap.TOP || edge == Snap.RIGHT; }
                     @Override public MapSizing mapSizing() { return sizing; }
@@ -302,7 +303,7 @@ public class MapPlacementTest {
                     @Override public String mapVerticalBounds() { return "255:146:338:305"; }
                     @Override public int mapGap() { return 47; }
                 };
-                MapScreen screen = new MapScreen(null, config, () -> WorldData.NONE);
+                MapScreen screen = new MapScreen(null, config);
                 BigWindow host = new BigWindow(mock(net.runelite.api.Client.class), screen);
                 BigWindow.FirstClick handler = host.new FirstClick();
                 JLayer<JComponent> layer = new JLayer<>(host.frame(), handler);
@@ -388,7 +389,7 @@ public class MapPlacementTest {
     @Test
     public void foldedWindowCanExpandAndRestoreWithoutUnfolding() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {});
             BigWindow host = new BigWindow(null, screen);
             try {
                 screen.sidebar.setExpanded(false);

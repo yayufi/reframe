@@ -16,7 +16,7 @@ public class SearchNavigationTest {
 
     private void pick(String query, SearchIndex.Hit hit, BaseMap expected, double x, double y) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {}, () -> { throw new AssertionError("Unexpected world lookup"); });
+            MapScreen screen = new MapScreen(null, new OuterFrameConfig() {});
             new BigWindow(null, screen);
             try {
                 screen.setSize(828, 340);
@@ -90,7 +90,7 @@ public class SearchNavigationTest {
         WorldPoint point = new WorldPoint(2845, 3430, 0);
         KindIndex.Kind kind = new KindIndex.Kind("Shark fishing spots", null, null);
         kind.entries.add(new KindIndex.Entry("Catherby", point, null, null));
-        kind.groups = List.of(new Spawns.Group(kind.label, "Catherby", List.of(point)));
+        kind.groups = List.of(new KindIndex.Group(List.of(point)));
         pick("shark catherby", new SearchIndex.Hit(KIND_PLACE, "Shark fishing spots - Catherby",
             kind.label, "Catherby", kind, point, null), surface, 2845.5, 3430.5);
     }

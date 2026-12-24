@@ -14,6 +14,7 @@ import net.runelite.api.coords.WorldPoint;
 
 import static com.outerframe.atlas.BaseMap.FULL;
 import static com.outerframe.atlas.BaseMap.SURFACE;
+import net.runelite.api.SpriteID;
 
 /**
  * A local atlas made from copies of JS5 files, with no client calls during decoding or painting.
@@ -323,7 +324,7 @@ final class LocalMapIndex {
         var in = LocalMapIndex.class.getResourceAsStream("data/landmarks.tsv");
         if (in == null) return;
         try {
-            RouteFiles.rows(in, -1, row -> {
+            MapRows.rows(in, -1, row -> {
                 int map = Integer.parseInt(row[0]);
                 // WMP records a picture's centre half a tile west and half a tile north of
                 // its native marker. Reframe draws the game's offset from that marker itself.
@@ -449,11 +450,11 @@ final class LocalMapIndex {
         if ("Fairy ring".equals(fallback)) {
             type = PoiType.FAIRY_RING;
             kind = type.displayName;
-        } else if (sprite == net.runelite.api.SpriteID.MAP_ICON_QUEST_START) {
+        } else if (sprite == SpriteID.MAP_ICON_QUEST_START) {
             type = PoiType.QUEST_START;
             kind = type.displayName;
-        } else if (sprite == net.runelite.api.SpriteID.MAP_ICON_MAP_LINK_DOWNSTAIRS ||
-                   sprite == net.runelite.api.SpriteID.MAP_ICON_MAP_LINK_UPSTAIRS) {
+        } else if (sprite == SpriteID.MAP_ICON_MAP_LINK_DOWNSTAIRS ||
+                   sprite == SpriteID.MAP_ICON_MAP_LINK_UPSTAIRS) {
             type = PoiType.MAP_LINK;
             kind = type.displayName;
         } else if (kind != null && (kind.endsWith(" shop") || kind.endsWith(" trader") ||
@@ -572,93 +573,93 @@ final class LocalMapIndex {
     @SuppressWarnings("deprecation")
     private static String keyName(int sprite) {
         switch (sprite) {
-            case net.runelite.api.SpriteID.MAP_ICON_GENERAL_STORE: return "General store";
-            case net.runelite.api.SpriteID.MAP_ICON_SWORD_SHOP: return "Sword shop";
-            case net.runelite.api.SpriteID.MAP_ICON_MAGIC_SHOP: return "Magic shop";
-            case net.runelite.api.SpriteID.MAP_ICON_AXE_SHOP: return "Axe shop";
-            case net.runelite.api.SpriteID.MAP_ICON_HELMET_SHOP: return "Helmet shop";
-            case net.runelite.api.SpriteID.MAP_ICON_BANK: return "Bank";
-            case net.runelite.api.SpriteID.MAP_ICON_QUEST_START: return "Quest start";
-            case net.runelite.api.SpriteID.MAP_ICON_AMULET_SHOP: return "Amulet shop";
-            case net.runelite.api.SpriteID.MAP_ICON_MINING_SITE: return "Mining site";
-            case net.runelite.api.SpriteID.MAP_ICON_FURNACE: return "Furnace";
-            case net.runelite.api.SpriteID.MAP_ICON_ANVIL: return "Anvil";
-            case net.runelite.api.SpriteID.MAP_ICON_COMBAT_TRAINING: return "Combat training";
-            case net.runelite.api.SpriteID.MAP_ICON_DUNGEON: return "Dungeon";
-            case net.runelite.api.SpriteID.MAP_ICON_STAFF_SHOP: return "Staff shop";
-            case net.runelite.api.SpriteID.MAP_ICON_PLATEBODY_SHOP: return "Platebody shop";
-            case net.runelite.api.SpriteID.MAP_ICON_PLATELEGS_SHOP: return "Platelegs shop";
-            case net.runelite.api.SpriteID.MAP_ICON_SCIMITAR_SHOP: return "Scimitar shop";
-            case net.runelite.api.SpriteID.MAP_ICON_ARCHERY_SHOP: return "Archery shop";
-            case net.runelite.api.SpriteID.MAP_ICON_SHIELD_SHOP: return "Shield shop";
-            case net.runelite.api.SpriteID.MAP_ICON_ALTAR: return "Altar";
-            case net.runelite.api.SpriteID.MAP_ICON_HERBALIST: return "Herbalist";
-            case net.runelite.api.SpriteID.MAP_ICON_JEWELLERY_SHOP: return "Jewellery shop";
-            case net.runelite.api.SpriteID.MAP_ICON_GEM_SHOP: return "Gem shop";
-            case net.runelite.api.SpriteID.MAP_ICON_CRAFTING_SHOP: return "Crafting shop";
-            case net.runelite.api.SpriteID.MAP_ICON_CANDLE_SHOP: return "Candle shop";
-            case net.runelite.api.SpriteID.MAP_ICON_FISHING_SHOP: return "Fishing shop";
-            case net.runelite.api.SpriteID.MAP_ICON_FISHING_SPOT: return "Fishing spot";
-            case net.runelite.api.SpriteID.MAP_ICON_CLOTHES_SHOP: return "Clothes shop";
-            case net.runelite.api.SpriteID.MAP_ICON_APOTHECARY: return "Apothecary";
-            case net.runelite.api.SpriteID.MAP_ICON_SILK_TRADER: return "Silk trader";
-            case net.runelite.api.SpriteID.MAP_ICON_FOOD_SHOP_KEBAB: return "Food shop";
-            case net.runelite.api.SpriteID.MAP_ICON_PUB: return "Pub";
-            case net.runelite.api.SpriteID.MAP_ICON_MACE_SHOP: return "Mace shop";
-            case net.runelite.api.SpriteID.MAP_ICON_TANNERY: return "Tannery";
-            case net.runelite.api.SpriteID.MAP_ICON_RARE_TREES: return "Rare trees";
-            case net.runelite.api.SpriteID.MAP_ICON_SPINNING_WHEEL: return "Spinning wheel";
-            case net.runelite.api.SpriteID.MAP_ICON_FOOD_SHOP: return "Food shop";
-            case net.runelite.api.SpriteID.MAP_ICON_FOOD_SHOP_CUTLERY: return "Food shop";
-            case net.runelite.api.SpriteID.MAP_ICON_MINIGAME: return "Minigame";
-            case net.runelite.api.SpriteID.MAP_ICON_WATER_SOURCE: return "Water source";
-            case net.runelite.api.SpriteID.MAP_ICON_COOKING_RANGE: return "Cooking range";
-            case net.runelite.api.SpriteID.MAP_ICON_PLATESKIRT_SHOP: return "Plateskirt shop";
-            case net.runelite.api.SpriteID.MAP_ICON_POTTERY_WHEEL: return "Pottery wheel";
-            case net.runelite.api.SpriteID.MAP_ICON_WINDMILL: return "Windmill";
-            case net.runelite.api.SpriteID.MAP_ICON_MINING_SHOP: return "Mining shop";
-            case net.runelite.api.SpriteID.MAP_ICON_CHAINMAIL_SHOP: return "Chainmail shop";
-            case net.runelite.api.SpriteID.MAP_ICON_SILVER_SHOP: return "Silver shop";
-            case net.runelite.api.SpriteID.MAP_ICON_FUR_TRADER: return "Fur trader";
-            case net.runelite.api.SpriteID.MAP_ICON_SPICE_SHOP: return "Spice shop";
-            case net.runelite.api.SpriteID.MAP_ICON_AGILITY_TRAINING: return "Agility training";
-            case net.runelite.api.SpriteID.MAP_ICON_FOOD_SHOP_FRUIT: return "Food shop";
-            case net.runelite.api.SpriteID.MAP_ICON_SLAYER_MASTER: return "Slayer Master";
-            case net.runelite.api.SpriteID.MAP_ICON_HAIRDRESSER: return "Hairdresser";
-            case net.runelite.api.SpriteID.MAP_ICON_FARMING_PATCH: return "Farming patch";
-            case net.runelite.api.SpriteID.MAP_ICON_MAKEOVER_MAGE: return "Makeover Mage";
-            case net.runelite.api.SpriteID.MAP_ICON_GUIDE: return "Guide";
-            case net.runelite.api.SpriteID.MAP_ICON_TRANSPORTATION: return "Transportation";
-            case net.runelite.api.SpriteID.MAP_ICON_HOUSE_PORTAL: return "House portal";
-            case net.runelite.api.SpriteID.MAP_ICON_FARMING_SHOP: return "Farming shop";
-            case net.runelite.api.SpriteID.MAP_ICON_LOOM: return "Loom";
-            case net.runelite.api.SpriteID.MAP_ICON_BREWERY: return "Brewery";
-            case net.runelite.api.SpriteID.MAP_ICON_DAIRY_CHURN: return "Dairy churn";
-            case net.runelite.api.SpriteID.MAP_ICON_STAGNANT_WATER_SOURCE: return "Stagnant water source";
-            case net.runelite.api.SpriteID.MAP_ICON_HUNTER_TRAINING: return "Hunter training";
-            case net.runelite.api.SpriteID.MAP_ICON_POLL_BOOTH: return "Poll booth";
-            case net.runelite.api.SpriteID.MAP_ICON_HUNTER_SHOP: return "Hunter shop";
-            case net.runelite.api.SpriteID.MAP_ICON_ESTATE_AGENT: return "Estate Agent";
-            case net.runelite.api.SpriteID.MAP_ICON_SAWMILL: return "Sawmill";
-            case net.runelite.api.SpriteID.MAP_ICON_STONEMASON: return "Stonemason";
-            case net.runelite.api.SpriteID.MAP_ICON_AGILITY_SHORT_CUT: return "Agility shortcut";
-            case net.runelite.api.SpriteID.MAP_ICON_WOODCUTTING_STUMP: return "Woodcutting stump";
-            case net.runelite.api.SpriteID.MAP_ICON_HOLIDAY_EVENT: return "Holiday event";
-            case net.runelite.api.SpriteID.MAP_ICON_SANDPIT: return "Sandpit";
-            case net.runelite.api.SpriteID.MAP_ICON_TASK_MASTER: return "Task Master";
-            case net.runelite.api.SpriteID.MAP_ICON_PET_SHOP: return "Pet shop";
-            case net.runelite.api.SpriteID.MAP_ICON_BOUNTY_HUNTER_TRADER: return "Bounty Hunter trader";
-            case net.runelite.api.SpriteID.MAP_ICON_IRON_MAN_TUTORS: return "Iron man tutors";
-            case net.runelite.api.SpriteID.MAP_ICON_PRICING_EXPERT_WEAPONS_AND_ARMOUR: return "Pricing expert";
-            case net.runelite.api.SpriteID.MAP_ICON_PRICING_EXPERT_LOGS: return "Pricing expert";
-            case net.runelite.api.SpriteID.MAP_ICON_PRICING_EXPERT_HERBS: return "Pricing expert";
-            case net.runelite.api.SpriteID.MAP_ICON_PRICING_EXPERT_RUNES: return "Pricing expert";
-            case net.runelite.api.SpriteID.MAP_ICON_PRICING_EXPERT_ORES_AND_BARS: return "Pricing expert";
-            case net.runelite.api.SpriteID.MAP_ICON_GRAND_EXCHANGE: return "Grand Exchange";
-            case net.runelite.api.SpriteID.MAP_ICON_KOUREND_TASK: return "Kourend task";
-            case net.runelite.api.SpriteID.MAP_ICON_RAIDS_LOBBY: return "Raids lobby";
-            case net.runelite.api.SpriteID.MAP_ICON_MAP_LINK_DOWNSTAIRS: return "Map link";
-            case net.runelite.api.SpriteID.MAP_ICON_MAP_LINK_UPSTAIRS: return "Map link";
+            case SpriteID.MAP_ICON_GENERAL_STORE: return "General store";
+            case SpriteID.MAP_ICON_SWORD_SHOP: return "Sword shop";
+            case SpriteID.MAP_ICON_MAGIC_SHOP: return "Magic shop";
+            case SpriteID.MAP_ICON_AXE_SHOP: return "Axe shop";
+            case SpriteID.MAP_ICON_HELMET_SHOP: return "Helmet shop";
+            case SpriteID.MAP_ICON_BANK: return "Bank";
+            case SpriteID.MAP_ICON_QUEST_START: return "Quest start";
+            case SpriteID.MAP_ICON_AMULET_SHOP: return "Amulet shop";
+            case SpriteID.MAP_ICON_MINING_SITE: return "Mining site";
+            case SpriteID.MAP_ICON_FURNACE: return "Furnace";
+            case SpriteID.MAP_ICON_ANVIL: return "Anvil";
+            case SpriteID.MAP_ICON_COMBAT_TRAINING: return "Combat training";
+            case SpriteID.MAP_ICON_DUNGEON: return "Dungeon";
+            case SpriteID.MAP_ICON_STAFF_SHOP: return "Staff shop";
+            case SpriteID.MAP_ICON_PLATEBODY_SHOP: return "Platebody shop";
+            case SpriteID.MAP_ICON_PLATELEGS_SHOP: return "Platelegs shop";
+            case SpriteID.MAP_ICON_SCIMITAR_SHOP: return "Scimitar shop";
+            case SpriteID.MAP_ICON_ARCHERY_SHOP: return "Archery shop";
+            case SpriteID.MAP_ICON_SHIELD_SHOP: return "Shield shop";
+            case SpriteID.MAP_ICON_ALTAR: return "Altar";
+            case SpriteID.MAP_ICON_HERBALIST: return "Herbalist";
+            case SpriteID.MAP_ICON_JEWELLERY_SHOP: return "Jewellery shop";
+            case SpriteID.MAP_ICON_GEM_SHOP: return "Gem shop";
+            case SpriteID.MAP_ICON_CRAFTING_SHOP: return "Crafting shop";
+            case SpriteID.MAP_ICON_CANDLE_SHOP: return "Candle shop";
+            case SpriteID.MAP_ICON_FISHING_SHOP: return "Fishing shop";
+            case SpriteID.MAP_ICON_FISHING_SPOT: return "Fishing spot";
+            case SpriteID.MAP_ICON_CLOTHES_SHOP: return "Clothes shop";
+            case SpriteID.MAP_ICON_APOTHECARY: return "Apothecary";
+            case SpriteID.MAP_ICON_SILK_TRADER: return "Silk trader";
+            case SpriteID.MAP_ICON_FOOD_SHOP_KEBAB: return "Food shop";
+            case SpriteID.MAP_ICON_PUB: return "Pub";
+            case SpriteID.MAP_ICON_MACE_SHOP: return "Mace shop";
+            case SpriteID.MAP_ICON_TANNERY: return "Tannery";
+            case SpriteID.MAP_ICON_RARE_TREES: return "Rare trees";
+            case SpriteID.MAP_ICON_SPINNING_WHEEL: return "Spinning wheel";
+            case SpriteID.MAP_ICON_FOOD_SHOP: return "Food shop";
+            case SpriteID.MAP_ICON_FOOD_SHOP_CUTLERY: return "Food shop";
+            case SpriteID.MAP_ICON_MINIGAME: return "Minigame";
+            case SpriteID.MAP_ICON_WATER_SOURCE: return "Water source";
+            case SpriteID.MAP_ICON_COOKING_RANGE: return "Cooking range";
+            case SpriteID.MAP_ICON_PLATESKIRT_SHOP: return "Plateskirt shop";
+            case SpriteID.MAP_ICON_POTTERY_WHEEL: return "Pottery wheel";
+            case SpriteID.MAP_ICON_WINDMILL: return "Windmill";
+            case SpriteID.MAP_ICON_MINING_SHOP: return "Mining shop";
+            case SpriteID.MAP_ICON_CHAINMAIL_SHOP: return "Chainmail shop";
+            case SpriteID.MAP_ICON_SILVER_SHOP: return "Silver shop";
+            case SpriteID.MAP_ICON_FUR_TRADER: return "Fur trader";
+            case SpriteID.MAP_ICON_SPICE_SHOP: return "Spice shop";
+            case SpriteID.MAP_ICON_AGILITY_TRAINING: return "Agility training";
+            case SpriteID.MAP_ICON_FOOD_SHOP_FRUIT: return "Food shop";
+            case SpriteID.MAP_ICON_SLAYER_MASTER: return "Slayer Master";
+            case SpriteID.MAP_ICON_HAIRDRESSER: return "Hairdresser";
+            case SpriteID.MAP_ICON_FARMING_PATCH: return "Farming patch";
+            case SpriteID.MAP_ICON_MAKEOVER_MAGE: return "Makeover Mage";
+            case SpriteID.MAP_ICON_GUIDE: return "Guide";
+            case SpriteID.MAP_ICON_TRANSPORTATION: return "Transportation";
+            case SpriteID.MAP_ICON_HOUSE_PORTAL: return "House portal";
+            case SpriteID.MAP_ICON_FARMING_SHOP: return "Farming shop";
+            case SpriteID.MAP_ICON_LOOM: return "Loom";
+            case SpriteID.MAP_ICON_BREWERY: return "Brewery";
+            case SpriteID.MAP_ICON_DAIRY_CHURN: return "Dairy churn";
+            case SpriteID.MAP_ICON_STAGNANT_WATER_SOURCE: return "Stagnant water source";
+            case SpriteID.MAP_ICON_HUNTER_TRAINING: return "Hunter training";
+            case SpriteID.MAP_ICON_POLL_BOOTH: return "Poll booth";
+            case SpriteID.MAP_ICON_HUNTER_SHOP: return "Hunter shop";
+            case SpriteID.MAP_ICON_ESTATE_AGENT: return "Estate Agent";
+            case SpriteID.MAP_ICON_SAWMILL: return "Sawmill";
+            case SpriteID.MAP_ICON_STONEMASON: return "Stonemason";
+            case SpriteID.MAP_ICON_AGILITY_SHORT_CUT: return "Agility shortcut";
+            case SpriteID.MAP_ICON_WOODCUTTING_STUMP: return "Woodcutting stump";
+            case SpriteID.MAP_ICON_HOLIDAY_EVENT: return "Holiday event";
+            case SpriteID.MAP_ICON_SANDPIT: return "Sandpit";
+            case SpriteID.MAP_ICON_TASK_MASTER: return "Task Master";
+            case SpriteID.MAP_ICON_PET_SHOP: return "Pet shop";
+            case SpriteID.MAP_ICON_BOUNTY_HUNTER_TRADER: return "Bounty Hunter trader";
+            case SpriteID.MAP_ICON_IRON_MAN_TUTORS: return "Iron man tutors";
+            case SpriteID.MAP_ICON_PRICING_EXPERT_WEAPONS_AND_ARMOUR: return "Pricing expert";
+            case SpriteID.MAP_ICON_PRICING_EXPERT_LOGS: return "Pricing expert";
+            case SpriteID.MAP_ICON_PRICING_EXPERT_HERBS: return "Pricing expert";
+            case SpriteID.MAP_ICON_PRICING_EXPERT_RUNES: return "Pricing expert";
+            case SpriteID.MAP_ICON_PRICING_EXPERT_ORES_AND_BARS: return "Pricing expert";
+            case SpriteID.MAP_ICON_GRAND_EXCHANGE: return "Grand Exchange";
+            case SpriteID.MAP_ICON_KOUREND_TASK: return "Kourend task";
+            case SpriteID.MAP_ICON_RAIDS_LOBBY: return "Raids lobby";
+            case SpriteID.MAP_ICON_MAP_LINK_DOWNSTAIRS: return "Map link";
+            case SpriteID.MAP_ICON_MAP_LINK_UPSTAIRS: return "Map link";
 
             default: return null;
         }

@@ -4,6 +4,7 @@ import com.outerframe.OuterFrameConfig;
 import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +22,7 @@ public class EdgePinTest {
         SwingUtilities.invokeAndWait(() -> {
             MapScreen screen = new MapScreen(null, new OuterFrameConfig() {
                 @Override public int defaultZoom() { return 5; }
-            }, () -> WorldData.NONE);
+            });
             try {
                 var v = screen.view;
                 v.setSize(600, 320);
@@ -49,6 +50,73 @@ public class EdgePinTest {
     private static void left(MapView v, Point p, int flags) {
         mouse(v, MOUSE_PRESSED, p, BUTTON1, flags | BUTTON1_DOWN_MASK);
         mouse(v, MOUSE_RELEASED, p, BUTTON1, flags);
+    }
+
+    private static void wheel(MapView v, int x, int y, double turns) {
+        v.dispatchEvent(new MouseWheelEvent(v, MOUSE_WHEEL, 23, 0, x, y, x, y,
+            0, false, MouseWheelEvent.WHEEL_UNIT_SCROLL, 3, (int) turns, turns));
+    }
+
+    private static void finishZoom(MapView v, double expected) {
+        assertEquals(expected, v.targetZoom, 0);
+        double x = v.centerX, y = v.centerY;
+        for (int i = 0; v.animator.isRunning() && i < 60; i++) {
+            v.lastStep = 0; // Advance a full animation period without relying on the wall clock.
+            v.step();
+            assertEquals(x, v.centerX, 0);
+            assertEquals(y, v.centerY, 0);
+        }
+        assertFalse(v.animator.isRunning());
+        assertEquals(expected, v.zoom, 0);
+    }
+
+    @Test public void offCenterWheelInBothDirectionsKeepsThePlayerOrThePannedLocationCentered() throws Exception {
+        onMap(s -> {
+            var v = s.view;
+            v.setPlayer(new WorldPoint(3200, 3200, 0));
+            for (int[] size : new int[][]{{600, 320}, {281, 481}, {1101, 701}}) {
+                v.setSize(size[0], size[1]);
+                v.jumpToPlayer();
+                wheel(v, size[0] - 12, 15, 2);
+                finishZoom(v, 1);
+                wheel(v, 8, size[1] - 12, -2);
+                finishZoom(v, 2);
+                assertTrue(v.following);
+                assertEquals(3200.5, v.centerX, 0);
+                assertEquals(3200.5, v.centerY, 0);
+
+                v.panBy(43, -18);
+                v.finishPan();
+                wheel(v, 5, 7, -.25);
+                finishZoom(v, 2.125);
+                wheel(v, size[0] - 7, 15, .25);
+                finishZoom(v, 2);
+                assertFalse(v.following);
+            }
+        });
+    }
+
+    @Test public void wheelPreservesAnInFlightFollowDestinationAndIgnoresMapNotices() throws Exception {
+        onMap(s -> {
+            var v = s.view;
+            v.setPlayer(new WorldPoint(3200, 3200, 0));
+            v.jumpToPlayer();
+            // Emulate an active follow animation in a headless view.
+            v.targetX += 1;
+            v.targetY -= 2;
+            wheel(v, 530, 45, 1);
+            v.step();
+            assertEquals(3201.5, v.targetX, 0);
+            assertEquals(3198.5, v.targetY, 0);
+            assertTrue(v.following);
+            v.setPlayer(MapNoticeTest.RAID, MapNoticeTest.CHAMBERS);
+            double before = v.targetZoom;
+            wheel(v, 5, 7, -1);
+            assertEquals(before, v.targetZoom, 0);
+            v.resetLocation();
+            wheel(v, 40, 260, 1);
+            assertEquals(before, v.targetZoom, 0);
+        });
     }
 
     @Test public void centerButtonRestoresTrackingSearchAndFloorWithEitherLayout() throws Exception {
@@ -179,7 +247,7 @@ public class EdgePinTest {
             assertEquals(1, v.plane);
             assertEquals(4, v.zoom, 0);
             assertFalse(v.following);
-            v.zoomAt(-1, new Point(80, 70));
+            wheel(v, 80, 70, 2);
             v.resetZoom();
             v.step();
             assertEquals(2, v.zoom, 0);

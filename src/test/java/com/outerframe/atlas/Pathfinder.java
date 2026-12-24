@@ -67,7 +67,7 @@ final class Pathfinder {
         // shortcuts among them (their ways: the W rows, first) are added only to requests whose player meets one.
         InputStream in = RouteFiles.open(DIR + "passages.tsv");
         try {
-            RouteFiles.rows(in == null ? InputStream.nullInputStream() : in, 0, c -> {
+            MapRows.rows(in == null ? InputStream.nullInputStream() : in, 0, c -> {
                 try {
                     passage(c, edges, atShortcuts, ways);
                 } catch (RuntimeException e) {

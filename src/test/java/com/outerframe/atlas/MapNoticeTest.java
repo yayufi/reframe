@@ -28,7 +28,7 @@ public class MapNoticeTest {
 
     private static void onDock(Consumer<MapScreen> test) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            MapScreen s = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            MapScreen s = new MapScreen(null, new OuterFrameConfig() {});
             try {
                 s.sidebar.setExpanded(true);
                 s.view.setSize(501, 306);

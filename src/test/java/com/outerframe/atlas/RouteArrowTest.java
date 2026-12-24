@@ -20,7 +20,7 @@ public class RouteArrowTest {
 
     private static void onMap(BiConsumer<MapView, RoutePreview> run) throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            var screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            var screen = new MapScreen(null, new OuterFrameConfig() {});
             try {
                 var view = screen.view;
                 view.setSize(600, 350);
@@ -52,7 +52,7 @@ public class RouteArrowTest {
     }
 
     private static Point destination(MapView view, RoutePreview preview, WorldPoint goal) {
-        preview.set(goal, List.of(HERE, goal), true);
+        preview.set(goal, new ShortestPathBridge.Line(List.of(HERE, goal), 0, true));
         var frame = paint(view, preview);
         var arrow = view.routeArrow;
         assertNotNull(arrow);
@@ -98,7 +98,7 @@ public class RouteArrowTest {
             v.setFollowing(false);
             v.setPlayer(HERE.dy(315));
             v.jumpOrAnimate(true, 3200.5, 3200.5, 3);
-            route.set(HERE.dy(11), List.of(), true);
+            route.set(HERE.dy(11), ShortestPathBridge.Line.EMPTY);
             paint(v, route);
             assertNotNull(v.routeFlag);
             assertNotNull(v.centerButton);
@@ -178,7 +178,7 @@ public class RouteArrowTest {
                     v.jumpOrAnimate(true, 3200.5, 3200.5, 3);
                     for (int rise = 0; rise <= 315; rise += 5) {
                         v.setPlayer(HERE.dx(-315 + rise).dy(rise));
-                        route.set(HERE.dx(-318 + rise).dy(rise + 1), List.of(), true);
+                        route.set(HERE.dx(-318 + rise).dy(rise + 1), ShortestPathBridge.Line.EMPTY);
                         route.paint(g, v);
                         v.paintPlayer(g);
                         v.paintControls(g);
@@ -225,7 +225,7 @@ public class RouteArrowTest {
                             int dx = (dock.x == 0 ? -1 : 1) * (315 - rise);
                             int dy = (dock.y == 0 ? 1 : -1) * rise;
                             v.setPlayer(HERE.dx(dx).dy(dy));
-                            route.set(HERE.dx(dx + 1).dy(dy + 1), List.of(), true);
+                            route.set(HERE.dx(dx + 1).dy(dy + 1), ShortestPathBridge.Line.EMPTY);
                             route.paint(g, v);
                             v.paintPlayer(g);
                             v.paintControls(g);
@@ -256,7 +256,7 @@ public class RouteArrowTest {
             v.setFollowing(false);
             v.setPlayer(HERE.dx(33).dy(17));
             var goal = HERE.dx(34).dy(16);
-            route.set(goal, List.of(), true);
+            route.set(goal, ShortestPathBridge.Line.EMPTY);
             v.dockButton.setBounds(0, 302, 50, 48);
             paint(v, route);
             assertNull(v.playerArrow);
@@ -277,7 +277,7 @@ public class RouteArrowTest {
         onMap((v, route) -> {
             var point = destination(v, route, EAST);
             left(v, MOUSE_PRESSED, point);
-            route.set(null, List.of(), false);
+            route.set(null, ShortestPathBridge.Line.EMPTY);
             paint(v, route);
             left(v, MOUSE_RELEASED, point);
             assertNull(v.routeArrow);
@@ -290,7 +290,7 @@ public class RouteArrowTest {
     @Test public void bottomRightDestinationBecomesClickableAndReturnsToAFlagAfterCentering() throws Exception {
         onMap((v, route) -> {
             var goal = HERE.dx(35).dy(-19);
-            route.set(goal, List.of(HERE, goal), true);
+            route.set(goal, new ShortestPathBridge.Line(List.of(HERE, goal), 0, true));
             paint(v, route);
             assertNull(v.routeArrow);
             v.cornerButtons = true;
@@ -319,7 +319,7 @@ public class RouteArrowTest {
                             v.setPlayer(HERE.dx(315).dy(sign * rise));
                             v.jumpOrAnimate(true, 3200.5, 3200.5, 3);
                             var goal = HERE.dx(308).dy(sign * (rise + 3));
-                            route.set(goal, List.of(), true);
+                            route.set(goal, ShortestPathBridge.Line.EMPTY);
                             route.paint(g, v);
                             v.paintPlayer(g);
                             v.paintControls(g);

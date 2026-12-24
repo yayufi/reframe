@@ -82,7 +82,7 @@ public class MapReadoutTest {
         SwingUtilities.invokeAndWait(() -> {
             var screen = new MapScreen(null, new OuterFrameConfig() {
                 @Override public int defaultZoom() { return 8; }
-            }, () -> WorldData.NONE);
+            });
             var host = new BigWindow(null, screen);
             try {
                 var view = screen.view;
@@ -135,7 +135,7 @@ public class MapReadoutTest {
 
     @Test public void zoomAndFloorBecomeIndependentReturnActionsOnlyWhenChanged() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            var screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            var screen = new MapScreen(null, new OuterFrameConfig() {});
             var host = new BigWindow(null, screen);
             try {
                 var bar = screen.sidebar;

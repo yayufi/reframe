@@ -1175,7 +1175,7 @@ public final class RouteFeature {
     void itemTables(RouteTables tables) {
         named = tables;
         var most = new HashMap<Integer, Long>();
-        fixedNeeds().forEach(needs -> Requirements.itemAmounts(needs.items, most));
+        fixedNeeds().forEach(needs -> RouteItems.itemAmounts(needs.items, most));
         routeItemAmounts = unmodifiableMap(most);
         routeItemIds = unmodifiableSet(new HashSet<>(most.keySet()));
     }
@@ -1751,6 +1751,16 @@ public final class RouteFeature {
         g.fill(head);
     }
 
+    /** A boat in the scene: its models seen from above and its south-west, south-east and north-west corners (tiles). */
+    @RequiredArgsConstructor
+    static final class Boat {
+        /** Per face, north up in the deck's local units (128 a tile), the lower first: corners, height, colour. */
+        final List<double[]> faces;
+        /** Its deck's size in tiles. */
+        final int tilesX, tilesY;
+        final double[] corners;
+    }
+
     /** Per boat's world view, for the world map: the tick its faces were taken at and the faces. Client thread. */
     final Map<Integer, Map.Entry<Integer, List<double[]>>> mapFaces = new HashMap<>();
 
@@ -1759,9 +1769,9 @@ public final class RouteFeature {
      * models seen from above as the game's minimap draws them (taken again every 5 ticks) and where their corners lie
      * in the world. Client thread.
      */
-    List<MapView.Boat> boatsOnMap(int tick) {
+    List<Boat> boatsOnMap(int tick) {
         var top = client.getTopLevelWorldView();
-        var boats = new ArrayList<MapView.Boat>();
+        var boats = new ArrayList<Boat>();
         for (var boat : top == null ? List.<WorldEntity>of() : top.worldEntities()) {
             var deck = boat.getWorldView();
             if (deck == null || deck.getScene() == null) {
@@ -1784,7 +1794,7 @@ public final class RouteFeature {
                 }
             }
             if (placed) {
-                boats.add(new MapView.Boat(faces.getValue(), deck.getSizeX(), deck.getSizeY(), corners));
+                boats.add(new Boat(faces.getValue(), deck.getSizeX(), deck.getSizeY(), corners));
             }
         }
         mapFaces.keySet().removeIf(id -> top == null || top.worldEntities().byIndex(id) == null);

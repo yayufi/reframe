@@ -4,19 +4,19 @@
 
 Enjoy the classic **765 × 503** fixed-mode experience at any scale, with the familiar proportions that make precise clicks, gear swaps and prayer flicks second nature.
 
-Choose your scale and position the game frame anywhere in RuneLite.
-
 > **Tip from the Reframe devs**
 >
-> Want your overlays to stay in place when resizing? Shift + right-click an overlay and select **Overlay Origin → Minimap**.
+> Shift + right-click an overlay and select **Overlay Origin → Minimap**.
 >
-> Repeat for each overlay you want to follow the game frame. RuneLite remembers the setting after you restart.
+> Repeat for each overlay you want to follow the game frame. RuneLite saves your layout per profile.
+>
+> To skip the green anchor boxes, release **Alt** before the mouse button, then set the origin.
 
 ## Reframe in action
 
-<img src="docs/Native.webp" alt="Reframe at 100% native scale. Quest Helper sits to the left, combat overlays above and infoboxes to the right." width="760">
+<img src="docs/Native.webp" alt="Eldric the Ice King and an Ice elemental with HP and XP above the game, Quest Helper on the left and a red thrall reminder on the right" width="760">
 
-*Quest Helper, target health, infoboxes, latency and other RuneLite overlays can all sit outside the game frame. The margins are your canvas.*
+The whole screen is your canvas.
 
 [User guide](docs/usage.md) · [Settings](docs/Map-options.png) · [Large bank](#large-bank) · [Dockable world map](#dockable-world-map) · [Patch notes](CHANGELOG.md) · [Build and test](#development)
 
@@ -33,44 +33,47 @@ Under **General Settings → Background**, choose a solid color for the margins.
 
 > **Prefer transparent chat?** Enable **click-through** in game so you can click the ground behind your messages.
 
+## Combat & XP bar
+
+See boss and target HP side by side.
+
+<img src="docs/Combat-bar.svg" alt="Eldric the Ice King at 367/600 HP alongside an Ice elemental at 0/40 HP, with Strength and Hitpoints XP on the right" width="760">
+
+Track your three most recent skills, a single skill or Total XP.
+
+<img src="docs/XP-tracker.webp" alt="Hunter selected in the XP menu at level 90, with 36% progress and 354,352 XP to level 91" width="760">
+
 ## Large bank
 
 The **Large bank** option automatically minimizes chat while banking.
 
-<img src="docs/Large-bank.webp" alt="Large bank shows extra rows with chat minimized and RuneLite overlays in the margins" width="760">
+<img src="docs/Large-bank.webp" alt="Large bank with chat minimized, extra rows visible and Total XP above the minimap" width="760">
 
 ## Dockable world map
 
 Inspired by other map plugins, we handpicked only the essential features for a fast, uncluttered world map.
 
-<img src="docs/Map-enabled.webp" alt="Map docked below the game with the riveted minimize button in its upper-left corner" width="760">
-
-*Map screenshots show an earlier version of the controls and search menu.*
+<img src="docs/Map-enabled.webp" alt="Lumbridge Castle on a Black background with Total XP above the minimap and the world map docked below the game" width="760">
 
 ### Flexible layouts
 
-The map can dock on any side of the game frame. New profiles use **0 px** panel padding so the game and dock share a border. Increase **Panel padding** to make room for overlays.
+The map can dock on any side of the game frame. Panel padding adjusts the space between your map and game frame to your desire.
 
-<img src="docs/Vertical-map.webp" alt="Map panel beside the game, with RuneLite overlays above and below the game frame" width="760">
+<img src="docs/Vertical-map.webp" alt="Black background with the map on the left, Quest Helper on the right and floating overlays below the game" width="760">
+
+<img src="docs/Brutus-panels.webp" alt="Brutus at 5 of 58 HP on Walnut with a portrait map on the left and overlay panels below and to the right" width="760">
+
+<img src="docs/Framed-layout.webp" alt="Two Goblins and a Giant spider in the framed Combat and XP bar, with both side panels and a docked map on Sand" width="760">
 
 ### Expanded world map
 
 The docked panel becomes your control hub for the expanded map. Optionally, the fullscreen map can be set to fill the entire RuneLite window for peak routemaxxing.
 
-<img src="docs/Expanded-map.webp" alt="Expanded map with a route near Lumbridge, overlays in the 48 px gap and red Back to Dock arrows below" width="760">
+<img src="docs/Expanded-map.webp" alt="Expanded map on Espresso with the compass and Back to Dock controls on the left and Quest Helper on the right" width="760">
 
-*Shown with 48 px of adjustable padding to accommodate overlays. If you have the [Shortest Path](https://github.com/Skretzo/shortest-path) plugin enabled, Reframe can display your route on the map.*
+Compatible with [Shortest Path](https://github.com/Skretzo/shortest-path) plugin to shift+click route destinations.
 
-### On-demand map
-
-Undocked map enjoyers get a collapsible control panel right on the map.
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/On-demand-map.webp" width="366" alt="Undocked map of Lumbridge with the controls open on the right"></td>
-    <td width="50%"><img src="docs/Folded-controls.webp" width="366" alt="The same map with controls folded away and more terrain visible"></td>
-  </tr>
-</table>
+<img src="docs/Shortest-path.webp" alt="A Shortest Path route in game, on the minimap and on the docked map, with the Shift-click to clear route hint below the Clear route button" width="760">
 
 ### Map search
 

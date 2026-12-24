@@ -6,10 +6,7 @@ import java.util.function.*;
 import java.util.regex.*;
 import net.runelite.api.coords.*;
 
-/**
- * The place search: every typed word must fit the name or its place, in any order, a small typo forgiven. Its hits come
- * in a map version's places.json (made by the test sources' SearchIndexBuilder).
- */
+/** Match all words against local names and places in any order, allowing small typos. */
 @RequiredArgsConstructor
 class SearchIndex {
     @RequiredArgsConstructor
@@ -52,22 +49,6 @@ class SearchIndex {
     }
 
     final List<Hit> hits;
-
-    /**
-     * A game label or a map named after monsters ("Abyssal demons", the map "Nex"): found as the monsters, whose places
-     * say where to go, not as a place or map of their own.
-     */
-    static boolean namesMonsters(Hit hit, WorldData world) {
-        switch (hit.type) {
-            case PLACE:
-                var place = (MapData.Place) hit.target;
-                return "place".equals(place.kind) && world.monsterName(place.name);
-            case MAP:
-                return world.monsterName(((BaseMap) hit.target).name);
-            default:
-                return false;
-        }
-    }
 
     List<Hit> find(String query, int limit, Predicate<Hit> allowed) {
         var typed = words(query);

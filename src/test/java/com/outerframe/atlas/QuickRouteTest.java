@@ -49,7 +49,7 @@ public class QuickRouteTest {
     @Test
     public void waitingForPlayerCanBeCancelledBeforeLogin() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            var screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            var screen = new MapScreen(null, new OuterFrameConfig() {});
             var feature = new RouteFeature(null, null, null, null, null, null, null);
             feature.screens = new MapScreen[]{screen};
             try {
@@ -76,7 +76,7 @@ public class QuickRouteTest {
     @Test
     public void latestDestinationWinsAndClearRejectsLateResults() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            var screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+            var screen = new MapScreen(null, new OuterFrameConfig() {});
             var feature = new RouteFeature(null, null, null, null, null, null, null);
             feature.screens = new MapScreen[]{screen};
             feature.start = START;

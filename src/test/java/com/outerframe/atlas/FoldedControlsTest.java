@@ -11,7 +11,7 @@ public class FoldedControlsTest {
     @Test public void foldedSearchAndLocationUpdatesKeepControlWidths() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             for (Dimension size : new Dimension[]{new Dimension(751,306), new Dimension(338,485)}) {
-                var screen = new MapScreen(null, new OuterFrameConfig() {}, () -> WorldData.NONE);
+                var screen = new MapScreen(null, new OuterFrameConfig() {});
                 var host = new BigWindow(null, screen);
                 var bar = screen.sidebar;
                 screen.setSize(size);

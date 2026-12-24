@@ -62,9 +62,9 @@ final class RouteSource {
             this(teleport, shortcut, transport, canoe, carpet, ship, teleport, false);
         }
 
-        /** By {@link PoiType#saving}: none, or the shortcut, transport, canoe, carpet or ship setting. */
+        /** The last column of poi_types.tsv selects a travel setting for the planner. */
         int tiles(PoiType type) {
-            return new int[]{0, shortcut, transport, canoe, carpet, ship}[type.saving];
+            return new int[]{0, shortcut, transport, canoe, carpet, ship}[Integer.parseInt(PoiType.key(type.name())[7])];
         }
     }
 
@@ -339,7 +339,8 @@ final class RouteSource {
                 // The fee apart: it cannot be checked, so it is not something the player lacks.
                 needs = needs.text() == null ? needs.withNote("Needs: " + jump.fee) : needs.and("Also needs: " + jump.fee);
             }
-            into.add(new Edge(jump.from, jump.to, jump.type.kind, jump.name, null, jump.cost, jump.type.displayName)
+            Kind kind = Kind.valueOf(PoiType.key(jump.type.name())[6]);
+            into.add(new Edge(jump.from, jump.to, kind, jump.name, null, jump.cost, jump.type.displayName)
                 .saying(needs).weighed(options.saving.tiles(jump.type)));
         }
 
@@ -636,8 +637,8 @@ final class RouteSource {
             if (missingItems != null && !missingItems.has(needs.items)) {
                 parts.add(missingItems(missingItems, needs.items, itemNames));
                 // Those the game names only once asked ("Item 995").
-                unnamed = Requirements.itemIds(needs.items).stream().filter(id -> itemNames != null
-                    && Requirements.itemName(id + "", itemNames).equals("Item " + id)).collect(toList());
+                unnamed = RouteItems.itemIds(needs.items).stream().filter(id -> itemNames != null
+                    && RouteItems.itemName(id + "", itemNames).equals("Item " + id)).collect(toList());
             }
             return parts.isEmpty() ? Said.NONE : Said.NONE.withLack(String.join(", ", parts)).withUnnamed(unnamed);
         }
@@ -659,7 +660,7 @@ final class RouteSource {
                 return null;
             }
             // Of each part not carried, the alternatives the bank holds, by name ("Dramen staff", "3 × Air rune").
-            var lines = itemNames == null ? List.<String>of() : Requirements.items(stream(ItemSnapshot.ALL.split(needs.items))
+            var lines = itemNames == null ? List.<String>of() : RouteItems.items(stream(ItemSnapshot.ALL.split(needs.items))
                 .filter(all -> !state.carried.has(all)).map(all -> stream(ItemSnapshot.ANY.split(all)).filter(items::has)
                     .findFirst().map(String::trim).orElse(all)).collect(joining("&&")), itemNames);
             return lines.isEmpty() ? BankDetour.UNNAMED : lines;
@@ -839,7 +840,7 @@ final class RouteSource {
 
     /** The groups of a column like {@code "563=1&&556=3"} that are not carried, by name: "1 × Law rune". */
     static String missingItems(ItemSnapshot carried, String column, IntFunction<String> names) {
-        var lines = names == null ? List.<String>of() : Requirements.items(stream(ItemSnapshot.ALL.split(column))
+        var lines = names == null ? List.<String>of() : RouteItems.items(stream(ItemSnapshot.ALL.split(column))
             .filter(all -> !carried.has(all)).collect(joining("&&")), names);
         return lines.isEmpty() ? "items you do not have" : String.join(", ", lines);
     }

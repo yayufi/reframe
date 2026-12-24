@@ -110,7 +110,7 @@ final class QuickSearch {
         var in = QuickSearch.class.getResourceAsStream("data/extra-entrances.tsv");
         if (in == null) return;
         try {
-            RouteFiles.rows(in, 8, row -> {
+            MapRows.rows(in, 8, row -> {
                 var child = index.catalog.byId(Integer.parseInt(row[4]));
                 if (child == null || child.isStandard() || !ENTRANCES.contains(child.getName())) return;
                 var parent = index.maps.byId(Integer.parseInt(row[0]));

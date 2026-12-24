@@ -80,23 +80,32 @@ public final class MapPlacement {
     /** Fit the dock first. Offsets start at the resulting game position, even on a fallback edge. */
     public static void alignGame(Rectangle game, Dimension logical, Dimension view, Snap snap, int gap,
                                  int dx, int dy) {
+        alignGame(game, logical, view, snap, gap, dx, dy, game.getSize());
+    }
+
+    /** A wider dock adds terrain, without also making the map taller (and vice versa). */
+    public static void alignGame(Rectangle game, Dimension logical, Dimension view, Snap snap, int gap,
+                                 int dx, int dy, Dimension content) {
         Rectangle screen = physical(game, logical, new Rectangle(view));
         if (screen == null) {
             return;
         }
+        Dimension size = game.getSize().equals(content) ? screen.getSize()
+            : new Dimension((int) round(content.width * (double) view.width / logical.width),
+                (int) round(content.height * (double) view.height / logical.height));
         Rectangle room = new Rectangle(logical);
         if (view.width >= MIN_WIDTH && view.height >= MIN_HEIGHT) {
             gap = clampGap(gap);
             if (snap == null) {
                 snap = Snap.BOTTOM;
             }
-            if (!reserveAxis(game, logical, view, screen, snap, gap, room)) {
+            if (!reserveAxis(game, logical, view, size, snap, gap, room)) {
                 // Pick the fallback before applying offsets so a single step cannot flip the dock.
                 boolean side = snap == Snap.LEFT || snap == Snap.RIGHT;
                 Snap alternative = side
                     ? (screen.y > view.height - screen.y - screen.height ? Snap.TOP : Snap.BOTTOM)
                     : (screen.x > view.width - screen.x - screen.width ? Snap.LEFT : Snap.RIGHT);
-                reserveAxis(game, logical, view, screen, alternative, gap, room);
+                reserveAxis(game, logical, view, size, alternative, gap, room);
             }
         }
         // Imported offsets can exceed the normal spinner limits.
@@ -104,7 +113,7 @@ public final class MapPlacement {
         game.y = (int) max(room.y, min(room.y + room.height - game.height, (long) game.y + dy));
     }
 
-    private static boolean reserveAxis(Rectangle game, Dimension logical, Dimension view, Rectangle screen,
+    private static boolean reserveAxis(Rectangle game, Dimension logical, Dimension view, Dimension screen,
                                        Snap snap, int gap, Rectangle room) {
         boolean side = snap == Snap.LEFT || snap == Snap.RIGHT;
         int logicalLength = side ? logical.width : logical.height;
@@ -145,7 +154,7 @@ public final class MapPlacement {
     }
 
     /** Round both endpoints with the same transform, including fractional scaling and negative monitor origins. */
-    static Rectangle physical(Rectangle game, Dimension logical, Rectangle view) {
+    public static Rectangle physical(Rectangle game, Dimension logical, Rectangle view) {
         if (game == null || game.isEmpty() || logical == null || logical.width < 1 || logical.height < 1
             || view == null || view.isEmpty() || !new Rectangle(logical).contains(game)) {
             return null;
@@ -173,6 +182,10 @@ public final class MapPlacement {
     }
 
     static Rectangle automatic(Rectangle view, Rectangle game, int gap) {
+        return automatic(view, game, gap, game);
+    }
+
+    private static Rectangle automatic(Rectangle view, Rectangle game, int gap, Rectangle content) {
         if (game == null || game.isEmpty() || !view.contains(game)
             || view.width < MIN_WIDTH || view.height < MIN_HEIGHT) {
             return null;
@@ -191,14 +204,14 @@ public final class MapPlacement {
         gap = min(clampGap(gap), spare);
         int panelWidth = max(MIN_WIDTH, game.width);
         int panelLeft = min(game.x, view.x + view.width - panelWidth);
-        int desiredHeight = desired(false, panelWidth);
+        int desiredHeight = desired(false, max(MIN_WIDTH, content.width));
         if (below >= MIN_HEIGHT + gap) {
             int h = extent(below, desiredHeight, MIN_HEIGHT, gap);
             return new Rectangle(panelLeft, game.y + game.height + gap, panelWidth, h);
         }
         Rectangle side = null;
         if (across >= MIN_WIDTH + gap) {
-            int w = extent(across, desired(true, game.height), MIN_WIDTH, gap);
+            int w = extent(across, desired(true, content.height), MIN_WIDTH, gap);
             int h = max(MIN_HEIGHT, game.height);
             int x = right >= left ? game.x + game.width + gap : game.x - w - gap;
             side = new Rectangle(x, min(game.y, view.y + view.height - h), w, h);
@@ -213,9 +226,9 @@ public final class MapPlacement {
     }
 
     /** Give the chosen edge priority, keeping the panel flush with both ends of the game. */
-    private static Rectangle snapped(Rectangle view, Rectangle game, Snap snap, int gap) {
+    private static Rectangle snapped(Rectangle view, Rectangle game, Snap snap, int gap, Rectangle content) {
         if (snap != Snap.TOP && snap != Snap.BOTTOM && snap != Snap.LEFT && snap != Snap.RIGHT) {
-            return automatic(view, game, gap);
+            return automatic(view, game, gap, content);
         }
         boolean side = snap == Snap.LEFT || snap == Snap.RIGHT;
         boolean before = snap == Snap.LEFT || snap == Snap.TOP;
@@ -224,10 +237,10 @@ public final class MapPlacement {
             : (before ? game.y - view.y : view.y + view.height - game.y - game.height);
         int minimum = side ? MIN_WIDTH : MIN_HEIGHT;
         if (space < minimum || game.width < MIN_WIDTH || game.height < MIN_HEIGHT) {
-            return automatic(view, game, gap);
+            return automatic(view, game, gap, content);
         }
         gap = min(clampGap(gap), space - minimum);
-        int size = extent(space, desired(side, side ? game.height : game.width), minimum, gap);
+        int size = extent(space, desired(side, side ? content.height : content.width), minimum, gap);
         if (side) {
             int left = before ? game.x - size - gap : game.x + game.width + gap;
             return new Rectangle(left, game.y, size, game.height);
@@ -245,6 +258,31 @@ public final class MapPlacement {
         if (maximised) {
             return new Rectangle(view);
         }
-        return snapped(view, actual, snap, gap);
+        return snapped(view, actual, snap, gap, actual);
+    }
+
+    public static Rectangle dock(Rectangle board, Rectangle content, Dimension logical, Rectangle view,
+                                  Snap snap, int gap) {
+        Rectangle outer = physical(board, logical, view);
+        Rectangle actual = physical(content, logical, view);
+        if (outer == null || actual == null || view.width < MIN_WIDTH || view.height < MIN_HEIGHT) return null;
+        return snapped(view, outer, snap, gap, actual);
+    }
+
+    /** Inverse of the dock's endpoint rounding, also used by the cached overlay. */
+    public static Rectangle logical(Rectangle panel, Rectangle view, Dimension canvas) {
+        if (panel == null) return null;
+        Rectangle relative = new Rectangle(panel);
+        relative.translate(-view.x, -view.y);
+        return physical(relative, view.getSize(), new Rectangle(canvas));
+    }
+
+    public static boolean canDock(Dimension logical, Dimension view, int width, int height, boolean side) {
+        if (width > logical.width || height > logical.height) return false;
+        int axis = side ? logical.width : logical.height;
+        int span = side ? width : height;
+        int pixels = side ? view.width : view.height;
+        double scale = (double) pixels / axis;
+        return max(round((axis - span) * scale), pixels - round(span * scale)) >= (side ? MIN_WIDTH : MIN_HEIGHT);
     }
 }

@@ -1,6 +1,6 @@
 package com.outerframe.atlas;
 
-import com.outerframe.atlas.Spawns.Group;
+import com.outerframe.atlas.KindIndex.Group;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;

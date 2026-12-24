@@ -7,12 +7,13 @@ import javax.swing.JButton;
 /** The same bronze key and hit target in both states. The bracket belongs to the dock. */
 final class DockButton extends JButton {
     static final int SIZE = 45, TAB = 12, SPAN = SIZE + TAB;
+    static final int INSET_Y = 5;
     private static final TexturePaint IRON = GameSkin.stone(0x403d37, 6);
     private static final TexturePaint FACE = GameSkin.stone(0x766848, 7);
     private static final TexturePaint HOT = GameSkin.stone(0x9a875d, 7);
     private static final Color INK = new Color(0x18130f);
     private final boolean restore;
-    private boolean right, bottom, resizable;
+    private boolean right, bottom, resizable, floating;
 
     DockButton(boolean restore) {
         this.restore = restore;
@@ -26,14 +27,32 @@ final class DockButton extends JButton {
     }
 
     static Rectangle target(Rectangle bounds, Snap edge) {
+        return target(bounds, edge, false);
+    }
+
+    static Rectangle target(Rectangle bounds, Snap edge, boolean floating) {
         int x = edge == Snap.LEFT ? bounds.width - SIZE : 0;
         int y = edge == Snap.TOP ? bounds.height - SIZE : 0;
+        if (floating) {
+            x += 3;
+            y += edge == Snap.TOP ? -INSET_Y : INSET_Y;
+        }
         return new Rectangle(bounds.x + x, bounds.y + y, SIZE, SIZE);
     }
 
     void position(int width, int height, Snap edge, boolean resize) {
+        position(width, height, edge, resize, false);
+    }
+
+    void position(int width, int height, Snap edge, boolean resize, boolean floating) {
+        this.floating = floating;
         if (restore) {
             setBounds(0, 0, SIZE, SIZE); // The host already occupies exactly the former hit target.
+            return;
+        }
+        if (floating) {
+            right = bottom = resizable = false;
+            setBounds(target(new Rectangle(width, height), edge, true));
             return;
         }
         right = edge == Snap.LEFT;
@@ -57,7 +76,7 @@ final class DockButton extends JButton {
     @Override protected void paintComponent(Graphics graphics) {
         Graphics2D g = (Graphics2D) graphics.create();
         GameSkin.crisp(g);
-        if (!restore) {
+        if (!restore && !floating) {
             Graphics2D rim = (Graphics2D) g.create();
             rim.translate(right ? SPAN : 0, bottom ? SPAN : 0);
             rim.scale(right ? -1 : 1, bottom ? -1 : 1);
