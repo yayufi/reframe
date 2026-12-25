@@ -32,6 +32,8 @@ Enable **Clear View** to move the native UI outside the game.
 
 Leave your overlays floating or give them a panel of their own.
 
+<img src="docs/Vertical-map.webp" alt="Reframe 1.0.1 on Black with a portrait map on the left, Quest Helper on the right and floating overlays below the game" width="760">
+
 Turn on **Header** under **Overlay Panels** to add a stone strip across the top of the game and any side panels. Hold **Alt** and drag an overlay into place.
 
 <img src="docs/Framed-layout.webp" alt="A stone header spans the game and both side panels in Lumbridge, with Quest Helper on the left and boosts on the right" width="760">
