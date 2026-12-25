@@ -10,7 +10,8 @@ import java.util.function.Consumer;
 
 /**
  * Keeps the finished margin artwork between frames. Client thread only.
- * Only the four strips around the scene are stored, never the scene itself.
+ * Only the frame, its shadow and the panels are stored, in four strips around the scene.
+ * The rest of the margin is one flat color, so it is filled instead of copied.
  */
 final class MarginCache
 {
@@ -18,6 +19,7 @@ final class MarginCache
     private int height;
     private Color background;
     private Paint fill;
+    private Rectangle[] flat;
     private Rectangle[] areas;
     private BufferedImage[] strips;
 
@@ -47,6 +49,15 @@ final class MarginCache
         {
             store(g, painter);
         }
+        Paint paint = g.getPaint();
+        Color saved = g.getColor();
+        g.setColor(background);
+        for (Rectangle area : flat)
+        {
+            g.fillRect(area.x, area.y, area.width, area.height);
+        }
+        g.setColor(saved);
+        g.setPaint(paint);
         for (int i = 0; i < strips.length; i++)
         {
             if (strips[i] != null) g.drawImage(strips[i], areas[i].x, areas[i].y, null);
@@ -57,13 +68,14 @@ final class MarginCache
     {
         int w = frame.outsideHud ? frame.sceneWidth : frame.width;
         int h = frame.outsideHud ? height : frame.height;
-        int right = frame.x + w, bottom = frame.y + h;
-        areas = new Rectangle[]{
-            new Rectangle(0, 0, frame.canvasWidth, frame.y),
-            new Rectangle(0, bottom, frame.canvasWidth, frame.canvasHeight - bottom),
-            new Rectangle(0, frame.y, frame.x, h),
-            new Rectangle(right, frame.y, frame.canvasWidth - right, h)
-        };
+        Rectangle canvas = new Rectangle(frame.canvasWidth, frame.canvasHeight);
+        // Nothing is drawn further from the frame or its panels than the shadow reaches.
+        Rectangle art = frame.panels == null ? new Rectangle(frame.x, frame.y, frame.width, frame.height)
+            : new Rectangle(frame.panels.outer);
+        art.grow(FrameShadow.R, FrameShadow.R);
+        art = art.intersection(canvas);
+        flat = around(canvas, art);
+        areas = around(art, new Rectangle(frame.x, frame.y, w, h));
         strips = new BufferedImage[areas.length];
         for (int i = 0; i < areas.length; i++)
         {
@@ -85,11 +97,23 @@ final class MarginCache
         }
     }
 
+    private static Rectangle[] around(Rectangle outer, Rectangle inner)
+    {
+        int right = inner.x + inner.width, bottom = inner.y + inner.height;
+        return new Rectangle[]{
+            new Rectangle(outer.x, outer.y, outer.width, inner.y - outer.y),
+            new Rectangle(outer.x, bottom, outer.width, outer.y + outer.height - bottom),
+            new Rectangle(outer.x, inner.y, inner.x - outer.x, inner.height),
+            new Rectangle(right, inner.y, outer.x + outer.width - right, inner.height)
+        };
+    }
+
     void clear()
     {
         frame = null;
         background = null;
         fill = null;
+        flat = null;
         areas = null;
         strips = null;
     }

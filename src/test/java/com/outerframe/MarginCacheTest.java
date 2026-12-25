@@ -4,8 +4,10 @@ import com.outerframe.OuterFrameConfig.Background;
 import com.outerframe.OuterFrameConfig.FrameStyle;
 import com.outerframe.OuterFrameConfig.PanelBackground;
 import com.outerframe.Frame.Mode;
+import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.Random;
 import org.junit.Test;
@@ -83,6 +85,69 @@ public class MarginCacheTest
         int[] fresh = render(overlay, moved, 1);
         assertFalse(java.util.Arrays.equals(sand, fresh));
         assertArrayEquals(fresh, render(overlay, moved, 1));
+    }
+
+    @Test public void onlyArtworkNearTheFrameIsStored()
+    {
+        MarginCache cache = new MarginCache();
+        BufferedImage canvas = new BufferedImage(3840, 2100, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = canvas.createGraphics();
+        g.setColor(java.awt.Color.MAGENTA);
+        Frame f = Frame.fit(3840, 2100, 0, 0);
+        // Paint only into the stored strips, in a color the margin never uses.
+        for (int i = 0; i < 2; i++)
+        {
+            cache.draw(g, f, 334, Background.SAND.color, null, c ->
+            {
+                if (c == g) return;
+                c.setColor(java.awt.Color.CYAN);
+                c.fillRect(0, 0, 3840, 2100);
+            });
+        }
+        long stored = java.util.Arrays.stream(canvas.getRGB(0, 0, 3840, 2100, null, 0, 3840))
+            .filter(rgb -> rgb == java.awt.Color.CYAN.getRGB()).count();
+        int r = FrameShadow.R;
+        assertEquals((f.width + 2 * r) * (f.height + 2 * r) - f.width * f.height, stored);
+        assertEquals(java.awt.Color.MAGENTA, g.getColor());
+        assertEquals(Background.SAND.color.getRGB(), canvas.getRGB(0, 0));
+        assertEquals(Background.SAND.color.getRGB(), canvas.getRGB(3839, 2099));
+        g.dispose();
+    }
+
+    @Test public void savedTopStripReachesBothHeaderEndsOnAWideWindow()
+    {
+        Frame f = PanelLayout.fit(new Dimension(2560, 1080), new OuterFrameConfig()
+        {
+            @Override public boolean header() { return true; }
+            @Override public boolean leftPanel() { return true; }
+            @Override public boolean rightPanel() { return true; }
+        });
+        Rectangle board = f.panels.outer;
+        MarginCache cache = new MarginCache();
+        BufferedImage canvas = new BufferedImage(f.canvasWidth, f.canvasHeight, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = canvas.createGraphics();
+        try
+        {
+            // Populate the cache, erase the canvas and make any redraw fail.
+            for (int i = 0; i < 2; i++)
+            {
+                cache.draw(g, f, 334, Background.SAND.color, null, c ->
+                    Header.paint(c, f.panels.header, true, true));
+            }
+            int[] first = canvas.getRGB(board.x, board.y, board.width, PanelLayout.HEADER_HEIGHT, null, 0, board.width);
+            g.setColor(Color.MAGENTA);
+            g.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+            cache.draw(g, f, 334, Background.SAND.color, null, c -> fail("Header was repainted"));
+            assertArrayEquals(first, canvas.getRGB(board.x, board.y, board.width, PanelLayout.HEADER_HEIGHT, null, 0, board.width));
+            assertEquals(0xffc6af82, canvas.getRGB(board.x + 10, board.y + 15));
+            assertEquals(0xffc6af82, canvas.getRGB(board.x + board.width - 11, board.y + 15));
+            assertEquals(Background.SAND.color.getRGB(), canvas.getRGB(0, 0));
+            assertEquals(Color.MAGENTA.getRGB(), canvas.getRGB(f.x, f.y));
+        }
+        finally
+        {
+            g.dispose();
+        }
     }
 
     @Test public void changingLayoutsArePaintedDirectlyAndStableOnesOnlyOnce()

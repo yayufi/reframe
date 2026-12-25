@@ -136,16 +136,20 @@ public class MarginBackgroundTest
         g.setPaint(gradient);
         MarginOverlay overlay = new MarginOverlay(() -> f, () -> client, () -> false);
         overlay.setBackground(Background.SAND);
-        overlay.render(g);
+        // Check the direct pass, first saved draw and reuse of the saved strips.
+        for (int i = 0; i < 3; i++)
+        {
+            overlay.render(g);
+            assertEquals(clip, g.getClipBounds());
+            assertEquals(Color.RED, g.getColor());
+            assertSame(gradient, g.getPaint());
+        }
         assertEquals(0, img.getRGB(11, 30));
         assertEquals(Background.SAND.color.getRGB(), img.getRGB(12, 30));
         assertEquals(Color.BLACK.getRGB(), img.getRGB(f.x + 9, f.y + 11));
         assertEquals(0, img.getRGB(f.x + 10, f.y + 11));
         assertEquals(Color.BLACK.getRGB(), img.getRGB(f.x + 510, f.y + 11));
         assertEquals(Color.BLACK.getRGB(), img.getRGB(f.x + 530, f.y + 11));
-        assertEquals(clip, g.getClipBounds());
-        assertEquals(Color.RED, g.getColor());
-        assertSame(gradient, g.getPaint());
         g.dispose();
     }
 }
