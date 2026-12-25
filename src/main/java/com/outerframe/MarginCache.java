@@ -6,7 +6,6 @@ import java.awt.Paint;
 import java.awt.Rectangle;
 import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
-import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -19,17 +18,16 @@ final class MarginCache
     private int height;
     private Color background;
     private Paint fill;
-    private Rectangle dock;
     private Rectangle[] areas;
     private BufferedImage[] strips;
 
     /** The painter must cover every pixel outside the scene and leave the scene alone. */
-    void draw(Graphics2D g, Frame f, int sceneHeight, Color color, Paint panel, Rectangle dockArea,
+    void draw(Graphics2D g, Frame f, int sceneHeight, Color color, Paint panel,
               Consumer<Graphics2D> painter)
     {
         // Frame is immutable and replaced on every new layout, so identity is enough.
         boolean same = f == frame && sceneHeight == height && color.equals(background)
-            && panel == fill && Objects.equals(dockArea, dock);
+            && panel == fill;
         if (!same)
         {
             clear();
@@ -37,10 +35,9 @@ final class MarginCache
             height = sceneHeight;
             background = color;
             fill = panel;
-            dock = dockArea == null ? null : new Rectangle(dockArea);
         }
         AffineTransform transform = g.getTransform();
-        // While a window or map is being resized every frame differs. Store only a layout seen twice.
+        // While a window is being resized every frame differs. Store only a layout seen twice.
         if (!same || !transform.isIdentity())
         {
             painter.accept(g);
@@ -93,7 +90,6 @@ final class MarginCache
         frame = null;
         background = null;
         fill = null;
-        dock = null;
         areas = null;
         strips = null;
     }

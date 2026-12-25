@@ -158,9 +158,7 @@ public class LayoutTest
         final Root control = new Root(true);
         final Root world = new Root(false);
         final Widget vp = world.widget;
-        boolean combatBar;
         final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig() {
-            @Override public boolean topPanel() { return combatBar; }
             @Override public FrameStyle frameStyle() { return FrameStyle.FIXED_STYLE; }
         });
 
@@ -181,17 +179,14 @@ public class LayoutTest
     }
 
     @Test
-    public void offsetsMoveImmediatelyFromTheFittedDockPosition()
+    public void offsetsMoveImmediatelyFromTheCenteredFrame()
     {
         Scene scene = new Scene();
         OuterFrameConfig cfg = mock(OuterFrameConfig.class);
         when(cfg.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
-        when(cfg.pinnedMap()).thenReturn(true);
-        when(cfg.showMapPanel()).thenReturn(true);
-        when(cfg.mapGap()).thenReturn(18);
         ClassicLayout layout = new ClassicLayout(scene.client, cfg);
         Frame fitted = layout.update();
-        assertEquals(154, fitted.y); // game 503 + padding 18 + map 325 + edge 8
+        assertEquals(252, fitted.y);
         for (int offset : new int[]{-1, -2, -3, 0, 1, 2, 3, 0})
         {
             when(cfg.dy()).thenReturn(offset);
@@ -205,7 +200,7 @@ public class LayoutTest
     }
 
     @Test
-    public void choosingASnapMakesRoomAndDisablingItRestoresStoredOffsets()
+    public void offsetsUseTheLogicalCanvasWhenStretched()
     {
         Scene scene = new Scene();
         Canvas display = new Canvas();
@@ -215,43 +210,12 @@ public class LayoutTest
         when(scene.client.getCanvasHeight()).thenReturn(916);
         OuterFrameConfig cfg = mock(OuterFrameConfig.class);
         when(cfg.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
-        when(cfg.pinnedMap()).thenReturn(true);
-        when(cfg.showMapPanel()).thenReturn(true);
-        when(cfg.invertMapSide()).thenReturn(false);
-        when(cfg.mapGap()).thenReturn(7);
-        when(cfg.dx()).thenReturn(0);
-        // Here the fitted dock puts zero at y=74 instead of the undocked y=206.
         when(cfg.dy()).thenReturn(-2);
         ClassicLayout layout = new ClassicLayout(scene.client, cfg);
         Frame original = layout.update();
         assertEquals(366, original.x);
-        assertEquals(72, original.y);
+        assertEquals(204, original.y);
         assertSame(original, layout.update());
-        when(cfg.invertMapSide()).thenReturn(true);
-        layout.invalidate();
-        Frame top = layout.update();
-        assertEquals(original.x, top.x);
-        assertTrue(top.y >= 335);
-        assertSame(top, layout.update());
-        when(cfg.mapGap()).thenReturn(64);
-        layout.invalidate();
-        Frame padded = layout.update();
-        assertEquals(original.x, padded.x);
-        assertTrue(padded.y > top.y);
-        assertSame(padded, layout.update());
-        when(cfg.showMapPanel()).thenReturn(false);
-        layout.invalidate();
-        assertEquals(204, layout.update().y);
-        when(cfg.showMapPanel()).thenReturn(true);
-        when(cfg.pinnedMap()).thenReturn(false);
-        layout.invalidate();
-        assertEquals(original.x, layout.update().x);
-        assertEquals(204, layout.update().y);
-        when(cfg.pinnedMap()).thenReturn(true);
-        when(cfg.invertMapSide()).thenReturn(false);
-        when(cfg.mapGap()).thenReturn(7);
-        layout.invalidate();
-        assertEquals(original.y, layout.update().y);
     }
 
     @Test
@@ -392,12 +356,9 @@ public class LayoutTest
     public void noResizeChurnAndRestoreOnDisable()
     {
         Scene s = new Scene();
-        s.combatBar = true;
         Frame first = s.layout.update();
         assertEquals(441, first.x);
-        // Center the 36px transparent header and 503px game together.
-        assertEquals(270, first.y);
-        assertEquals(new Rectangle(441, 234, 765, 36), first.panels.top);
+        assertEquals(252, first.y);
         assertSame(first, s.layout.update());
         verify(s.client, times(1)).runScript(904, ToplevelOsrsStretch.CONTROL, 1130);
         assertEquals(765, s.game.width);

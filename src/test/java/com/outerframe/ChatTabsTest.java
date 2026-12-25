@@ -65,7 +65,6 @@ public class ChatTabsTest
             b.bind(OverlayManager.class).toProvider(() -> mock(OverlayManager.class));
             b.bind(MouseManager.class).toProvider(() -> mock(MouseManager.class));
             b.bind(OuterFrameConfig.class).toInstance(new OuterFrameConfig() {
-                @Override public boolean topPanel() { return false; }
                 @Override public boolean largeBank() { return largeBank; }
                 @Override public FrameStyle frameStyle() { return style; }
                 @Override public boolean allowChatMinimization() { return allow; }
@@ -103,6 +102,7 @@ public class ChatTabsTest
     public void onlyReselectingTheCurrentChannelIsBlocked()
     {
         assertFalse(new OuterFrameConfig() {}.allowChatMinimization());
+        assertFalse(blocked(InterfaceID.Orbs.WORLDMAP, 1, MenuAction.CC_OP));
         int[] ids = {4, 7, 11, 15, 19, 23, 27};
         for (int selected = 0; selected < ids.length; ++selected)
         {

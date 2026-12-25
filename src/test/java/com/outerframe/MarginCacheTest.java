@@ -3,11 +3,9 @@ package com.outerframe;
 import com.outerframe.OuterFrameConfig.Background;
 import com.outerframe.OuterFrameConfig.FrameStyle;
 import com.outerframe.OuterFrameConfig.PanelBackground;
-import com.outerframe.PinnedMapHost.Mode;
+import com.outerframe.Frame.Mode;
 import java.awt.Dimension;
-import java.awt.EventQueue;
 import java.awt.Graphics2D;
-import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
 import java.util.Random;
 import org.junit.Test;
@@ -39,40 +37,27 @@ public class MarginCacheTest
         return canvas.getRGB(0, 0, f.canvasWidth, f.canvasHeight, null, 0, f.canvasWidth);
     }
 
-    @Test public void storedFramesMatchFreshPaintingInEveryLayout() throws Exception
+    @Test public void storedFramesMatchFreshPaintingInEveryLayout()
     {
         int compared = 0;
         Dimension[] canvases = {new Dimension(1330, 1010), new Dimension(1003, 761)};
         for (Dimension size : canvases) for (FrameStyle style : FrameStyle.values()) for (Mode mode : new Mode[]{Mode.CLASSIC, Mode.FRAMED_MODERN})
-            for (int bits = 0; bits < 64; bits++)
+            for (int bits = 0; bits < 32; bits++)
         {
             int b = bits;
             OuterFrameConfig cfg = mock(OuterFrameConfig.class, CALLS_REAL_METHODS);
             doReturn(style).when(cfg).frameStyle();
-            doReturn((b & 1) != 0).when(cfg).topPanel();
-            doReturn((b & 2) != 0).when(cfg).leftPanel();
+            doReturn((b & 1) != 0).when(cfg).leftPanel();
             doReturn((b & 2) != 0).when(cfg).rightPanel();
             doReturn((b & 4) != 0).when(cfg).bottomPanel();
-            doReturn((b & 8) != 0).when(cfg).transparentBar();
             doReturn((b & 8) != 0).when(cfg).clearViewPanel();
-            doReturn((b & 16) != 0).when(cfg).pinnedMap();
-            doReturn(true).when(cfg).showMapPanel();
-            doReturn((b & 32) != 0).when(cfg).fillGap();
-            doReturn((b & 32) != 0 ? 30 : 0).when(cfg).mapGap();
             Mode natural = mode == Mode.CLASSIC ? Mode.NATIVE_CLASSIC : mode;
-            Frame f = style == FrameStyle.FIXED_STYLE ? PanelLayout.fitFixed(size, size, cfg, mode, 20)
+            Frame f = style == FrameStyle.FIXED_STYLE ? PanelLayout.fitFixed(size, cfg, mode, 20)
                 : style == FrameStyle.CLEAR_VIEW ? PanelLayout.fitOutside(size, size, cfg, natural)
                 : PanelLayout.fitResizable(size, size, cfg, natural, false);
-            if (f == null) continue;
-            Rectangle dock = (b & 16) == 0 || f.panels == null ? null
-                : f.panels.dock(new Rectangle(f.x, f.y, f.width, f.height), size, new Rectangle(size));
-            PinnedMapHost.Window window = mock(PinnedMapHost.Window.class);
-            when(window.dockBounds()).thenReturn(dock);
-            PinnedMapHost host = new PinnedMapHost(() -> window, true);
-            host.layout(f);
-            EventQueue.invokeAndWait(() -> {});
-            boolean tall = f.outsideHud && (b & 4) != 0;
-            MarginOverlay overlay = new MarginOverlay(() -> f, () -> null, () -> false, () -> tall, () -> host);
+            assertNotNull(f);
+            boolean tall = f.outsideHud && (b & 16) != 0;
+            MarginOverlay overlay = new MarginOverlay(() -> f, () -> null, () -> false, () -> tall);
             overlay.setBackground(Background.values()[b % 4]);
             overlay.setPanels(PanelBackground.values()[b % 5]);
             int[] fresh = render(overlay, f, b);
@@ -81,7 +66,7 @@ public class MarginCacheTest
             assertArrayEquals(style + " " + mode + " " + b, fresh, render(overlay, f, b));
             compared++;
         }
-        assertTrue("Layouts compared: " + compared, compared > 300);
+        assertEquals(384, compared);
     }
 
     @Test public void everyVisibleSettingReplacesTheStoredArtwork()
@@ -108,15 +93,15 @@ public class MarginCacheTest
         Graphics2D g = canvas.createGraphics();
         for (int i = 0; i < 5; i++)
         {
-            cache.draw(g, Frame.fit(1100, 800, i, 0), 334, Background.SAND.color, null, null, c -> painted[0]++);
+            cache.draw(g, Frame.fit(1100, 800, i, 0), 334, Background.SAND.color, null, c -> painted[0]++);
         }
         assertEquals(5, painted[0]);
         Frame f = Frame.fit(1100, 800, 0, 0);
-        for (int i = 0; i < 50; i++) cache.draw(g, f, 334, Background.SAND.color, null, null, c -> painted[0]++);
+        for (int i = 0; i < 50; i++) cache.draw(g, f, 334, Background.SAND.color, null, c -> painted[0]++);
         // Once directly, then once for each of the four strips.
         assertEquals(10, painted[0]);
         cache.clear();
-        cache.draw(g, f, 334, Background.SAND.color, null, null, c -> painted[0]++);
+        cache.draw(g, f, 334, Background.SAND.color, null, c -> painted[0]++);
         assertEquals(11, painted[0]);
         g.dispose();
     }

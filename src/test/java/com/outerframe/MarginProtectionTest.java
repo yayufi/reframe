@@ -9,14 +9,11 @@ import net.runelite.api.events.BeforeRender;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.events.ConfigChanged;
-import net.runelite.client.game.NPCManager;
-import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.input.MouseListener;
 import net.runelite.client.input.MouseManager;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.input.MouseWheelListener;
 import net.runelite.client.ui.overlay.OverlayManager;
-import net.runelite.client.ui.overlay.tooltip.TooltipManager;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 import static org.junit.Assert.*;
@@ -45,13 +42,7 @@ public class MarginProtectionTest
         ClientThread thread = mock(ClientThread.class);
         doAnswer(i -> { i.<Runnable>getArgument(0).run(); return null; }).when(thread).invokeLater(any(Runnable.class));
         MouseManager mouse = mock(MouseManager.class);
-        OuterFramePlugin plugin = new OuterFramePlugin()
-        {
-            @Override TopHud openHud()
-            {
-                return new TopHud(client, mock(NPCManager.class), new SkillIconManager(), new TooltipManager());
-            }
-        };
+        OuterFramePlugin plugin = new OuterFramePlugin();
         Guice.createInjector(b -> {
             b.bind(PluginManager.class).toProvider(() -> mock(PluginManager.class));
             b.bind(ConfigManager.class).toProvider(() -> mock(ConfigManager.class));

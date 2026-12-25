@@ -3,8 +3,7 @@ package com.outerframe;
 import com.outerframe.OuterFrameConfig.Background;
 import com.outerframe.OuterFrameConfig.PanelBackground;
 import com.outerframe.OuterFrameConfig.Preset;
-import com.outerframe.PinnedMapHost.Mode;
-import com.outerframe.atlas.MapPlacement;
+import com.outerframe.Frame.Mode;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -24,20 +23,13 @@ public class OutsidePanelsTest
 
     private static final class Options implements OuterFrameConfig
     {
-        boolean right, bottom, left, top, clear, dock, portrait, invert, fill, padding;
+        boolean right, bottom, left, fill;
         Preset size = Preset.MEDIUM;
         @Override public Preset preset() { return size; }
         @Override public boolean rightPanel() { return right; }
         @Override public boolean bottomPanel() { return bottom; }
         @Override public boolean leftPanel() { return left; }
-        @Override public boolean topPanel() { return top; }
-        @Override public boolean transparentBar() { return clear; }
-        @Override public boolean pinnedMap() { return dock; }
-        @Override public boolean showMapPanel() { return dock; }
-        @Override public boolean verticalMap() { return portrait; }
-        @Override public boolean invertMapSide() { return invert; }
         @Override public boolean clearViewPanel() { return fill; }
-        @Override public boolean fillGap() { return padding; }
     }
 
     private static Rectangle bounds(Frame f)
@@ -57,9 +49,8 @@ public class OutsidePanelsTest
             Rectangle scene = new Rectangle(f.x, f.y, f.width - side, f.height - 168);
             if (canvas.equals(VIEW))
                 assertEquals(new Dimension(1148, 755), scene.getSize());
-            Rectangle physical = MapPlacement.physical(scene, canvas, new Rectangle(VIEW));
-            assertEquals(1147.5, physical.width, 1.5);
-            assertEquals(754.5, physical.height, 1.5);
+            assertEquals(1147.5, (double) scene.width * VIEW.width / canvas.width, 1.5);
+            assertEquals(754.5, (double) scene.height * VIEW.height / canvas.height, 1.5);
             config.fill = true;
             assertEquals(bounds(f), bounds(PanelLayout.fitOutside(canvas, VIEW, config, mode)));
             config.fill = false;
@@ -69,10 +60,9 @@ public class OutsidePanelsTest
     @Test public void nativePresetConvertsTheWholeOriginalFrameIntoThePlayableWorld()
     {
         config.size = Preset.CLASSIC;
-        config.top = config.clear = true;
         for (Mode mode : MODES)
         {
-            Frame original = mode == Mode.CLASSIC ? PanelLayout.fit(VIEW, VIEW, config)
+            Frame original = mode == Mode.CLASSIC ? PanelLayout.fit(VIEW, config)
                 : PanelLayout.fitModern(VIEW, VIEW, config);
             Frame f = PanelLayout.fitOutside(VIEW, VIEW, config, mode);
             assertEquals(original.width, f.width - Frame.sideWidth(mode));
@@ -82,26 +72,9 @@ public class OutsidePanelsTest
         }
     }
 
-    @Test public void dockCanChangeEdgeWithoutDroppingTheBottomPanel()
-    {
-        config.top = config.clear = config.dock = config.bottom = config.right = true;
-        for (Mode mode : MODES)
-        for (Dimension canvas : new Dimension[]{VIEW, new Dimension(1536, 864)})
-        {
-            config.size = canvas.equals(VIEW) ? Preset.ROOMY : Preset.CLASSIC;
-            Frame f = PanelLayout.fitOutside(canvas, VIEW, config, mode);
-            PanelLayout panels = f.panels;
-            assertNotNull(panels.bottom);
-            assertNotNull(panels.right);
-            Rectangle map = panels.dock(bounds(f), canvas, new Rectangle(VIEW));
-            assertNotNull(map);
-            assertFalse(panels.outer.intersects(MapPlacement.logical(map, new Rectangle(VIEW), canvas)));
-        }
-    }
-
     @Test public void selectedPanelsFitOnShortDisplaysWhenTheWorldCanShrink()
     {
-        config.top = config.clear = config.bottom = config.right = config.fill = true;
+        config.bottom = config.right = config.fill = true;
         Dimension screen = new Dimension(1647, 1008);
         for (Mode mode : MODES)
         {
@@ -109,8 +82,8 @@ public class OutsidePanelsTest
             assertNotNull(f.panels.right);
             assertNotNull(f.panels.bottom);
             assertEquals(screen.height, f.panels.bottom.y + f.panels.bottom.height);
-            assertEquals(694, f.height - Frame.CHAT);
-            assertEquals(765.0 * 694 / 503, f.width - Frame.sideWidth(mode), 0.5);
+            assertEquals(730, f.height - Frame.CHAT);
+            assertEquals(765.0 * 730 / 503, f.width - Frame.sideWidth(mode), 0.5);
         }
     }
 
@@ -155,34 +128,6 @@ public class OutsidePanelsTest
         }
     }
 
-    @Test public void horizontalDockDoorsLineUpWithTheOuterPanelsOnBothSides()
-    {
-        config.dock = config.left = config.right = config.bottom = config.top = true;
-        Dimension canvas = new Dimension(3072, 1728), screen = new Dimension(3840, 2160);
-        for (Mode mode : MODES)
-        for (int mask = 0; mask < 16; ++mask)
-        {
-            config.fill = (mask & 1) != 0;
-            config.clear = (mask & 2) != 0;
-            config.portrait = (mask & 4) != 0;
-            config.invert = (mask & 8) != 0;
-            Frame f = PanelLayout.fitOutside(canvas, screen, config, mode);
-            PanelLayout p = f.panels;
-            Rectangle dock = p.dock(bounds(f), canvas, new Rectangle(screen));
-            Rectangle logical = MapPlacement.logical(dock, new Rectangle(screen), canvas);
-            assertFalse(p.outline().intersects(logical));
-            assertEquals(f.x + f.width, p.readout.x + p.readout.width);
-            assertEquals(!config.portrait, p.hasDoors(bounds(f), logical));
-            if (!config.portrait)
-            {
-                Rectangle terrain = new Rectangle(f.x, logical.y, f.width, logical.height);
-                assertEquals(logical, p.dockOutline(f, terrain));
-                assertEquals(p.left.x, logical.x);
-                assertEquals(p.right.x + p.right.width, logical.x + logical.width);
-            }
-        }
-    }
-
     private BufferedImage render(Frame f, Client client)
     {
         MarginOverlay overlay = new MarginOverlay(() -> f, () -> client, () -> false, () -> false);
@@ -210,12 +155,11 @@ public class OutsidePanelsTest
     @Test public void sameFinishAcrossPanelsWithIndependentUnchangedMarginsAndTrim()
     {
         config.size = Preset.CLASSIC;
-        config.left = config.right = config.bottom = config.fill = config.dock = config.padding = true;
+        config.left = config.right = config.bottom = config.fill = true;
         Frame f = PanelLayout.fitOutside(VIEW, VIEW, config, Mode.FRAMED_MODERN);
         MarginOverlay overlay = new MarginOverlay(() -> f);
         overlay.setBackground(Background.WALNUT);
         PanelLayout p = f.panels;
-        assertNotNull(p.between);
         BufferedImage original = paint(f, overlay);
         int x0 = f.x + f.width - 262, y0 = f.y + f.height - 165;
         for (PanelBackground color : PanelBackground.values())
@@ -226,7 +170,7 @@ public class OutsidePanelsTest
             assertEquals(Color.MAGENTA.getRGB(), image.getRGB(f.x + 1, f.y + 1));
             assertEquals(0xff141210, image.getRGB(x0 - 1, f.y + 1));
             assertEquals(0xff141210, image.getRGB(f.x + 1, y0 - 1));
-            for (Rectangle r : new Rectangle[]{p.left, p.right, p.bottom, p.between,
+            for (Rectangle r : new Rectangle[]{p.left, p.right, p.bottom,
                 new Rectangle(x0, f.y, 262, f.height), new Rectangle(f.x, y0, f.width, 165)})
             {
                 assertEquals(original.getRGB(r.x - 1, r.y - 1), image.getRGB(r.x - 1, r.y - 1));
@@ -271,14 +215,12 @@ public class OutsidePanelsTest
     {
         int background = Background.WALNUT.color.getRGB();
         int[] trim = {0xff211b16, 0xff5b5040, 0xff141210};
-        for (boolean header : new boolean[]{false, true})
         for (boolean fill : new boolean[]{false, true})
         {
-            config.top = config.clear = header;
             config.fill = fill;
             for (Frame f : new Frame[]{PanelLayout.fitOutside(VIEW, VIEW, config, Mode.CLASSIC),
                 PanelLayout.fitOutside(VIEW, VIEW, config, Mode.FRAMED_MODERN),
-                PanelLayout.fitFixed(VIEW, VIEW, config, Mode.FRAMED_MODERN, 20)})
+                PanelLayout.fitFixed(VIEW, config, Mode.FRAMED_MODERN, 20)})
             {
                 BufferedImage image = render(f, null);
                 int right = f.x + f.width, bottom = f.y + f.height;
@@ -301,7 +243,7 @@ public class OutsidePanelsTest
 
     @Test public void tallModernWorldKeepsItsBottomEdgeOnlyBelowTheScene()
     {
-        Frame f = PanelLayout.fitFixed(VIEW, VIEW, config, Mode.FRAMED_MODERN, 0);
+        Frame f = PanelLayout.fitFixed(VIEW, config, Mode.FRAMED_MODERN, 0);
         MarginOverlay overlay = new MarginOverlay(() -> f, () -> null, () -> false, () -> true);
         overlay.setBackground(Background.WALNUT);
         BufferedImage image = paint(f, overlay);
@@ -358,7 +300,7 @@ public class OutsidePanelsTest
         for (boolean fill : new boolean[]{false, true})
         {
             config.fill = fill;
-            Frame f = PanelLayout.fitFixed(VIEW, VIEW, config, Mode.FRAMED_MODERN, bars ? 20 : 0);
+            Frame f = PanelLayout.fitFixed(VIEW, config, Mode.FRAMED_MODERN, bars ? 20 : 0);
             assertEquals(bars ? 516 : 563, f.sceneWidth);
             assertTrue(f.outsideHud);
             assertEquals(fill, f.panels != null && f.panels.clearViewPanel);
@@ -380,29 +322,28 @@ public class OutsidePanelsTest
 
     @Test public void fixedModernReservesControlSpaceEvenInTallOrStretchedWindows()
     {
-        config.top = config.clear = config.fill = true;
+        config.fill = true;
         for (Dimension screen : new Dimension[]{new Dimension(765, 503), new Dimension(770, 512),
             new Dimension(858, 607), new Dimension(997, 1360),
             new Dimension(1366, 768), VIEW, WIDE, new Dimension(3440, 1440)})
         for (int requested : new int[]{100, 118, 150, 200, 400})
         for (int mask = 0; mask < 4; mask++)
         {
-            config.dock = (mask & 1) != 0;
-            config.right = config.bottom = (mask & 2) != 0;
-            double scale = 1 + (ScalePlan.fit(requested, screen.width, screen.height, 36, 785) - 100) / 100.0;
+            config.right = (mask & 1) != 0;
+            config.bottom = (mask & 2) != 0;
+            double scale = 1 + (ScalePlan.fit(requested, screen.width, screen.height, 785) - 100) / 100.0;
             Dimension logical = new Dimension((int) (screen.width / scale), (int) (screen.height / scale));
-            Frame f = PanelLayout.fitFixed(logical, screen, config, Mode.FRAMED_MODERN, 20);
-            Frame compact = PanelLayout.fitFixed(logical, screen, config, Mode.FRAMED_MODERN, 0);
+            Frame f = PanelLayout.fitFixed(logical, config, Mode.FRAMED_MODERN, 20);
+            Frame compact = PanelLayout.fitFixed(logical, config, Mode.FRAMED_MODERN, 0);
             assertEquals(Math.min(785, screen.width), compact.width);
             assertEquals(compact.width - 222, compact.sceneWidth);
             assertEquals(f.width - 261, f.sceneWidth);
-            Frame classic = PanelLayout.fit(logical, screen, config);
+            Frame classic = PanelLayout.fit(logical, config);
             assertEquals(765, classic.width);
             assertEquals(503, classic.height);
             assertEquals(Math.min(777, screen.width), f.width);
             assertEquals(Math.min(527, screen.height), f.height);
             assertTrue(new Rectangle(logical).contains(bounds(f)));
-            if (screen.height >= 563) assertNotNull(f.panels.top);
             if (screen.width >= 777) assertEquals(519, f.sceneWidth + SceneClip.EDGE);
             if (screen.height >= 527) assertEquals(359, f.height - Frame.CHAT);
             assertFalse(classic.outsideHud);
@@ -420,10 +361,10 @@ public class OutsidePanelsTest
             assertEquals(wanted, PanelLayout.modernWidth(width));
             for (int zoom : new int[]{100, 118, 125, 150, 200, 400})
             {
-                int scale = ScalePlan.fit(zoom, 1280, 960, 36, wanted);
+                int scale = ScalePlan.fit(zoom, 1280, 960, wanted);
                 double factor = 1 + (scale - 100) / 100.0;
                 Dimension logical = new Dimension((int) (1280 / factor), (int) (960 / factor));
-                Frame f = PanelLayout.fitFixed(logical, new Dimension(1280, 960), config, Mode.FRAMED_MODERN, width);
+                Frame f = PanelLayout.fitFixed(logical, config, Mode.FRAMED_MODERN, width);
                 assertEquals(wanted, f.width);
                 assertEquals(519, f.sceneWidth + SceneClip.EDGE);
                 assertTrue(f.width - 204 - 11 - 2 * width >= 522);

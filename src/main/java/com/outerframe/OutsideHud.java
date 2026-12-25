@@ -12,7 +12,7 @@ final class OutsideHud
 {
     final Widget viewport;
     final BankLayout bank;
-    boolean tall, minimized;
+    boolean tall;
     private final PanelSlot scene, back, front, backHud, frontHud;
 
     OutsideHud(Widget viewport, boolean modern, BankLayout bank)
@@ -34,7 +34,7 @@ final class OutsideHud
         boolean grow = bank != null && bank.prepare(largeBank, largeBank, collapsed);
         ChatMode mode = bank == null ? ChatMode.STANDARD
             : FixedPanels.chatMode(client, ToplevelPreEoc.CHAT_CONTAINER, collapsed, bank.restoredFold());
-        minimized = mode == ChatMode.MINIMIZED;
+        boolean minimized = mode == ChatMode.MINIMIZED;
         tall = mode != ChatMode.STANDARD;
         if (collapsed && !tall) grow = false; // A prompt or dialogue has reopened the chat area.
         int w = frame.sceneWidth;

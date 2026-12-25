@@ -33,7 +33,6 @@ final class FixedPanels
     private final PanelSlot multiway = new PanelSlot(MULTIWAY_ICON);
     private final PanelSlot grave = new PanelSlot(GRAVESTONE);
     private boolean tallScene;
-    boolean minimized;
     private final PanelSlot[] fixed = {
         // Native minimap mask, compass and border. Move the real click targets too.
         new PanelSlot(MAP_CONTAINER, 516, 4, 249, 163),
@@ -128,7 +127,7 @@ final class FixedPanels
         boolean collapsed = client.getVarcIntValue(VarClientID.CHAT_VIEW) == COLLAPSED_CHAT;
         boolean grow = bank.prepare(largeBank, allowMinimization, collapsed);
         ChatMode mode = chatMode(client, CHAT_CONTAINER, collapsed, bank.restoredFold());
-        minimized = mode == ChatMode.MINIMIZED;
+        boolean minimized = mode == ChatMode.MINIMIZED;
         tallScene = mode != ChatMode.STANDARD;
         int height = tallScene ? LARGE_HEIGHT : SCENE_HEIGHT;
         scene.fit(client, 4, 4, SCENE_WIDTH, height);
@@ -162,7 +161,7 @@ final class FixedPanels
 
     void release(boolean attached)
     {
-        tallScene = minimized = false;
+        tallScene = false;
         bossBar.release(client, attached);
         bank.release(attached);
         frontHud.restore(client, attached);

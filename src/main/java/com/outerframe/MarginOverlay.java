@@ -2,9 +2,6 @@ package com.outerframe;
 
 import com.outerframe.OuterFrameConfig.Background;
 import com.outerframe.OuterFrameConfig.PanelBackground;
-import com.outerframe.atlas.CombatHeader;
-import com.outerframe.atlas.CompassDoor;
-import com.outerframe.atlas.GameSkin;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -28,19 +25,12 @@ final class MarginOverlay extends Overlay
     private final Supplier<Client> client;
     private final BooleanSupplier expanded;
     private final BooleanSupplier tallScene;
-    private final Supplier<PinnedMapHost> dock;
     private final FrameTrim trim = new FrameTrim();
     private final MarginCache cache = new MarginCache();
 
     private volatile Background style = Background.ESPRESSO;
     private static final ConcurrentHashMap<PanelBackground, Paint> GRAIN = new ConcurrentHashMap<>();
     private volatile Paint panel = finish(PanelBackground.DEFAULT);
-    private TopHud hud;
-
-    void setHud(TopHud hud)
-    {
-        this.hud = hud;
-    }
 
     /** Free the stored artwork while there is no frame. Client thread only. */
     void release()
@@ -92,13 +82,6 @@ final class MarginOverlay extends Overlay
 
     MarginOverlay(Supplier<Frame> current, Supplier<Client> client, BooleanSupplier expanded, BooleanSupplier tallScene)
     {
-        this(current, client, expanded, tallScene, () -> null);
-    }
-
-    MarginOverlay(Supplier<Frame> current, Supplier<Client> client, BooleanSupplier expanded, BooleanSupplier tallScene,
-                  Supplier<PinnedMapHost> dock)
-    {
-        this.dock = dock;
         this.tallScene = tallScene;
         this.current = current;
         this.client = client;
@@ -117,24 +100,13 @@ final class MarginOverlay extends Overlay
             Client active = client.get();
             boolean tall = tallScene.getAsBoolean();
             int height = f.sceneHeight(tall);
-            PinnedMapHost map = dock.get();
-            PanelLayout panels = f.panels;
             Paint fill = panel;
-            Rectangle dockArea = map == null ? null : map.dockBounds();
             Color base = style.color;
-            cache.draw(g, f, height, base, fill, dockArea, target -> paintStatic(target, f, height, base, fill, dockArea));
+            cache.draw(g, f, height, base, fill, target -> paintStatic(target, f, height, base, fill));
             SceneClip.cameraBars(g, f, active, height);
-            if (hud != null && panels != null && panels.top != null)
-            {
-                hud.draw(g, panels.readout);
-            }
-            if (active != null && !f.outsideHud && f.mode == PinnedMapHost.Mode.CLASSIC)
+            if (active != null && !f.outsideHud && f.mode == Frame.Mode.CLASSIC)
             {
                 trim.draw(g, active, f, height, tall || expanded.getAsBoolean());
-            }
-            if (map != null)
-            {
-                map.paintDock(g);
             }
         }
         else
@@ -145,47 +117,13 @@ final class MarginOverlay extends Overlay
     }
 
     /** Everything here depends only on its arguments. Add anything else that can change to the cache key. */
-    private static void paintStatic(Graphics2D g, Frame f, int height, Color base, Paint fill, Rectangle dockArea)
+    private static void paintStatic(Graphics2D g, Frame f, int height, Color base, Paint fill)
     {
         PanelLayout panels = f.panels;
-        Rectangle envelope = panels == null ? dockArea : panels.dockOutline(f, dockArea);
-        SceneClip.paintMargins(g, f, null, height, base,
-            panels == null ? envelope : panels.trimBounds(envelope), fill);
+        SceneClip.paintMargins(g, f, null, height, base, fill);
         if (panels == null) return;
-        if (dockArea != null && envelope.width > dockArea.width)
-        {
-            if (panels.left != null) door(g, panels.left, dockArea, false);
-            if (panels.right != null) door(g, panels.right, dockArea, true);
-        }
-        int header = panels.top != null && !panels.transparent ? panels.top.height : 0;
-        GameSkin.overlayPanel(g, panels.left, header, fill);
-        GameSkin.overlayPanel(g, panels.right, header, fill);
-        GameSkin.overlayPanel(g, panels.bottom, 0, fill);
-        GameSkin.overlayPanel(g, panels.between, 0, fill);
-        if (header != 0)
-        {
-            paintHeader(g, panels, envelope);
-        }
-    }
-
-    private static void paintHeader(Graphics2D source, PanelLayout panels, Rectangle dock)
-    {
-        Graphics2D g = (Graphics2D) source.create();
-        try
-        {
-            // The iron can cross our perimeter, never an adjacent map or filled gap.
-            Rectangle neighbor = panels.between != null ? panels.between : dock;
-            if (neighbor != null) SceneClip.clipHeader(g, panels, neighbor);
-            CombatHeader.paint(g, panels.top, panels.left != null, panels.right != null);
-        }
-        finally
-        {
-            g.dispose();
-        }
-    }
-
-    private static void door(Graphics2D g, Rectangle column, Rectangle dock, boolean right)
-    {
-        CompassDoor.paint(g, new Rectangle(column.x, dock.y, column.width, dock.height), right);
+        PanelSkin.paint(g, panels.left, fill);
+        PanelSkin.paint(g, panels.right, fill);
+        PanelSkin.paint(g, panels.bottom, fill);
     }
 }

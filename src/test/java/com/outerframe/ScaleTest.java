@@ -1,6 +1,5 @@
 package com.outerframe;
 
-import com.outerframe.atlas.MapPlacement;
 import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.Rectangle;
@@ -19,10 +18,10 @@ public class ScaleTest
     @Test
     public void manualSizeOnlyShrinksWhenTheFrameWouldNotFit()
     {
-        assertEquals(118, ScalePlan.fit(118, 1647, 1008, 0));
-        assertEquals(200, ScalePlan.fit(300, 1647, 1008, 0));
-        assertEquals(100, ScalePlan.fit(125, 765, 503, 36));
-        assertEquals(125, ScalePlan.fit(125, 1366, 720, 36));
+        assertEquals(118, ScalePlan.fit(118, 1647, 1008));
+        assertEquals(200, ScalePlan.fit(300, 1647, 1008));
+        assertEquals(100, ScalePlan.fit(125, 765, 503));
+        assertEquals(125, ScalePlan.fit(125, 1366, 720));
     }
 
     @Test
@@ -41,39 +40,13 @@ public class ScaleTest
             {
                 assertTrue(size >= 100 && size <= 400);
                 if (p == OuterFrameConfig.Preset.CUSTOM) assertEquals(137, size);
-                assertEquals(size, ScalePlan.fit(size, 3840, 2160, 36));
+                assertEquals(size, ScalePlan.fit(size, 3840, 2160));
             }
         }
     }
 
     @Test
-    public void horizontalDockRetainsItsMarginAtSelectedSizes()
-    {
-        for (OuterFrameConfig.Snap edge : new OuterFrameConfig.Snap[]{OuterFrameConfig.Snap.TOP, OuterFrameConfig.Snap.BOTTOM})
-        {
-            for (int[] sample : new int[][]{{1647, 1008, 125, 150}, {2560, 1440, 175, 200}, {3840, 2160, 250, 300}})
-            {
-                int w = sample[0], h = sample[1], gap = 15;
-                assertEquals(sample[2], ScalePlan.fit(sample[2], w, h, 0));
-                assertEquals(sample[3], ScalePlan.fit(sample[3], w, h, 0));
-
-                // Check the actual margin after aligning and rounding both game edges.
-                double factor = sample[2] / 100.0;
-                Dimension logical = new Dimension((int) (w / factor), (int) (h / factor));
-                Frame frame = Frame.fit(logical.width, logical.height, 0, 0);
-                assertNotNull(frame);
-                Rectangle game = new Rectangle(frame.x, frame.y, frame.width, frame.height);
-                MapPlacement.alignGame(game, logical, new Dimension(w, h), edge, gap);
-                int top = (int) Math.round((double) game.y * h / logical.height);
-                int bottom = (int) Math.round(game.getMaxY() * h / logical.height);
-                int margin = edge == OuterFrameConfig.Snap.TOP ? top : h - bottom;
-                assertTrue(edge + " margin at " + w + "x" + h, margin - gap >= 0.30 * h);
-            }
-        }
-    }
-
-    @Test
-    public void ultrawideNativeSizeLeavesRoomForThePanel()
+    public void ultrawideNativeSizeCentersTheGame()
     {
         for (int[] monitor : new int[][]{{2560, 1080}, {3440, 1440}, {3840, 1600}, {5120, 1440}, {5120, 2160}})
         {
@@ -84,35 +57,14 @@ public class ScaleTest
                 for (int sidebar : new int[]{0, 275})
                 {
                     int w = (int) (monitor[0] / dpi) - sidebar;
-                    for (OuterFrameConfig.Snap edge : OuterFrameConfig.Snap.values())
-                    {
-                        int percent = ScalePlan.fit(100, w, h, 0);
-                        double scale = 1.0 + (percent - 100) / 100.0;
-                        Dimension logical = new Dimension((int) (w / scale), (int) (h / scale));
-                        Frame frame = Frame.fit(logical.width, logical.height, 0, 0);
-                        assertNotNull(frame);
-                        Rectangle game = new Rectangle(frame.x, frame.y, frame.width, frame.height);
-                        MapPlacement.alignGame(game, logical, new Dimension(w, h), edge);
-                        assertTrue(new Rectangle(logical).contains(game));
-                        assertEquals(new Dimension(765, 503), game.getSize());
-                        boolean side = edge == OuterFrameConfig.Snap.LEFT || edge == OuterFrameConfig.Snap.RIGHT;
-                        double axis = side ? (double) w / logical.width : (double) h / logical.height;
-                        int near = (int) Math.round((side ? game.x : game.y) * axis);
-                        int far = (side ? w : h) - (int) Math.round((side ? game.getMaxX() : game.getMaxY()) * axis);
-                        int available = edge == OuterFrameConfig.Snap.LEFT || edge == OuterFrameConfig.Snap.TOP
-                            ? near : far;
-                        if (!side && h < 503 + 200)
-                        {
-                            // At 150% DPI the 1080px display offers too little vertical space
-                            // even at native scale. Verify the side fallback has room instead.
-                            assertEquals(100, percent);
-                            assertTrue(Math.max(game.x, w - game.x - game.width) >= 320 + MapPlacement.DEFAULT_GAP);
-                        }
-                        else
-                        {
-                            assertTrue(w + "x" + h + " " + edge, available >= (side ? 320 : 200));
-                        }
-                    }
+                    assertEquals(100, ScalePlan.fit(100, w, h));
+                    Frame frame = Frame.fit(w, h, 0, 0);
+                    assertNotNull(frame);
+                    Rectangle game = new Rectangle(frame.x, frame.y, frame.width, frame.height);
+                    assertTrue(new Rectangle(w, h).contains(game));
+                    assertEquals(new Dimension(765, 503), game.getSize());
+                    assertEquals((w - 765) / 2, frame.x);
+                    assertEquals((h - 503) / 2, frame.y);
                 }
             }
         }
@@ -127,7 +79,7 @@ public class ScaleTest
             {
                 for (int n = 100; n <= 400; n++)
                 {
-                    int total = ScalePlan.fit(n, w, h, 0);
+                    int total = ScalePlan.fit(n, w, h);
                     double factor = 1.0 + (total - 100) / 100.0;
                     Frame f = Frame.fit((int)(w / factor), (int)(h / factor), 0, 0);
                     assertNotNull(f);

@@ -2,7 +2,7 @@ package com.outerframe;
 
 import com.outerframe.LayoutTest.Root;
 import com.outerframe.LayoutTest.Scene;
-import com.outerframe.PinnedMapHost.Mode;
+import com.outerframe.Frame.Mode;
 import java.awt.Canvas;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
@@ -23,10 +23,8 @@ public class ModernLayoutTest
     private final Root control = new Root(true);
     private final Root scene = new Root(false);
     private OuterFrameConfig.FrameStyle style = OuterFrameConfig.FrameStyle.NATIVE;
-    private boolean combatBar;
     private final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig()
     {
-        @Override public boolean topPanel() { return combatBar; }
         @Override public FrameStyle frameStyle() { return style; }
         @Override public Preset preset() { return Preset.MEDIUM; }
     });
@@ -180,7 +178,6 @@ public class ModernLayoutTest
         side.sprite = 62;
         when(client.getWidget(ToplevelOsrsStretch.MINIMAP)).thenReturn(mask.widget);
         when(client.getWidget(ToplevelOsrsStretch.SIDE_BACKGROUND)).thenReturn(side.widget);
-        combatBar = true;
         style = OuterFrameConfig.FrameStyle.FIXED_STYLE;
         Frame preview = layout.update();
         assertTrue(layout.fixedStyle());
@@ -202,7 +199,7 @@ public class ModernLayoutTest
         Frame fixed = layout.update();
         assertEquals(Mode.CLASSIC, fixed.mode);
         assertFalse(fixed.outsideHud);
-        assertFalse(fixed.panels.clearViewPanel);
+        assertNull(fixed.panels);
         assertEquals(1, scene.wm);
         assertEquals(512, classic.world.width);
         assertEquals(334, classic.world.height);

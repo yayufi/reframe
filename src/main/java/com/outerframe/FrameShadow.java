@@ -6,7 +6,7 @@ import java.awt.image.BufferedImage;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Fixed-size, read-only shadow shared by the game canvas and the restore button. */
+/** Fixed-size, read-only shadow for the game frame. */
 final class FrameShadow
 {
     static final int R = 32;
@@ -17,7 +17,7 @@ final class FrameShadow
 
     private FrameShadow() {}
 
-    // The first shadow is always on a flat margin. Pre-blend it once for each theme.
+    // The shadow is always on a flat margin. Pre-blend it once for each theme.
     private static Map<Color, BufferedImage> backgrounds()
     {
         Map<Color, BufferedImage> result = new HashMap<>();
@@ -80,9 +80,9 @@ final class FrameShadow
     }
 
     /** Keep the corners at native size. Stretch only the middle pixel of each straight run. */
-    static void paint(Graphics2D g, int x, int y, int w, int h, Color background, boolean blend)
+    static void paint(Graphics2D g, int x, int y, int w, int h, Color background)
     {
-        BufferedImage tile = blend ? TILE : SOLID.getOrDefault(background, TILE);
+        BufferedImage tile = SOLID.getOrDefault(background, TILE);
         int right = x + w, bottom = y + h;
         int dx = Math.min(R, w / 2), dy = Math.min(R, h / 2);
         for (int i = 0; i < 2; i++)

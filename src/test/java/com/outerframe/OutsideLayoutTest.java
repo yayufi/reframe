@@ -2,7 +2,7 @@ package com.outerframe;
 
 import com.outerframe.LayoutTest.Root;
 import com.outerframe.LayoutTest.Scene;
-import com.outerframe.PinnedMapHost.Mode;
+import com.outerframe.Frame.Mode;
 import java.awt.Canvas;
 import java.awt.Graphics2D;
 import java.awt.event.MouseEvent;

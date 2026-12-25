@@ -5,6 +5,11 @@ import net.runelite.api.Constants;
 /** Immutable, in the game's logical canvas coordinates, including after UI scaling. */
 final class Frame
 {
+    enum Mode
+    {
+        CLASSIC, FRAMED_MODERN, NATIVE_CLASSIC
+    }
+
     static final int CHAT = 165 + SceneClip.EDGE;
 
     int sceneHeight(boolean tall)
@@ -16,31 +21,31 @@ final class Frame
     // Tall foreground windows must also clear the lower row of inventory tabs.
     int frontWidth(boolean extend)
     {
-        return extend ? Math.min(sceneWidth, width - sideWidth(PinnedMapHost.Mode.CLASSIC)) : sceneWidth;
+        return extend ? Math.min(sceneWidth, width - sideWidth(Mode.CLASSIC)) : sceneWidth;
     }
 
     // Leave room for RuneLite's two default Status Bars beside the native inventory.
-    static int sideWidth(PinnedMapHost.Mode mode)
+    static int sideWidth(Mode mode)
     {
-        return (mode == PinnedMapHost.Mode.FRAMED_MODERN ? 262 : 249) + SceneClip.EDGE;
+        return (mode == Mode.FRAMED_MODERN ? 262 : 249) + SceneClip.EDGE;
     }
 
     final boolean outsideHud;
     final int canvasWidth, canvasHeight, x, y, width, height, sceneWidth;
-    final PinnedMapHost.Mode mode;
+    final Mode mode;
     final PanelLayout panels;
 
-    Frame(int cw, int ch, int x, int y, int width, int height, PinnedMapHost.Mode mode)
+    Frame(int cw, int ch, int x, int y, int width, int height, Mode mode)
     {
         this(cw, ch, x, y, width, height, mode, null);
     }
 
-    Frame(int cw, int ch, int x, int y, int width, int height, PinnedMapHost.Mode mode, PanelLayout panels)
+    Frame(int cw, int ch, int x, int y, int width, int height, Mode mode, PanelLayout panels)
     {
         this(cw, ch, x, y, width, height, mode, panels, 0);
     }
 
-    Frame(int cw, int ch, int x, int y, int width, int height, PinnedMapHost.Mode mode,
+    Frame(int cw, int ch, int x, int y, int width, int height, Mode mode,
           PanelLayout panels, int sidebar)
     {
         outsideHud = sidebar > 0;
@@ -65,7 +70,7 @@ final class Frame
         int h = Constants.GAME_FIXED_HEIGHT;
         int x = place(cw - w, dx);
         int y = place(ch - h, dy);
-        return new Frame(cw, ch, x, y, w, h, PinnedMapHost.Mode.CLASSIC);
+        return new Frame(cw, ch, x, y, w, h, Mode.CLASSIC);
     }
 
     private static int place(int spare, int offset)

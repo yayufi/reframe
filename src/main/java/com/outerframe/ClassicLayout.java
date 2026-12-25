@@ -1,7 +1,7 @@
 package com.outerframe;
 
+import com.outerframe.Frame.Mode;
 import com.outerframe.OuterFrameConfig.FrameStyle;
-import com.outerframe.PinnedMapHost.Mode;
 import java.awt.Canvas;
 import java.awt.Dimension;
 import net.runelite.api.Client;
@@ -204,7 +204,7 @@ final class ClassicLayout
             Mode mode = hud == Hud.MODERN ? Mode.FRAMED_MODERN : Mode.CLASSIC;
             if (fixedStyle())
             {
-                target = PanelLayout.fitFixed(size, view, config, mode, barWidth());
+                target = PanelLayout.fitFixed(size, config, mode, barWidth());
             }
             else if (style == FrameStyle.CLEAR_VIEW)
             {
@@ -299,11 +299,6 @@ final class ClassicLayout
     {
         BankLayout bank = bank();
         return bank != null && bank.expanded();
-    }
-
-    boolean chatMinimized()
-    {
-        return outside != null ? outside.minimized : panels.minimized;
     }
 
     boolean tallScene()

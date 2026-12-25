@@ -1,12 +1,10 @@
 package com.outerframe;
 
 import com.google.inject.Provides;
+import com.outerframe.Frame.Mode;
 import com.outerframe.OuterFrameConfig.FrameStyle;
-import com.outerframe.PinnedMapHost.Mode;
-import com.outerframe.atlas.AtlasService;
 import java.awt.Canvas;
 import java.awt.Container;
-import java.awt.Rectangle;
 import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.ChatMessageType;
@@ -15,14 +13,10 @@ import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MessageNode;
 import net.runelite.api.Player;
-import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.BeforeRender;
-import net.runelite.api.events.FocusChanged;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
-import net.runelite.api.events.InteractingChanged;
 import net.runelite.api.events.MenuOptionClicked;
-import net.runelite.api.events.StatChanged;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InterfaceID.Chatbox;
 import net.runelite.api.gameval.VarClientID;
@@ -52,13 +46,12 @@ import net.runelite.client.ui.overlay.OverlayManager;
     tags = {
         "fixed", "mode", "classic", "hybrid", "ui", "hud", "viewport", "view", "center", "centre",
         "margins", "overlay", "overlays", "infobox", "letterbox", "layout", "compact", "resize",
-        "resizable", "worldmap", "outerframe"
+        "resizable", "outerframe"
     }
 )
 public class OuterFramePlugin extends Plugin
 {
     private static final String TIP_SEEN = "overlayOriginTipSeen";
-    private static final String XP_PIN = "xpPin";
     // Match the regions where RuneLite's ChatMessageManager suppresses plugin messages.
     private static final Set<Integer> TUTORIAL_ISLAND = Set.of(12336, 12335, 12592, 12080, 12079, 12436);
     private static final String OVERLAY_TIP = new ChatMessageBuilder()
@@ -86,15 +79,9 @@ public class OuterFramePlugin extends Plugin
     @Inject private OuterFrameConfig config;
     @Inject private OverlayManager overlays;
     @Inject private MouseManager mouse;
-
     @Inject private ConfigManager configs;
     @Inject private PluginManager plugins;
-    private volatile PinnedMapHost pinned;
-    private volatile int topHeight;
-    private volatile boolean showVirtualLevels;
-    private volatile int xpTimeout;
-    private volatile TopHud hud;
-    private volatile boolean mapOnly;
+    private volatile boolean frameOff;
     private volatile NativeScale scaling;
     private volatile int requested;
     private ClassicLayout layout;
@@ -104,8 +91,8 @@ public class OuterFramePlugin extends Plugin
     private volatile int tipTicks;
     private volatile boolean updateNoticed;
     private final MarginOverlay background = new MarginOverlay(() -> frame, () -> client,
-        () -> layout != null && layout.expanded(), () -> layout != null && layout.tallScene(), () -> pinned);
-    private final MarginInput input = new MarginInput(() -> frame, () -> menuOpen, () -> hud);
+        () -> layout != null && layout.expanded(), () -> layout != null && layout.tallScene());
+    private final MarginInput input = new MarginInput(() -> frame, () -> menuOpen);
 
     @Provides
     OuterFrameConfig provideConfig(ConfigManager manager)
@@ -117,8 +104,6 @@ public class OuterFramePlugin extends Plugin
         {
             manager.setConfiguration(OuterFrameConfig.GROUP, OuterFrameConfig.ALLOW_CHAT_MINIMIZATION, "true");
         }
-        migrateDock(manager);
-        migrateLocalMap(manager);
         ensureDropdownDefaults(manager);
         return manager.getConfig(OuterFrameConfig.class);
     }
@@ -141,7 +126,6 @@ public class OuterFramePlugin extends Plugin
         ensureDropdown(manager, "preset", defaults.preset(), OuterFrameConfig.Preset.values());
         ensureDropdown(manager, OuterFrameConfig.BACKGROUND, defaults.background(), OuterFrameConfig.Background.values());
         ensureDropdown(manager, OuterFrameConfig.PANEL_BACKGROUND, defaults.panelBackground(), OuterFrameConfig.PanelBackground.values());
-        ensureDropdown(manager, "mapSizing", defaults.mapSizing(), OuterFrameConfig.MapSizing.values());
     }
 
     private static <E extends Enum<E>> void ensureDropdown(ConfigManager manager, String key, E fallback, E[] choices)
@@ -158,54 +142,12 @@ public class OuterFramePlugin extends Plugin
         manager.setConfiguration(OuterFrameConfig.GROUP, key, fallback.name());
     }
 
-    // Keep the local switch separate. Toggling this build must never grant
-    // permission to contact an external map service in an older build.
-    private static void migrateLocalMap(ConfigManager manager)
-    {
-        String group = OuterFrameConfig.GROUP;
-        if (manager.getConfiguration(group, OuterFrameConfig.MAP_OPT_IN) != null)
-        {
-            return;
-        }
-        String requested = manager.getConfiguration(group, "pinnedMapRequested");
-        boolean approved = Boolean.parseBoolean(manager.getConfiguration(group, "pinnedMapConsentV1"));
-        if (approved && (requested == null || Boolean.parseBoolean(requested)))
-        {
-            manager.setConfiguration(group, OuterFrameConfig.MAP_OPT_IN, "true");
-        }
-    }
-
-    private static void migrateDock(ConfigManager manager)
-    {
-        String group = OuterFrameConfig.GROUP;
-        String old = manager.getConfiguration(group, "mapSnap");
-        if (old == null || manager.getConfiguration(group, "verticalMap") != null
-            || manager.getConfiguration(group, "invertMapSide") != null)
-        {
-            return;
-        }
-        // Apply new defaults once. A profile may still be opened in an older test build.
-        if ("7".equals(manager.getConfiguration(group, "mapGap")))
-        {
-            manager.setConfiguration(group, "mapGap", com.outerframe.atlas.MapPlacement.DEFAULT_GAP);
-        }
-        if ("FILL".equals(manager.getConfiguration(group, "mapSizing")))
-        {
-            manager.setConfiguration(group, "mapSizing", OuterFrameConfig.MapSizing.FIT.name());
-        }
-        manager.setConfiguration(group, "verticalMap", "LEFT".equals(old) || "RIGHT".equals(old));
-        manager.setConfiguration(group, "invertMapSide", "TOP".equals(old) || "RIGHT".equals(old));
-    }
-
     private void refreshLayoutSettings()
     {
         background.setBackground(config.background());
         background.setPanels(config.panelBackground());
         requested = ScalePlan.request(config);
-        topHeight = PanelLayout.topHeight(config);
-        showVirtualLevels = config.showVirtualLevels();
-        xpTimeout = config.xpTimeout();
-        mapOnly = config.preset() == OuterFrameConfig.Preset.OFF;
+        frameOff = config.preset() == OuterFrameConfig.Preset.OFF;
     }
 
     private void refreshBarWidth()
@@ -224,44 +166,10 @@ public class OuterFramePlugin extends Plugin
         });
     }
 
-    TopHud openHud()
-    {
-        return getInjector().getInstance(TopHud.class);
-    }
-
-    private void resetHud()
-    {
-        TopHud previous = hud;
-        hud = null;
-        background.setHud(null);
-        if (previous != null)
-        {
-            previous.nativeBoss.restore();
-            previous.dismiss();
-            overlays.remove(previous);
-        }
-    }
-
-    PinnedMapHost.Window openMap()
-    {
-        AtlasService service = getInjector().getInstance(AtlasService.class);
-        try
-        {
-            service.start();
-            return service;
-        }
-        catch (Exception | LinkageError failure)
-        {
-            service.stop();
-            throw failure;
-        }
-    }
-
     @Override
     protected void startUp()
     {
         refreshLayoutSettings();
-        pinned = new PinnedMapHost(this::openMap, config.pinnedMap());
         scaling = new NativeScale(client, mouse, configs.getConfig(StretchedModeConfig.class));
         tipTicks = 2;
         updateNoticed = false;
@@ -285,12 +193,6 @@ public class OuterFramePlugin extends Plugin
     protected void shutDown()
     {
         enabled = false;
-        PinnedMapHost map = pinned;
-        pinned = null;
-        if (map != null)
-        {
-            map.close();
-        }
         if (scaling != null)
         {
             scaling.close();
@@ -302,7 +204,6 @@ public class OuterFramePlugin extends Plugin
         overlays.remove(background);
         clientThread.invokeLater(() ->
         {
-            resetHud();
             background.release();
             if (layout != null)
             {
@@ -332,22 +233,11 @@ public class OuterFramePlugin extends Plugin
     @Subscribe
     public void onProfileChanged(ProfileChanged event)
     {
-        clientThread.invokeLater(this::resetHud);
         clientThread.invokeLater(this::refreshBarWidth);
         tipTicks = 2;
         ensureDropdownDefaults(configs);
         refreshLayoutSettings();
         invalidateLayout();
-        refreshMap();
-    }
-
-    private void refreshMap()
-    {
-        PinnedMapHost host = pinned;
-        if (host != null)
-        {
-            host.configure(config.pinnedMap());
-        }
     }
 
     @Subscribe
@@ -368,7 +258,7 @@ public class OuterFramePlugin extends Plugin
             // An imported profile can replace or lose a key after the list has cached its proxy.
             if ((event.getNewValue() != null || event.getOldValue() != null)
                 && (OuterFrameConfig.BACKGROUND.equals(key) || OuterFrameConfig.PANEL_BACKGROUND.equals(key)
-                    || "preset".equals(key) || "frameStyle".equals(key) || "mapSizing".equals(key)))
+                    || "preset".equals(key) || "frameStyle".equals(key)))
             {
                 ensureDropdownDefaults(configs);
             }
@@ -382,27 +272,9 @@ public class OuterFramePlugin extends Plugin
                 background.setBackground(config.background());
                 return;
             }
-            if ("showVirtualLevels".equals(key))
-            {
-                showVirtualLevels = config.showVirtualLevels();
-                return;
-            }
-            if ("xpTimeout".equals(key))
-            {
-                xpTimeout = config.xpTimeout();
-                return;
-            }
-            boolean placement = "verticalMap".equals(key) || "invertMapSide".equals(key)
-                || "topPanel".equals(key) || "leftPanel".equals(key) || "rightPanel".equals(key)
-                || "bottomPanel".equals(key) || "clearViewPanel".equals(key) || "transparentBar".equals(key)
-                || "fillGap".equals(key) || "fillPanelCorners".equals(key)
-                || "mapGap".equals(key) || "mapSizing".equals(key) || OuterFrameConfig.SHOW_MAP_PANEL.equals(key);
-            boolean visibility = OuterFrameConfig.MAP_OPT_IN.equals(key);
-            if (visibility)
-            {
-                refreshMap();
-            }
-            if (!placement && !visibility
+            boolean placement = "leftPanel".equals(key) || "rightPanel".equals(key)
+                || "bottomPanel".equals(key) || "clearViewPanel".equals(key);
+            if (!placement
                 && !"preset".equals(key) && !"percent".equals(key) && !"frameStyle".equals(key)
                 && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key)
                 && !OuterFrameConfig.ALLOW_CHAT_MINIMIZATION.equals(key))
@@ -415,48 +287,9 @@ public class OuterFramePlugin extends Plugin
     }
 
     @Subscribe
-    public void onInteractingChanged(InteractingChanged event)
-    {
-        if (enabled && hud != null && event.getTarget() != null && event.getSource() == client.getLocalPlayer()
-            && client.getGameState() == GameState.LOGGED_IN)
-        {
-            hud.health.onInteraction(event.getTarget());
-        }
-    }
-
-    @Subscribe
-    public void onActorDeath(ActorDeath event)
-    {
-        if (enabled && hud != null && client.getGameState() == GameState.LOGGED_IN)
-        {
-            hud.health.onDeath(event.getActor());
-        }
-    }
-
-    @Subscribe
-    public void onFocusChanged(FocusChanged event)
-    {
-        TopHud active = hud;
-        if (!event.isFocused() && active != null) active.dismiss();
-    }
-
-    @Subscribe
-    public void onStatChanged(StatChanged event)
-    {
-        if (enabled && hud != null && client.getGameState() == GameState.LOGGED_IN)
-        {
-            hud.panel.onStatChanged(event);
-        }
-    }
-
-    @Subscribe
     public void onGameTick(GameTick event)
     {
-        if (enabled && hud != null && client.getGameState() == GameState.LOGGED_IN)
-        {
-            hud.tick();
-        }
-        boolean paused = !updateNoticed && !mapOnly && layout != null && layout.pausedByUpdate();
+        boolean paused = !updateNoticed && !frameOff && layout != null && layout.pausedByUpdate();
         if (!enabled || tipTicks == 0 && !paused || client.getGameState() != GameState.LOGGED_IN)
         {
             return;
@@ -502,24 +335,9 @@ public class OuterFramePlugin extends Plugin
     public void onGameStateChanged(GameStateChanged event)
     {
         frame = null;
-        if (hud != null) hud.nativeBoss.restore();
-        if (event.getGameState() != GameState.LOADING && event.getGameState() != GameState.LOGGED_IN)
-        {
-            resetHud();
-        }
-        else if (hud != null && event.getGameState() == GameState.LOADING)
-        {
-            hud.dismiss();
-            hud.health.clear();
-        }
         if (tipTicks != 0 && event.getGameState() != GameState.LOGGED_IN)
         {
             tipTicks = 2;
-        }
-        PinnedMapHost map = pinned;
-        if (map != null && event.getGameState() != GameState.LOADING && event.getGameState() != GameState.LOGGED_IN)
-        {
-            map.layout(null);
         }
         NativeScale current = scaling;
         if (current != null && event.getGameState() != GameState.LOADING
@@ -581,32 +399,14 @@ public class OuterFramePlugin extends Plugin
         }
     }
 
-    // Only use a standalone map for recognized game interfaces. A missing
-    // Classic frame can also mean a transient resize or failed layout check.
-    private Mode standaloneMode()
-    {
-        int id = client.getTopLevelInterfaceId();
-        if (!client.isResized())
-        {
-            return id == InterfaceID.TOPLEVEL ? Mode.FIXED : null;
-        }
-        if (id == InterfaceID.TOPLEVEL_PRE_EOC)
-        {
-            return Mode.MODERN;
-        }
-        return mapOnly && id == InterfaceID.TOPLEVEL_OSRS_STRETCH ? Mode.NATIVE_CLASSIC : null;
-    }
-
     @Subscribe(priority = 10)
     public void onBeforeRender(BeforeRender event)
     {
-        // A loading transition or interrupted frame can skip the final overlay pass.
-        if (hud != null) hud.nativeBoss.restore();
         if (enabled && layout != null)
         {
             menuOpen = client.isMenuOpen();
             GameState state = client.getGameState();
-            if (mapOnly)
+            if (frameOff)
             {
                 // Release the framed HUD once. Margin input and clipping use only this frame.
                 layout.release();
@@ -615,55 +415,6 @@ public class OuterFramePlugin extends Plugin
             else
             {
                 frame = layout.update();
-            }
-            if (hud != null && (topHeight == 0 || mapOnly))
-            {
-                resetHud();
-            }
-            if (hud == null && topHeight > 0 && frame != null && frame.panels != null && frame.panels.top != null)
-            {
-                hud = openHud();
-                hud.panel.track(XpPicker.restore(configs.getConfiguration(OuterFrameConfig.GROUP, XP_PIN)));
-                background.setHud(hud);
-                overlays.add(hud);
-            }
-            if (hud != null)
-            {
-                hud.panel.setVirtualLevels(showVirtualLevels);
-                hud.panel.setXpTimeout(xpTimeout);
-                int before = hud.panel.selected();
-                hud.prepare(frame, menuOpen || state != GameState.LOGGED_IN);
-                if (before != hud.panel.selected())
-                {
-                    String pin = XpPicker.key(hud.panel.selected());
-                    if (pin == null) configs.unsetConfiguration(OuterFrameConfig.GROUP, XP_PIN);
-                    else configs.setConfiguration(OuterFrameConfig.GROUP, XP_PIN, pin);
-                }
-            }
-            PinnedMapHost map = pinned;
-            if (map != null && state != GameState.LOADING)
-            {
-                Mode mode = frame == null && map.enabled() && state == GameState.LOGGED_IN ? standaloneMode() : null;
-                // Only the client thread can read OSRS widget bounds. Keep the floating
-                // area separate from the full game rectangle used by an expanded dock.
-                boolean sceneMap = frame != null && (frame.outsideHud || layout.fixedStyle());
-                Mode currentMode = frame == null ? mode : frame.mode;
-                Widget floater = !sceneMap && map.enabled() && Mode.floatingMap(currentMode)
-                    ? client.getWidget(currentMode == Mode.NATIVE_CLASSIC
-                        ? InterfaceID.ToplevelOsrsStretch.FLOATER : InterfaceID.ToplevelPreEoc.FLOATER) : null;
-                Rectangle bounds = floater == null ? null : floater.getBounds();
-                if (mode != null)
-                {
-                    map.layoutCanvas(client.getCanvasWidth(), client.getCanvasHeight(), mode, bounds);
-                }
-                else if (sceneMap)
-                {
-                    map.layoutScene(frame, layout.chatMinimized(), layout.tallScene());
-                }
-                else
-                {
-                    map.layout(frame, bounds);
-                }
             }
             NativeScale current = scaling;
             if (current != null && state != GameState.LOADING)
@@ -679,7 +430,7 @@ public class OuterFramePlugin extends Plugin
                 Container host = canvas == null ? null : canvas.getParent();
                 if (host != null && host.getWidth() > 0 && host.getHeight() > 0)
                 {
-                    current.request(ScalePlan.fit(requested, host.getWidth(), host.getHeight(), topHeight,
+                    current.request(ScalePlan.fit(requested, host.getWidth(), host.getHeight(),
                         frame.mode == Mode.FRAMED_MODERN ? PanelLayout.modernWidth(layout.barWidth()) : 0));
                 }
             }

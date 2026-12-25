@@ -17,15 +17,15 @@ final class ScalePlan
             ? Math.max(100, Math.min(400, cfg.percent())) : preset.percent;
     }
 
-    static int fit(int requested, int availableWidth, int availableHeight, int top)
+    static int fit(int requested, int availableWidth, int availableHeight)
     {
-        return fit(requested, availableWidth, availableHeight, top, 0);
+        return fit(requested, availableWidth, availableHeight, 0);
     }
 
-    static int fit(int requested, int availableWidth, int availableHeight, int top, int modernWidth)
+    static int fit(int requested, int availableWidth, int availableHeight, int modernWidth)
     {
         int width = modernWidth > 0 ? modernWidth : W;
-        int height = (modernWidth > 0 ? PanelLayout.MODERN_H : H) + top;
+        int height = modernWidth > 0 ? PanelLayout.MODERN_H : H;
         // Scale both axes together. Leave the preference intact when a sidebar opens.
         int capped = (int) Math.min(requested,
             Math.min(100L * availableWidth / width, 100L * availableHeight / height));
