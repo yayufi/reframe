@@ -1,10 +1,15 @@
 # <img src="icon.png" alt="" width="40" height="40"> Reframe
 
-**December 24, 2026 — This guide previews Reframe 1.0.0, which is awaiting RuneLite review. Modern framing, the Combat & XP bar and overlay panels aren’t available on the Plugin Hub yet.**
+> [!CAUTION]
+> **December 24, 2026 — This guide previews Reframe 1.0.0, which is awaiting RuneLite review.**
 
-**Reframe** lets you place RuneLite overlays **outside the game frame**, keeping them in sight and out of the way.
+**Drag RuneLite overlays outside the game frame.** Keep them in sight and out of the way.
 
-Our gold standard is the classic **765 × 503** game frame that shaped Old School RuneScape’s gameplay. Reframe preserves the familiar proportions that make precise clicks, gear swaps and prayer flicks second nature.
+Reframe preserves the gold-standard **765 × 503** proportions Old School RuneScape was designed around, making precise clicks, gear swaps and prayer flicks feel second nature.
+
+<img src="docs/Native.webp" alt="Eldric the Ice King and an Ice elemental with HP and XP above the game, Quest Helper on the left and a red thrall reminder on the right" width="760">
+
+Special thanks to RuneLite community member **[RuneNexusGroup](https://www.youtube.com/@RuneNexusGroup/shorts)** for their help and guidance.
 
 > **Tip from the Reframe devs**
 >
@@ -14,35 +19,31 @@ Our gold standard is the classic **765 × 503** game frame that shaped Old Schoo
 >
 > To skip the green anchor boxes, release **Alt** before the mouse button, then set the origin.
 
-## Reframe in action
-
-<img src="docs/Native.webp" alt="Eldric the Ice King and an Ice elemental with HP and XP above the game, Quest Helper on the left and a red thrall reminder on the right" width="760">
-
-The whole screen is your canvas.
-
-Special thanks to RuneLite community member **[RuneNexusGroup](https://www.youtube.com/@RuneNexusGroup/shorts)** for his help and guidance.
-
 [User guide](docs/usage.md) · [Large bank](#large-bank) · [Patch notes](CHANGELOG.md) · [Build and test](#development)
 
 We'd like to thank everyone who has helped with testing and feedback so far.
 
 ## Modern mode now supported
 
-<img src="docs/Modern.png" alt="Corrupted Gauntlet in Resizable Modern with prayers open, the Combat &amp; XP bar above the game frame and RuneLite overlays to the right" width="760">
+<img src="docs/Modern.png" alt="Brutus in Resizable Modern on Sand, with cryptic clue solutions to the left of the game frame and boosts to the right" width="760">
 
-<img src="docs/Modern-Clear-View.png" alt="Clear View in Resizable Modern with chat below the Corrupted Gauntlet fight and the minimap and inventory on the right" width="760">
+<img src="docs/Modern-Clear-View.png" alt="Clear View on Walnut with the Crystalline Dragon in the Gauntlet, chat and resources below the game, and the minimap and prayers on the right" width="760">
 
-Enable **Clear View** to move the RuneScape UI outside the game.
+Enable **Clear View** to move the native UI outside the game.
+
+## Flexible layouts
+
+Leave your overlays floating or give them a panel of their own.
+
+<img src="docs/Vertical-map.webp" alt="Black background with the map on the left, Quest Helper on the right and floating overlays below the game" width="760">
+
+<img src="docs/Framed-layout.webp" alt="Two Goblins and a Giant spider in the framed Combat and XP bar, with both side panels and a docked map on Sand" width="760">
 
 ## Combat & XP bar
 
-Keep the fight in view with boss and target HP side by side above the game frame.
+Reframe also moves health and XP information off your screen.
 
 <img src="docs/Combat-bar.svg" alt="Eldric the Ice King at 367/600 HP alongside an Ice elemental at 0/40 HP, with Strength and Hitpoints XP on the right" width="760">
-
-The XP bar sits above the game frame and tracks up to 3 recent skills. Click the bar to focus a single skill or Total XP.
-
-<img src="docs/XP-tracker.webp" alt="The full XP menu with Hunter selected at level 90, showing 36% progress and 354,072 XP to level 91" width="760">
 
 ## Large bank
 
@@ -52,46 +53,7 @@ The **Large bank** option automatically minimizes chat for fixed-style enjoyers.
 
 ## Dockable world map
 
-Inspired by other map plugins, we handpicked only the essential features for a fast, uncluttered world map.
-
-<img src="docs/Map-enabled.webp" alt="Lumbridge Castle on a Black background with Total XP above the minimap and the world map docked below the game" width="760">
-
-### Flexible layouts
-
-The map can dock on any side of the game frame. Panel padding adjusts the space between your map and game frame to your desire.
-
-<img src="docs/Vertical-map.webp" alt="Black background with the map on the left, Quest Helper on the right and floating overlays below the game" width="760">
-
-<img src="docs/Brutus-panels.webp" alt="Brutus at 5 of 58 HP on Walnut with a portrait map on the left and overlay panels below and to the right" width="760">
-
-<img src="docs/Framed-layout.webp" alt="Two Goblins and a Giant spider in the framed Combat and XP bar, with both side panels and a docked map on Sand" width="760">
-
-### Expanded world map
-
-The docked panel becomes your control hub for the expanded map. Optionally, the fullscreen map can be set to fill the entire game frame for peak routemaxxing.
-
-<img src="docs/Expanded-map.webp" alt="Expanded map on Espresso with the compass and Back to Dock controls on the left and Quest Helper on the right" width="760">
-
-Compatible with [Shortest Path](https://github.com/Skretzo/shortest-path) plugin to shift+click route destinations.
-
-<img src="docs/Shortest-path.webp" alt="A Shortest Path route in game, on the minimap and on the docked map, with the Shift-click to clear route hint below the Clear route button" width="760">
-
-### Map search
-
-Search by name or use **Quick Search** to jump to a map, lobby or dungeon entrance.
-
-<table>
-  <tr>
-    <td width="54%"><img src="docs/Search-places.webp" width="398" alt="Searching for asga suggests Asgarnia Ice Cave and nearby entrances"></td>
-    <td width="46%"><img src="docs/Quick-search.webp" width="338" alt="Quick Search with Asgarnia Ice Cave highlighted"></td>
-  </tr>
-</table>
-
-### Icon filters
-
-<img src="docs/Icon-filters.webp" alt="Map panel with all 29 Services icons checked and category controls on the right" width="760">
-
-*If map data is unavailable, let the game cache finish loading, then switch the map off and back on.*
+Dock a map on any side of the game frame. Compatible with [Shortest Path](https://github.com/Skretzo/shortest-path).
 
 <details>
 <summary>Map credits and notices</summary>
