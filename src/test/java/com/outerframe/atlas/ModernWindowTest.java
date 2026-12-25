@@ -15,7 +15,7 @@ import static org.junit.Assert.*;
 /** Drive the real frame handles on a client whose desktop origin may be negative. */
 public class ModernWindowTest {
     private static void modern(Desktop d) {
-        d.host.syncFrame(new Rectangle(d.view.width - 215, d.view.height - 165), d.view.getSize(), Mode.MODERN);
+        d.host.syncFrame(new Rectangle(d.view.getSize()), d.view.getSize(), Mode.MODERN);
     }
 
     private static Rectangle local(Desktop d) {
@@ -259,47 +259,74 @@ public class ModernWindowTest {
         });
     }
 
-    @Test public void modernStartsAtNativeBoundsAndRemembersResizeAndMoveAcrossHosts() throws Exception {
+    @Test public void mapOnlyRemembersMovesAndResizesAcrossFullscreenAndReopening() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            Rectangle expected;
-            String saved;
-            try (Desktop d = new Desktop()) {
-                d.host.resize.save = (key, value) -> {
-                    assertEquals(OuterFrameConfig.MAP_MODERN_BOUNDS, key);
-                    d.prefs.modern = value;
-                };
-                d.view.setSize(1600, 1000);
-                modern(d);
-                d.host.openDefault();
-                assertTrue(d.host.isOpen());
-                assertTrue(d.host.floating);
-                assertFalse(d.screen.detached);
-                assertNull(d.host.sideDock());
-                assertEquals(new Rectangle(1385, 835), local(d));
-                assertTrue(d.prefs.modern.isEmpty());
-
-                expected = local(d);
-                drag(d, expected.width - 2, expected.height - 2, 90, 45);
-                expected.setSize(expected.width + 90, expected.height + 45);
-                assertEquals(expected, local(d));
-                drag(d, expected.width / 2, 4, 60, 20);
-                expected.translate(60, 20);
-                assertEquals(expected, local(d));
-                saved = d.prefs.modern;
-                assertEquals(expected, MapResize.decode(saved));
-                d.screen.closeCorner.doClick(0);
-                assertFalse(d.host.isOpen());
-                d.host.openFloating();
-                assertEquals(expected, local(d));
-            }
-            try (Desktop d = new Desktop()) {
-                d.prefs.modern = saved;
-                d.view.setBounds(123, -100, 1600, 1000);
-                modern(d);
-                d.host.openDefault();
-                assertEquals(expected, local(d));
-            }
+            checkMapOnly(Mode.NATIVE_CLASSIC);
+            checkMapOnly(Mode.MODERN);
         });
+    }
+
+    private static void checkMapOnly(Mode mode) {
+        Rectangle expected;
+        String saved;
+        Dimension canvas = new Dimension(1600, 1000);
+        Rectangle nativeArea = new Rectangle(4, 6, 1360, 820);
+        try (Desktop d = new Desktop()) {
+            d.prefs.scale = OuterFrameConfig.Preset.OFF;
+            d.prefs.pinned = true;
+            d.host.resize.save = (key, value) -> {
+                assertEquals(OuterFrameConfig.MAP_MODERN_BOUNDS, key);
+                d.prefs.modern = value;
+            };
+            d.view.setSize(canvas);
+            d.host.syncFrame(new Rectangle(canvas), canvas, mode);
+            d.host.openDefault();
+            assertTrue(d.host.isOpen());
+            assertTrue(d.host.floating);
+            assertTrue(d.host.resize.canEdit());
+            assertFalse(d.screen.detached);
+            assertNull(d.host.sideDock());
+            assertEquals(new Rectangle(1385, 835), local(d));
+            d.host.syncFrame(new Rectangle(canvas), canvas, mode, null, nativeArea);
+            assertEquals(nativeArea, local(d));
+            assertTrue(d.prefs.modern.isEmpty());
+
+            expected = local(d);
+            drag(d, expected.width - 2, expected.height - 2, 90, 45);
+            expected.setSize(expected.width + 90, expected.height + 45);
+            assertEquals(expected, local(d));
+            drag(d, expected.width / 2, 4, 60, 20);
+            expected.translate(60, 20);
+            assertEquals(expected, local(d));
+            saved = d.prefs.modern;
+            assertEquals(expected, MapResize.decode(saved));
+            d.screen.sidebar.window.doClick(0);
+            assertEquals(d.view, d.shown);
+            assertFalse(d.host.resize.canEdit());
+            d.screen.sidebar.window.doClick(0);
+            assertEquals(expected, local(d));
+            assertTrue(d.host.resize.canEdit());
+            assertEquals(saved, d.prefs.modern);
+            d.screen.closeCorner.doClick(0);
+            assertFalse(d.host.isOpen());
+            d.host.openFloating();
+            assertEquals(expected, local(d));
+        }
+        try (Desktop d = new Desktop()) {
+            d.prefs.scale = OuterFrameConfig.Preset.OFF;
+            d.prefs.modern = saved;
+            d.view.setBounds(123, -100, 1600, 1000);
+            d.host.syncFrame(new Rectangle(canvas), canvas, mode);
+            d.host.openDefault();
+            assertEquals(expected, local(d));
+            d.host.escape();
+            d.prefs.preferFull = true;
+            d.host.openDefault();
+            assertEquals(d.view, d.shown);
+            d.screen.sidebar.window.doClick(0);
+            assertFalse(d.host.isOpen());
+            assertEquals(saved, d.prefs.modern);
+        }
     }
 
     @Test public void stretchedNativeAreaAndFoldSurviveGlobeReopenAndModeChanges() throws Exception {
@@ -308,7 +335,7 @@ public class ModernWindowTest {
                 d.view.setSize(1600, 1000);
                 Dimension logical = new Dimension(1280, 800);
                 Rectangle nativeArea = new Rectangle(4, 6, 1065, 635);
-                d.host.syncFrame(nativeArea, logical, Mode.MODERN);
+                d.host.syncFrame(new Rectangle(logical), logical, Mode.MODERN, null, nativeArea);
                 d.host.openFloating();
                 assertEquals(MapPlacement.physical(nativeArea, logical, d.view), d.shown);
                 d.screen.sidebar.rail.doClick(0);
@@ -316,7 +343,7 @@ public class ModernWindowTest {
                 d.host.openDefault();
                 assertFalse(d.screen.sidebar.expanded);
                 d.screen.sidebar.window.doClick(0);
-                assertEquals(MapPlacement.physical(nativeArea, logical, d.view), d.shown);
+                assertEquals(d.view, d.shown);
                 assertTrue(d.screen.closeCorner.isVisible());
                 assertFalse(d.screen.sidebar.expanded);
                 d.screen.closeCorner.doClick(0);
@@ -336,10 +363,10 @@ public class ModernWindowTest {
                 d.host.resize.save = (key, value) -> fail("Unexpected bounds write " + key);
                 modern(d);
                 d.host.openDefault();
-                assertEquals(new Rectangle(d.view.x, d.view.y, d.view.width - 215, d.view.height - 165), d.shown);
+                assertEquals(d.view, d.shown);
                 assertFalse(d.host.resize.canEdit());
                 drag(d, 2, 2, 100, 60);
-                assertEquals(new Rectangle(d.view.x, d.view.y, d.view.width - 215, d.view.height - 165), d.shown);
+                assertEquals(d.view, d.shown);
                 d.host.openFloating();
                 Rectangle preferred = MapResize.decode(d.prefs.modern);
                 assertEquals(preferred, local(d));
@@ -350,7 +377,7 @@ public class ModernWindowTest {
                 modern(d);
                 assertEquals(preferred, local(d));
                 d.screen.sidebar.window.doClick(0);
-                assertEquals(new Rectangle(d.view.x, d.view.y, d.view.width - 215, d.view.height - 165), d.shown);
+                assertEquals(d.view, d.shown);
                 assertFalse(d.host.resize.canEdit());
                 d.host.openFloating();
                 assertEquals(preferred, local(d));

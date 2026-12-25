@@ -25,6 +25,11 @@ public final class PinnedMapHost
         {
             return mode == FRAMED_MODERN || mode == NATIVE_CLASSIC;
         }
+
+        public static boolean floatingMap(Mode mode)
+        {
+            return mode == MODERN || framedResizable(mode);
+        }
     }
 
     public interface Window
@@ -123,15 +128,15 @@ public final class PinnedMapHost
             layout(null);
             return;
         }
-        Rectangle area = new Rectangle(width, height);
-        if (mode == Mode.MODERN) area = modernArea(area, floater);
-        Frame previous = current.frame;
-        if (previous == null || previous.mode != mode || previous.x != area.x || previous.y != area.y
-            || previous.width != area.width || previous.height != area.height
-            || previous.canvasWidth != width || previous.canvasHeight != height)
+        // Keep the whole game for fullscreen, even when only the native floating area changes.
+        Frame frame = current.frame;
+        if (frame == null || frame.mode != mode || frame.panels != null || frame.outsideHud
+            || frame.x != 0 || frame.y != 0 || frame.width != width || frame.height != height
+            || frame.canvasWidth != width || frame.canvasHeight != height)
         {
-            layout(new Frame(width, height, area.x, area.y, area.width, area.height, mode));
+            frame = new Frame(width, height, 0, 0, width, height, mode);
         }
+        layout(frame, floater);
     }
 
     void layout(Frame next)
@@ -226,7 +231,7 @@ public final class PinnedMapHost
             {
                 Rectangle game = f == null ? null : new Rectangle(f.x, f.y, f.width, f.height);
                 Dimension canvas = f == null ? null : new Dimension(f.canvasWidth, f.canvasHeight);
-                if (f != null && (f.panels != null || snapshot.floater != null || Mode.framedResizable(f.mode)))
+                if (f != null && (f.panels != null || snapshot.floater != null || Mode.floatingMap(f.mode)))
                 {
                     window.syncLayout(game, canvas, snapshot.mode, f.panels, snapshot.floater);
                 }

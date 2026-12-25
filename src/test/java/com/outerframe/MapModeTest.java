@@ -518,7 +518,8 @@ public class MapModeTest
         render();
         render();
         render();
-        verify(window).syncFrame(new Rectangle(1647, 1008), new Dimension(1647, 1008), Mode.CLASSIC);
+        verify(window).syncLayout(new Rectangle(1647, 1008), new Dimension(1647, 1008), Mode.NATIVE_CLASSIC, null, null);
+        verify(client, never()).getWidget(InterfaceID.ToplevelPreEoc.FLOATER);
         when(client.getCanvasWidth()).thenReturn(0);
         render();
         verify(window).syncFrame(null, null, null);
@@ -531,8 +532,9 @@ public class MapModeTest
         when(client.isResized()).thenReturn(true);
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
         render();
-        verify(window).syncFrame(new Rectangle(550, 338), new Dimension(765, 503), Mode.MODERN);
-        verify(client, never()).getWidget(intThat(id -> id != InterfaceID.ToplevelPreEoc.FLOATER));
+        verify(window).syncLayout(new Rectangle(765, 503), new Dimension(765, 503), Mode.MODERN, null, null);
+        verify(client, never()).getWidget(intThat(id -> id != InterfaceID.ToplevelPreEoc.FLOATER
+            && id != InterfaceID.ToplevelOsrsStretch.FLOATER));
         verify(client, never()).setStretchedEnabled(anyBoolean());
         verify(client, never()).setScalingFactor(anyInt());
         GameStateChanged logout = new GameStateChanged();
@@ -540,6 +542,7 @@ public class MapModeTest
         plugin.onGameStateChanged(logout);
         flush();
         verify(window, times(2)).syncFrame(null, null, null);
+        verifyNoMoreInteractions(window);
     }
 
     @Test public void fixedPreviewScalesModernAndHandsStretchBackWithoutALayoutChange() throws Exception
@@ -788,7 +791,7 @@ public class MapModeTest
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
         render();
         render();
-        verify(window).syncFrame(new Rectangle(550, 338), whole.getSize(), Mode.MODERN);
+        verify(window).syncLayout(whole, whole.getSize(), Mode.MODERN, null, null);
 
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_OSRS_STRETCH);
         when(client.getCanvasWidth()).thenReturn(1647);
@@ -832,7 +835,7 @@ public class MapModeTest
         verifyNoInteractions(window);
         when(config.pinnedMap()).thenReturn(true);
         change(OuterFrameConfig.MAP_OPT_IN);
-        verify(window).syncFrame(new Rectangle(1432, 843), new Dimension(1647, 1008), Mode.MODERN);
+        verify(window).syncLayout(new Rectangle(1647, 1008), new Dimension(1647, 1008), Mode.MODERN, null, null);
         when(config.pinnedMap()).thenReturn(false);
         change(OuterFrameConfig.MAP_OPT_IN);
         verify(window).stop();
@@ -875,22 +878,43 @@ public class MapModeTest
         verifyNoInteractions(floater);
     }
 
-    @Test public void modernFollowsTheNativeFloatingAreaWithoutRequeueingTheSameBounds() throws Exception
+    @Test public void mapOnlyKeepsTheFullCanvasSeparateFromEachNativeFloatingArea() throws Exception
     {
-        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
-        Widget floater = mock(Widget.class);
-        when(client.getWidget(InterfaceID.ToplevelPreEoc.FLOATER)).thenReturn(floater);
-        Rectangle bounds = new Rectangle(19, 12, 1336, 761);
-        when(floater.getBounds()).thenReturn(bounds);
-        render();
-        render();
-        verify(window).syncFrame(new Rectangle(bounds), new Dimension(1647, 1008), Mode.MODERN);
-        bounds.translate(5, 8);
-        render();
-        verify(window).syncFrame(new Rectangle(bounds), new Dimension(1647, 1008), Mode.MODERN);
-        bounds.width = 2400;
-        render();
-        verify(window).syncFrame(new Rectangle(1432, 843), new Dimension(1647, 1008), Mode.MODERN);
+        Rectangle whole = new Rectangle(1647, 1008);
+        for (Mode mode : new Mode[]{Mode.NATIVE_CLASSIC, Mode.MODERN})
+        {
+            boolean classic = mode == Mode.NATIVE_CLASSIC;
+            when(client.getTopLevelInterfaceId()).thenReturn(classic
+                ? InterfaceID.TOPLEVEL_OSRS_STRETCH : InterfaceID.TOPLEVEL_PRE_EOC);
+            int id = classic ? InterfaceID.ToplevelOsrsStretch.FLOATER : InterfaceID.ToplevelPreEoc.FLOATER;
+            Widget floater = mock(Widget.class);
+            when(client.getWidget(id)).thenReturn(floater);
+            Rectangle bounds = new Rectangle(19, 12, 1336, 761);
+            when(floater.getBounds()).thenReturn(bounds);
+            Rectangle initial = new Rectangle(bounds);
+            render();
+            render();
+            bounds.translate(5, 8);
+            render();
+            render();
+            verify(window).syncLayout(whole, whole.getSize(), mode, null, initial);
+            verify(window).syncLayout(whole, whole.getSize(), mode, null, new Rectangle(bounds));
+
+            // A resize can arrive before the game updates its floating widget.
+            when(client.getCanvasWidth()).thenReturn(1510);
+            Rectangle resized = new Rectangle(1510, 1008);
+            render();
+            verify(window).syncLayout(resized, resized.getSize(), mode, null, new Rectangle(bounds));
+            bounds.width = 2400;
+            render();
+            verify(window).syncLayout(resized, resized.getSize(), mode, null, new Rectangle(bounds));
+            assertEquals(new Rectangle(1295, 843), PinnedMapHost.modernArea(resized, bounds));
+            when(client.getWidget(id)).thenReturn(null);
+            render();
+            render();
+            verify(window).syncLayout(resized, resized.getSize(), mode, null, null);
+            when(client.getCanvasWidth()).thenReturn(whole.width);
+        }
         verifyNoMoreInteractions(window);
     }
 

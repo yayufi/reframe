@@ -136,7 +136,7 @@ class BigWindow {
             floatingArea = PinnedMapHost.classicScene(game.x, game.y);
         } else if (mode == Mode.LOCKED_SCENE) {
             floatingArea = floater;
-        } else if (game != null && Mode.framedResizable(mode)) {
+        } else if (game != null && Mode.floatingMap(mode)) {
             floatingArea = PinnedMapHost.modernArea(game, game.equals(floater) ? null : floater);
         }
         // A free dock can stay pinned while the far edge of the game moves under its key.
@@ -241,7 +241,7 @@ class BigWindow {
     }
 
     boolean modernFloating() {
-        return (mode == Mode.MODERN || Mode.framedResizable(mode)) && maximised && floating;
+        return Mode.floatingMap(mode) && maximised && floating;
     }
 
     boolean canMinimizeDock() {

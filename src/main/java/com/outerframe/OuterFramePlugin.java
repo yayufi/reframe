@@ -573,7 +573,7 @@ public class OuterFramePlugin extends Plugin
         {
             return Mode.MODERN;
         }
-        return mapOnly && id == InterfaceID.TOPLEVEL_OSRS_STRETCH ? Mode.CLASSIC : null;
+        return mapOnly && id == InterfaceID.TOPLEVEL_OSRS_STRETCH ? Mode.NATIVE_CLASSIC : null;
     }
 
     @Subscribe(priority = 10)
@@ -627,7 +627,7 @@ public class OuterFramePlugin extends Plugin
                 // area separate from the full game rectangle used by an expanded dock.
                 boolean sceneMap = frame != null && (frame.outsideHud || layout.fixedStyle());
                 Mode currentMode = frame == null ? mode : frame.mode;
-                Widget floater = !sceneMap && map.enabled() && (currentMode == Mode.MODERN || Mode.framedResizable(currentMode))
+                Widget floater = !sceneMap && map.enabled() && Mode.floatingMap(currentMode)
                     ? client.getWidget(currentMode == Mode.NATIVE_CLASSIC
                         ? InterfaceID.ToplevelOsrsStretch.FLOATER : InterfaceID.ToplevelPreEoc.FLOATER) : null;
                 Rectangle bounds = floater == null ? null : floater.getBounds();
