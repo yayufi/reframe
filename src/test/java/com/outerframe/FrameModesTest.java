@@ -109,6 +109,21 @@ public class FrameModesTest
         assertEquals(503, scene.game.height);
     }
 
+    @Test public void headerToggleRepositionsFrameAndRestoresItWithoutRestarting() throws Exception
+    {
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
+        change("preset");
+        int x = scene.game.left, y = scene.game.top;
+        when(config.header()).thenReturn(true);
+        change("header");
+        assertEquals(x, scene.game.left);
+        assertEquals(y + 16, scene.game.top);
+        assertEquals(503, scene.game.height);
+        when(config.header()).thenReturn(false);
+        change("header");
+        assertEquals(y, scene.game.top);
+    }
+
     @Test public void overlayPanelsCenterAsAGroup() throws Exception
     {
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);

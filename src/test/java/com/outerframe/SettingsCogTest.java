@@ -317,7 +317,7 @@ public class SettingsCogTest
             sections.get(1).doClick(0);
             Container extras = checkbox(settings, "Left panel").getParent().getParent();
             assertTrue(extras.isVisible());
-            assertEquals(5, extras.getComponentCount());
+            assertEquals(6, extras.getComponentCount());
             togglePanelOption(extras, 0, "Left panel", n == 1, "Alt-drag overlays", "left of the game");
             assertEquals(n == 0, config.leftPanel());
             assertEquals(n == 1, config.rightPanel());
@@ -326,9 +326,11 @@ public class SettingsCogTest
             assertEquals(n == 1, config.bottomPanel());
             togglePanelOption(extras, 2, "Bottom panel", n == 1, "Alt-drag overlays", "below the game");
             assertEquals(n == 0, config.bottomPanel());
-            togglePanelOption(extras, 3, "Clear View Panel", n == 0, "borderless", "Clear View", "Fixed-style in Modern");
+            togglePanelOption(extras, 3, "Header", n == 1, "above the game", "side panels", "Alt-drag overlays");
+            assertEquals(n == 0, config.header());
+            togglePanelOption(extras, 4, "Clear View Panel", n == 0, "borderless", "Clear View", "Fixed-style in Modern");
             assertEquals(n == 1, config.clearViewPanel());
-            Component panelRow = extras.getComponent(4);
+            Component panelRow = extras.getComponent(5);
             assertTrue(controls(panelRow, JLabel.class).anyMatch(l -> "Panel background".equals(l.getText())));
             JComboBox<?> palette = controls(panelRow, JComboBox.class).findFirst().orElseThrow();
             assertEquals(n == 0 ? PanelBackground.DEFAULT : PanelBackground.WALNUT, palette.getSelectedItem());

@@ -64,7 +64,15 @@ public interface OuterFrameConfig extends Config
         return false;
     }
 
-    @ConfigItem(position = 3, keyName = "clearViewPanel", name = "Clear View Panel", section = extraPanels,
+    @ConfigItem(position = 3, keyName = "header", name = "Header", section = extraPanels,
+        description = "Add a stone header above the game and any side panels.<br>"
+            + "Alt-drag overlays onto it.")
+    default boolean header()
+    {
+        return false;
+    }
+
+    @ConfigItem(position = 4, keyName = "clearViewPanel", name = "Clear View Panel", section = extraPanels,
         description = "Turn off for floating, borderless controls without a backdrop or shadow.<br>"
             + "Applies to Clear View and to Fixed-style in Modern.")
     default boolean clearViewPanel()
@@ -72,7 +80,7 @@ public interface OuterFrameConfig extends Config
         return true;
     }
 
-    @ConfigItem(position = 4, keyName = PANEL_BACKGROUND, name = "Panel background", section = extraPanels,
+    @ConfigItem(position = 5, keyName = PANEL_BACKGROUND, name = "Panel background", section = extraPanels,
         description = "Choose a color for overlay panels.<br>"
             + "Default keeps the original dark brown.<br>All colors have a fine stone grain except Black.")
     default PanelBackground panelBackground()

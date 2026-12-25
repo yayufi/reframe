@@ -4,6 +4,7 @@
 
 ## 1.1.0
 
+- Add a stone **Header** above the game and side panels under **Overlay Panels**.
 - Removed Reframe’s world map, docking controls and Combat & XP bar. Click the globe beside the minimap to open the OSRS world map.
 - **Frame size → Off** restores the game’s usual layout. Your saved frame, panel, bank and chat settings carry over.
 

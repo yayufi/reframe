@@ -24,8 +24,13 @@ final class ScalePlan
 
     static int fit(int requested, int availableWidth, int availableHeight, int modernWidth)
     {
+        return fit(requested, availableWidth, availableHeight, modernWidth, false);
+    }
+
+    static int fit(int requested, int availableWidth, int availableHeight, int modernWidth, boolean header)
+    {
         int width = modernWidth > 0 ? modernWidth : W;
-        int height = modernWidth > 0 ? PanelLayout.MODERN_H : H;
+        int height = (modernWidth > 0 ? PanelLayout.MODERN_H : H) + (header ? PanelLayout.HEADER_HEIGHT : 0);
         // Scale both axes together. Leave the preference intact when a sidebar opens.
         int capped = (int) Math.min(requested,
             Math.min(100L * availableWidth / width, 100L * availableHeight / height));

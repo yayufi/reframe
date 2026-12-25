@@ -6,8 +6,6 @@ Reframe preserves the gold-standard **765 × 503** proportions Old School RuneSc
 
 <img src="docs/Native.webp" alt="Eldric the Ice King and an Ice elemental with Quest Helper on the left and a red thrall reminder on the right" width="760">
 
-*These layout screenshots are from 1.0.1. The health and XP display above the frame is no longer included.*
-
 Special thanks to RuneLite community member **[RuneNexusGroup](https://www.youtube.com/@RuneNexusGroup/shorts)** for their help and guidance.
 
 > **Tip from the Reframe devs**
@@ -34,7 +32,11 @@ Enable **Clear View** to move the native UI outside the game.
 
 Leave your overlays floating or give them a panel of their own.
 
-In **Overlay Panels**, choose the left, right or bottom panel and pick a background color. Hold **Alt** and drag an overlay into place.
+Turn on **Header** under **Overlay Panels** to add a stone strip across the top of the game and any side panels. Hold **Alt** and drag an overlay into place.
+
+<img src="docs/Framed-layout.webp" alt="A stone header spans the game and both side panels in Lumbridge, with Quest Helper on the left and boosts on the right" width="760">
+
+*The health and XP overlays shown above the game are from an earlier version of Reframe.*
 
 ## Large bank
 

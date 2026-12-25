@@ -13,22 +13,23 @@ import java.util.Random;
 final class PanelSkin
 {
     private static final TexturePaint FRAME = stone(0x322c26, 9);
-    private static final Color FRAME_EDGE = new Color(0x171410);
+    static final Color FRAME_EDGE = new Color(0x171410);
 
     private PanelSkin() {}
 
-    static void paint(Graphics2D source, Rectangle area, Paint fill)
+    static void paint(Graphics2D source, Rectangle area, int header, Paint fill)
     {
-        if (area == null || area.isEmpty()) return;
+        if (area == null || area.isEmpty() || area.height <= header) return;
+        int y = area.y + header, height = area.height - header;
         Graphics2D g = (Graphics2D) source.create();
         try
         {
             // Keep grain aligned with Clear View across all panel joins.
             g.setPaint(fill);
-            g.fillRect(area.x, area.y, area.width, area.height);
-            g.translate(area.x, area.y);
-            g.clipRect(0, 0, area.width, area.height);
-            frame(g, area.width, area.height);
+            g.fillRect(area.x, y, area.width, height);
+            g.translate(area.x, y);
+            g.clipRect(0, 0, area.width, height);
+            frame(g, area.width, height);
         }
         finally
         {
@@ -59,7 +60,7 @@ final class PanelSkin
     }
 
     /** Generate the seamless stone texture once for the frame. */
-    private static TexturePaint stone(int rgb, int contrast)
+    static TexturePaint stone(int rgb, int contrast)
     {
         final int size = 64;
         BufferedImage image = new BufferedImage(size, size, BufferedImage.TYPE_INT_RGB);

@@ -122,8 +122,13 @@ final class MarginOverlay extends Overlay
         PanelLayout panels = f.panels;
         SceneClip.paintMargins(g, f, null, height, base, fill);
         if (panels == null) return;
-        PanelSkin.paint(g, panels.left, fill);
-        PanelSkin.paint(g, panels.right, fill);
-        PanelSkin.paint(g, panels.bottom, fill);
+        int headerHeight = panels.header == null ? 0 : panels.header.height;
+        PanelSkin.paint(g, panels.left, headerHeight, fill);
+        PanelSkin.paint(g, panels.right, headerHeight, fill);
+        PanelSkin.paint(g, panels.bottom, 0, fill);
+        if (panels.header != null)
+        {
+            Header.paint(g, panels.header, panels.left != null, panels.right != null);
+        }
     }
 }

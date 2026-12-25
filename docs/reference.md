@@ -31,6 +31,8 @@ The Classic Fixed-style frame is 765 × 503 logical pixels, including a 512 × 3
 
 **Left panel** and **Right panel** run down the sides of the frame. **Bottom panel** matches the width of the game. Each appears when there’s room.
 
+**Header** adds a stone strip across the top of the game and any side panels. It starts off. Hold **Alt** to drag an overlay onto it.
+
 **Panel background** offers **Default**, **Black**, **Espresso**, **Walnut** and **Sand**. All except Black have a fine stone grain.
 
 In Clear View and Modern Fixed-style, turn off **Clear View Panel** to float the controls without a backdrop, border or shadow.

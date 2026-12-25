@@ -7,7 +7,7 @@ import net.runelite.api.Constants;
 /** Only the inner game rectangle is passed to the game's widgets and used for mouse hit testing. */
 final class PanelLayout
 {
-    static final int COLUMN = 210, ROW = 110;
+    static final int COLUMN = 210, ROW = 110, HEADER_HEIGHT = 32;
     static final int W = Constants.GAME_FIXED_WIDTH, H = Constants.GAME_FIXED_HEIGHT;
     static final int MODERN_H = H + 24;
 
@@ -18,7 +18,7 @@ final class PanelLayout
         return barWidth == 0 ? W + 20 : Math.max(W, BankLayout.CHAT_WIDTH + 218 + 2 * barWidth);
     }
 
-    final Rectangle left, right, bottom, outer;
+    final Rectangle header, left, right, bottom, outer;
     final boolean clearViewPanel;
     // Floating controls have no outer rim. Keep the full game area for input.
     final Rectangle floating;
@@ -30,7 +30,9 @@ final class PanelLayout
         floating = sidebar > 0 && !clearViewPanel ? game : null;
         sceneWidth = game.width - sidebar;
         outer = board;
-        int below = board.height - game.height;
+        int above = game.y - board.y;
+        int below = board.height - above - game.height;
+        header = above == 0 ? null : new Rectangle(game.x, board.y, game.width, above);
         left = board.x == game.x ? null : new Rectangle(board.x, board.y, COLUMN, board.height);
         right = board.x + board.width == game.x + game.width ? null
             : new Rectangle(game.x + game.width, board.y, COLUMN, board.height);
@@ -52,7 +54,7 @@ final class PanelLayout
         // With no bars the orbs set the edge. The native buttons can overlap the world.
         int side = barWidth == 0 ? 219 : width - BankLayout.CHAT_WIDTH;
         int sidebar = modern ? side + SceneClip.EDGE : 0;
-        return fit(canvas, config, w, h, mode, sidebar);
+        return fit(canvas, config, w, h, mode, sidebar, headerHeight(config, canvas.height - h));
     }
 
     static Frame fitModern(Dimension canvas, Dimension view, OuterFrameConfig config)
@@ -75,7 +77,8 @@ final class PanelLayout
         // Presets describe the displayed game area. Undo RuneLite's actual stretch
         // once per axis, including canvas rounding. The native UI needs at least W x H.
         double sx = (double) view.width / cw, sy = (double) view.height / ch;
-        int maxW = cw, maxH = ch;
+        int above = headerHeight(config, ch - H);
+        int maxW = cw, maxH = ch - above;
         int sidebar = outsideHud ? Frame.sideWidth(mode) : 0;
         int chat = outsideHud ? Frame.CHAT : 0;
         if (outsideHud)
@@ -88,15 +91,21 @@ final class PanelLayout
         double factor = Math.min(requested / 100.0, Math.min((maxW - sidebar) * sx / W, (maxH - chat) * sy / H));
         int w = Math.max(W, sidebar + (int) Math.round(W * factor / sx));
         int h = Math.max(H, chat + (int) Math.round(H * factor / sy));
-        return fit(canvas, config, w, h, mode, sidebar);
+        return fit(canvas, config, w, h, mode, sidebar, above);
+    }
+
+    private static int headerHeight(OuterFrameConfig config, int spare)
+    {
+        return spare >= HEADER_HEIGHT && config.header() ? HEADER_HEIGHT : 0;
     }
 
     private static Frame fit(Dimension canvas, OuterFrameConfig config, int gameWidth, int gameHeight,
-                             Frame.Mode mode, int sidebar)
+                             Frame.Mode mode, int sidebar, int above)
     {
         int cw = canvas.width, ch = canvas.height;
         if (cw < gameWidth || ch < gameHeight) return null;
-        int height = gameHeight + (config.bottomPanel() && gameHeight + ROW <= ch ? ROW : 0);
+        int height = gameHeight + above;
+        if (config.bottomPanel() && height + ROW <= ch) height += ROW;
         boolean right = config.rightPanel() && gameWidth + COLUMN <= cw;
         int width = gameWidth + (right ? COLUMN : 0);
         int left = config.leftPanel() && width + COLUMN <= cw ? COLUMN : 0;
@@ -104,7 +113,7 @@ final class PanelLayout
         int x = offset((cw - width) / 2, config.dx(), cw - width);
         int y = offset((ch - height) / 2, config.dy(), ch - height);
         Rectangle board = new Rectangle(x, y, width, height);
-        Rectangle game = new Rectangle(x + left, y, gameWidth, gameHeight);
+        Rectangle game = new Rectangle(x + left, y + above, gameWidth, gameHeight);
         PanelLayout panels = game.equals(board) && sidebar == 0 ? null
             : new PanelLayout(game, board, sidebar > 0 && config.clearViewPanel(), sidebar);
         return new Frame(cw, ch, game.x, game.y, gameWidth, gameHeight, mode, panels, sidebar);

@@ -82,6 +82,7 @@ public class OuterFramePlugin extends Plugin
     @Inject private ConfigManager configs;
     @Inject private PluginManager plugins;
     private volatile boolean frameOff;
+    private volatile boolean header;
     private volatile NativeScale scaling;
     private volatile int requested;
     private ClassicLayout layout;
@@ -147,6 +148,7 @@ public class OuterFramePlugin extends Plugin
         background.setBackground(config.background());
         background.setPanels(config.panelBackground());
         requested = ScalePlan.request(config);
+        header = config.header();
         frameOff = config.preset() == OuterFrameConfig.Preset.OFF;
     }
 
@@ -273,7 +275,7 @@ public class OuterFramePlugin extends Plugin
                 return;
             }
             boolean placement = "leftPanel".equals(key) || "rightPanel".equals(key)
-                || "bottomPanel".equals(key) || "clearViewPanel".equals(key);
+                || "bottomPanel".equals(key) || "header".equals(key) || "clearViewPanel".equals(key);
             if (!placement
                 && !"preset".equals(key) && !"percent".equals(key) && !"frameStyle".equals(key)
                 && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key)
@@ -431,7 +433,7 @@ public class OuterFramePlugin extends Plugin
                 if (host != null && host.getWidth() > 0 && host.getHeight() > 0)
                 {
                     current.request(ScalePlan.fit(requested, host.getWidth(), host.getHeight(),
-                        frame.mode == Mode.FRAMED_MODERN ? PanelLayout.modernWidth(layout.barWidth()) : 0));
+                        frame.mode == Mode.FRAMED_MODERN ? PanelLayout.modernWidth(layout.barWidth()) : 0, header));
                 }
             }
         }
