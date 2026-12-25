@@ -30,6 +30,10 @@ We'd like to thank everyone who has helped with testing and feedback so far.
 
 <img src="docs/Modern.png" alt="Corrupted Gauntlet in Resizable Modern with prayers open, the Combat &amp; XP bar above the game frame and RuneLite overlays to the right" width="760">
 
+<img src="docs/Modern-Clear-View.png" alt="Clear View in Resizable Modern with chat below the Corrupted Gauntlet fight and the minimap and inventory on the right" width="760">
+
+Enable **Clear View** to move the RuneScape UI outside the game.
+
 ## Combat & XP bar
 
 Keep the fight in view with boss and target HP side by side above the game frame.
