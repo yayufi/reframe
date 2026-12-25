@@ -22,7 +22,7 @@ We'd like to thank everyone who has helped with testing and feedback so far.
 
 ## Flexible layouts
 
-Leave your overlays floating or give them a panel of their own.
+Reframe supports both **Resizable Classic** and **Resizable Modern**. Leave your overlays floating or give them a panel of their own.
 
 <img src="docs/Modern.png" alt="Brutus in Resizable Modern on Sand, with cryptic clue solutions to the left of the game frame and boosts to the right" width="760">
 
