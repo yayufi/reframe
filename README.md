@@ -1,8 +1,5 @@
 # <img src="icon.png" alt="" width="40" height="40"> Reframe
 
-> [!CAUTION]
-> **December 25, 2026 — This guide previews Reframe 1.0.1, which is awaiting RuneLite review.**
-
 **Adds space for overlays outside the game frame.** Keep them in sight and out of the way.
 
 Reframe preserves the gold-standard **765 × 503** proportions Old School RuneScape was designed around, making precise clicks, gear swaps and prayer flicks feel second nature.
