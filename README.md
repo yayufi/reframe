@@ -4,7 +4,7 @@
 
 **Reframe** lets you place RuneLite overlays **outside the game frame**, keeping them in sight and out of the way.
 
-Our gold standard is the classic **765 × 503** game frame that shaped Old School RuneScape’s gameplay and cutscenes. Reframe preserves the familiar proportions that make precise clicks, gear swaps and prayer flicks second nature.
+Our gold standard is the classic **765 × 503** game frame that shaped Old School RuneScape’s gameplay. Reframe preserves the familiar proportions that make precise clicks, gear swaps and prayer flicks second nature.
 
 > **Tip from the Reframe devs**
 >
@@ -25,6 +25,10 @@ Special thanks to RuneLite community member **[RuneNexusGroup](https://www.youtu
 [User guide](docs/usage.md) · [Large bank](#large-bank) · [Patch notes](CHANGELOG.md) · [Build and test](#development)
 
 We'd like to thank everyone who has helped with testing and feedback so far.
+
+## Modern mode now supported
+
+<img src="docs/Modern.png" alt="Corrupted Gauntlet in Resizable Modern with prayers open, the Combat &amp; XP bar above the game frame and RuneLite overlays to the right" width="760">
 
 ## Combat & XP bar
 
