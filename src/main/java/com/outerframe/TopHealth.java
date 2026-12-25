@@ -135,7 +135,7 @@ final class TopHealth
         }
         Player player = client.getLocalPlayer();
         if (player == null) return false;
-        if (isVanguard(formId(player.getInteracting()))) return false;
+        if (isVanguard(player.getInteracting())) return false;
         Widget title = client.getWidget(HpbarHud.CREATURE_NAME);
         String label = title == null || title.isHidden() ? "" : clean(title.getText());
         if (lastBossId > 0) return label.isEmpty() || shown.name.equals(label);
@@ -166,7 +166,7 @@ final class TopHealth
 
     void onDeath(Actor actor)
     {
-        if (actor == null) return;
+        if (actor == null || isVanguard(actor)) return;
         Player player = client.getLocalPlayer();
         if (actor == lastOpponent || actor == lastInteraction || actor == bossActor
             || player != null && actor == player.getInteracting())
@@ -253,7 +253,7 @@ final class TopHealth
 
         boolean inBossFight = updateBoss(player, actor, death, killed, killedForm);
         Actor opponent = isBoss(actor, inBossFight) ? null : actor;
-        if (isBrutus(killedForm) || isVanguard(killedForm) || isBoss(death, inBossFight)) death = null;
+        if (isBrutus(killedForm) || isBoss(death, inBossFight)) death = null;
         if (inBossFight)
         {
             history[0] = history[1] = null;
@@ -307,10 +307,10 @@ final class TopHealth
     {
         nativeBar = null;
         int id = client.getVarpValue(VarPlayerID.HPBAR_HUD_NPC);
-        if (isVanguard(formId(actor)) || isVanguard(killedForm)
-            || (isVanguard(id) && client.getVarbitValue(VarbitID.HPBAR_HUD_BOSS) == 1))
+        if (isVanguard(actor) || vanguardHud(id))
         {
-            updateVanguard(id, actor, death, killedForm);
+            // OSRS has its own display for this encounter. Show nothing here.
+            clearBoss();
             return true;
         }
         Entry current = readBoss(id, player, actor);
@@ -350,7 +350,7 @@ final class TopHealth
     {
         if (!(actor instanceof NPC)) return false;
         int id = formId(actor);
-        if (actor == bossActor || isBrutus(id) || isVanguard(id)) return true;
+        if (actor == bossActor || isBrutus(id) || isVanguard(actor)) return true;
         if (!inBossFight) return false;
         // A one-hit death can arrive after the current target has cleared.
         // Only use a name for a live HUD reading, never for a held entry.
@@ -361,78 +361,37 @@ final class TopHealth
         return matches((NPC) actor, lastBossId);
     }
 
-    private static String vanguardName(int id)
+    // Used only to leave this encounter to the game. Reframe reads no HP from it.
+    private static boolean isVanguard(int id)
     {
         switch (id)
         {
-            case NpcID.RAIDS_VANGUARD_MELEE: return "Melee Vanguard";
-            case NpcID.RAIDS_VANGUARD_RANGED: return "Ranged Vanguard";
-            case NpcID.RAIDS_VANGUARD_MAGIC: return "Magic Vanguard";
-            default: return null;
+            case NpcID.RAIDS_VANGUARD_DORMANT:
+            case NpcID.RAIDS_VANGUARD_WALKING:
+            case NpcID.RAIDS_VANGUARD_MELEE:
+            case NpcID.RAIDS_VANGUARD_RANGED:
+            case NpcID.RAIDS_VANGUARD_MAGIC:
+                return true;
+            default:
+                return false;
         }
     }
 
-    private static boolean isVanguard(int id)
-    {
-        return id == NpcID.RAIDS_VANGUARD_DORMANT || id == NpcID.RAIDS_VANGUARD_WALKING
-            || vanguardName(id) != null;
-    }
-
-    // The native encounter display stays intact. Never assign the other
-    // Vanguards' readings to our selected one, even for a single tick.
-    private void updateVanguard(int nativeId, Actor actor, Actor death, int killedForm)
+    // A despawning NPC can lose its ID before the player stops interacting with it.
+    private static boolean isVanguard(Actor actor)
     {
         int id = formId(actor);
-        if (!isVanguard(id) && isVanguard(killedForm))
-        {
-            actor = death;
-            id = killedForm;
-        }
-        if (!isVanguard(id))
-        {
-            // No new selection. Hold the previous reading without refreshing it.
-            if (nativeId != lastBossId || (formId(bossActor) >= 0 && formId(bossActor) != lastBossId))
-            {
-                clearBoss();
-            }
-            else boss.record(null, dead(bossActor));
-            return;
-        }
-        if (id != lastBossId || actor != bossActor) clearBoss();
-        String name = vanguardName(id);
-        if (name == null) return; // The shared walking and dormant forms are ambiguous.
-        bossActor = (NPC) actor;
-        lastBossId = id;
-        if (boss.last != null && boss.last.percent == 0) return;
-        if (actor == death || dead(actor))
-        {
-            boss.record(new Entry(name, 0, boss.last == null ? -1 : boss.last.max, 0, false), false);
-            return;
-        }
-        Widget bar = client.getWidget(HpbarHud.HP);
-        Widget title = client.getWidget(HpbarHud.CREATURE_NAME);
-        String label = title == null || title.isHidden() ? "" : clean(title.getText());
-        boolean individual = label.isEmpty() || "Vanguard".equalsIgnoreCase(label) || name.equalsIgnoreCase(label);
-        if (nativeId == id && individual && bar != null && !bar.isHidden()
-            && client.getVarbitValue(VarbitID.HPBAR_HUD_BOSS) == 1
-            && client.getVarbitValue(VarbitID.HPBAR_HUD_BOSS_DISABLED) == 0)
-        {
-            int hp = client.getVarbitValue(VarbitID.HPBAR_HUD_HP);
-            int max = client.getVarbitValue(VarbitID.HPBAR_HUD_BASEHP);
-            if (max > 0 && hp >= 0 && hp <= max)
-            {
-                boss.record(new Entry(name, hp, max, percent(hp, max), false), false);
-                return;
-            }
-        }
-        // Raid scaling makes a database max unreliable. A visible overhead
-        // can still identify the selected individual's approximate percentage.
-        int ratio = actor.getHealthRatio(), scale = actor.getHealthScale();
-        if (ratio > 0 && ratio <= scale)
-        {
-            boss.record(new Entry(name, -1, -1, percent(ratio, scale), true), false);
-        }
-        else if (nativeId != id || !individual) boss.clear();
+        return isVanguard(id) || id < 0 && actor instanceof NPC && "Vanguard".equalsIgnoreCase(clean(actor.getName()));
+    }
+
+    // The encounter's shared HUD can have a title without an NPC ID.
+    private boolean vanguardHud(int id)
+    {
+        if (client.getVarbitValue(VarbitID.HPBAR_HUD_BOSS) != 1) return false;
+        if (isVanguard(id)) return true;
+        Widget title = id < 0 ? client.getWidget(HpbarHud.CREATURE_NAME) : null;
+        String name = title == null || title.isHidden() ? "" : clean(title.getText());
+        return "Vanguard".equalsIgnoreCase(name) || "Vanguards".equalsIgnoreCase(name);
     }
 
     private static int formId(Actor actor)

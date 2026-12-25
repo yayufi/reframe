@@ -2,7 +2,7 @@
 
 ## 1.0.0 verification notes
 
-All 585 tests in 76 suites passed against RuneLite 1.13.10, both from source and from the packaged plugin JAR. Coverage includes frame style migration, switching between Classic and Modern, restoring Stretched Mode settings, banking, scene clipping, boss and target health, XP menu input, panel borders and map controls.
+All 583 tests in 76 suites passed against RuneLite 1.13.10, both from source and from the packaged plugin JAR. Coverage includes frame style migration, switching between Classic and Modern, restoring Stretched Mode settings, banking, scene clipping, boss and target health, XP menu input, panel borders and map controls.
 
 Separate offline checks passed 280 framed map scenarios, 3,744 rendered layout comparisons and 48 minimized dock cases. These checks simulate the client and do not confirm live encounter behavior.
 

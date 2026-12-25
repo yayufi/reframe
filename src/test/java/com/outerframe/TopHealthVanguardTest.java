@@ -51,122 +51,86 @@ public class TopHealthVanguardTest
         return npc;
     }
 
-    @Test public void noSelectionDoesNotInventABossAndSwitchDoesNotBorrowHp()
+    private void assertNothingShown()
     {
-        health.update();
-        assertNull(health.boss());
-        select(NpcID.RAIDS_VANGUARD_MELEE);
-        health.update();
-        assertEquals("Melee Vanguard", health.boss().name);
-        assertEquals(88, health.boss().hp);
-        assertFalse(health.boss().estimated);
-        assertFalse(health.canReplaceNative());
-        select(NpcID.RAIDS_VANGUARD_RANGED);
-        health.update();
         assertNull(health.boss());
         assertNull(health.target());
-        hud(NpcID.RAIDS_VANGUARD_RANGED, "Vanguard", 101, 160);
-        health.update();
-        assertEquals("Ranged Vanguard", health.boss().name);
-        assertEquals(101, health.boss().hp);
-        assertEquals(160, health.boss().max);
-        assertNull(health.target());
+        assertNull(health.previous(0));
         assertFalse(health.canReplaceNative());
     }
 
-    @Test public void aGroupOrStaleNameCannotBecomeIndividualHpOnASwitch()
+    @Test public void everyFormAndHudIsLeftToTheGame()
     {
-        NPC mage = select(NpcID.RAIDS_VANGUARD_MAGIC);
-        hud(NpcID.RAIDS_VANGUARD_MAGIC, "Vanguards", 400, 480);
-        health.update();
-        assertNull(health.boss());
-        when(mage.getHealthRatio()).thenReturn(12);
-        hud(NpcID.RAIDS_VANGUARD_MAGIC, "Melee Vanguard", 88, 160);
-        health.update();
-        assertTrue(health.boss().estimated);
-        assertEquals(40, health.boss().percent);
-        assertEquals(-1, health.boss().hp);
-        assertFalse(health.canReplaceNative());
+        int[] forms = {NpcID.RAIDS_VANGUARD_DORMANT, NpcID.RAIDS_VANGUARD_WALKING, NpcID.RAIDS_VANGUARD_MELEE,
+            NpcID.RAIDS_VANGUARD_RANGED, NpcID.RAIDS_VANGUARD_MAGIC};
+        for (int form : forms)
+        {
+            NPC npc = select(form);
+            when(npc.getHealthRatio()).thenReturn(12);
+            when(npcs.getHealth(form)).thenReturn(160);
+            for (int hudId : new int[]{form, NpcID.RAIDS_VANGUARD_MELEE, -1})
+            {
+                hud(hudId, "Vanguards", 400, 480);
+                health.update();
+                assertNothingShown();
+            }
+            // Turning the game's boss HUD off must not expose a reading either.
+            when(client.getVarbitValue(VarbitID.HPBAR_HUD_BOSS)).thenReturn(0);
+            health.update();
+            assertNothingShown();
+            when(client.getVarbitValue(VarbitID.HPBAR_HUD_BOSS)).thenReturn(1);
+        }
     }
 
-    @Test public void mismatchedOrSharedHudUsesOnlyTheSelectedOverheadPercentage()
+    @Test public void theHudIsLeftAloneWithoutASelection()
     {
-        NPC mage = select(NpcID.RAIDS_VANGUARD_MAGIC);
-        when(mage.getHealthRatio()).thenReturn(12);
-        when(npcs.getHealth(NpcID.RAIDS_VANGUARD_MAGIC)).thenReturn(1000);
         for (int id : new int[]{NpcID.RAIDS_VANGUARD_MELEE, NpcID.RAIDS_VANGUARD_WALKING, -1})
         {
             hud(id, "Vanguards", 400, 480);
             health.update();
-            assertEquals("Magic Vanguard", health.boss().name);
-            assertEquals(40, health.boss().percent);
-            assertTrue(health.boss().estimated);
-            assertEquals(-1, health.boss().hp);
-            assertEquals(-1, health.boss().max);
-            assertNull(health.target());
-            assertFalse(health.canReplaceNative());
-        }
-        hud(NpcID.RAIDS_VANGUARD_MAGIC, "Vanguard", 63, 160);
-        health.update();
-        assertEquals(63, health.boss().hp);
-        assertFalse(health.boss().estimated);
-    }
-
-    @Test public void dormantOrMovingFormImmediatelyClearsItsOldIdentity()
-    {
-        for (int id : new int[]{NpcID.RAIDS_VANGUARD_DORMANT, NpcID.RAIDS_VANGUARD_WALKING})
-        {
-            NPC npc = select(NpcID.RAIDS_VANGUARD_MELEE);
-            health.update();
-            assertNotNull(health.boss());
-            when(npc.getId()).thenReturn(id);
-            when(npc.getHealthRatio()).thenReturn(17);
-            health.update();
-            assertNull(health.boss());
-            assertNull(health.target());
-            assertFalse(health.canReplaceNative());
+            assertNothingShown();
         }
     }
 
-    @Test public void deadVanguardHoldsOnlyItsOwnSlotAndDoesNotBecomeAKill()
+    @Test public void deathAndRetargetShowNothing()
     {
         NPC melee = select(NpcID.RAIDS_VANGUARD_MELEE);
-        health.update();
-        NPC add = select(5);
-        when(add.getName()).thenReturn("Add");
-        when(add.getHealthRatio()).thenReturn(12);
-        health.update();
-        assertEquals("Add", health.target().name);
-        assertEquals(88, health.boss().hp);
-        when(player.getInteracting()).thenReturn(melee);
-        health.update();
-        health.onDeath(melee);
-        when(melee.getId()).thenReturn(-1);
-        when(player.getInteracting()).thenReturn(null);
-        health.update();
-        assertEquals("Add", health.target().name);
-        assertEquals(0, health.boss().hp);
-        assertEquals(160, health.boss().max);
-        for (int i = 0; i < 12; i++) health.update();
-        assertEquals(0, health.boss().hp);
-        health.update();
-        assertNull(health.boss());
-        assertNull(health.previous(0));
-        assertNull(health.target());
-    }
-
-    @Test public void simultaneousDeathAndRetargetNeverPushAnOldBossToTheRight()
-    {
-        NPC melee = select(NpcID.RAIDS_VANGUARD_MELEE);
+        when(melee.getHealthRatio()).thenReturn(1);
         health.update();
         health.onDeath(melee);
         select(NpcID.RAIDS_VANGUARD_MAGIC);
-        hud(NpcID.RAIDS_VANGUARD_MAGIC, "Vanguard", 139, 160);
         health.update();
-        assertEquals("Magic Vanguard", health.boss().name);
-        assertEquals(139, health.boss().hp);
-        assertNull(health.target());
-        assertNull(health.previous(0));
+        assertNothingShown();
+        // A despawned form can lose its ID while the player still faces it.
+        when(client.getVarbitValue(VarbitID.HPBAR_HUD_BOSS)).thenReturn(0);
+        when(melee.getId()).thenReturn(-1);
+        when(melee.getHealthRatio()).thenReturn(0);
+        when(player.getInteracting()).thenReturn(melee);
+        health.update();
+        assertNothingShown();
+        health.onDeath(melee);
+        when(player.getInteracting()).thenReturn(null);
+        health.update();
+        assertNothingShown();
+    }
+
+    @Test public void anotherTargetAndTheNextBossStillWork()
+    {
+        select(NpcID.RAIDS_VANGUARD_MELEE);
+        health.update();
+        assertNothingShown();
+        NPC other = select(5);
+        when(other.getName()).thenReturn("Other");
+        when(other.getHealthRatio()).thenReturn(12);
+        health.update();
+        assertNull(health.boss());
+        assertEquals("Other", health.target().name);
+        when(player.getInteracting()).thenReturn(null);
+        hud(NpcID.COWBOSS, "Brutus", 41, 58);
+        health.update();
+        assertEquals("Brutus", health.boss().name);
+        assertEquals(41, health.boss().hp);
+        assertTrue(health.canReplaceNative());
     }
 
     @Test public void onlyMatchingVisibleLiveReadingCanReplaceAnOrdinaryHud()
