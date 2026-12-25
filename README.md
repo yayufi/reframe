@@ -10,9 +10,9 @@ Special thanks to RuneLite community member **[RuneNexusGroup](https://www.youtu
 
 > **Tip from the Reframe devs**
 >
-> Shift + right-click an overlay and select **Overlay Origin → Minimap**.
+> Shift + right-click an overlay and select **Overlay Origin**. Choose whichever is closest to your overlay — **Minimap**, **Sidepanel** or **Chatbox**.
 >
-> Repeat for each overlay you want to follow the game frame. RuneLite saves your layout per profile.
+> This keeps your overlays in position as you resize the game. RuneLite saves your layout per profile.
 >
 > To skip the green anchor boxes, release **Alt** before the mouse button, then set the origin.
 
