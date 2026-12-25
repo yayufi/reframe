@@ -27,7 +27,7 @@ We'd like to thank everyone who has helped with testing and feedback so far.
 
 <img src="docs/Modern.png" alt="Brutus in Resizable Modern on Sand, with cryptic clue solutions to the left of the game frame and boosts to the right" width="760">
 
-<img src="docs/Modern-Clear-View.png" alt="Clear View on Walnut with the Crystalline Dragon in the Gauntlet, chat and resources below the game, and the minimap and prayers on the right" width="760">
+<img src="docs/Modern-Clear-View.png" alt="Fighting a Crystalline Wolf in the Gauntlet with Clear View on Espresso. Chat and supplies float below the game, with the minimap and inventory on the right." width="760">
 
 Enable **Clear View** to move the native UI outside the game.
 
