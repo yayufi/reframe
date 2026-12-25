@@ -28,13 +28,15 @@ Reframe supports both **Resizable Classic** and **Resizable Modern**. Leave your
 
 <img src="docs/Vertical-map.webp" alt="Reframe 1.0.1 on Black with a portrait map on the left, Quest Helper on the right and floating overlays below the game" width="760">
 
-<img src="docs/Modern-Clear-View.png" alt="Fighting a Crystalline Wolf in the Gauntlet with Clear View on Espresso. Chat and supplies float below the game, with the minimap and inventory on the right." width="760">
-
-Enable **Clear View** to move the native UI outside the game.
-
 <img src="docs/Framed-layout.webp" alt="A stone header spans the game and both side panels in Lumbridge, with Quest Helper on the left and boosts on the right" width="760">
 
 *The health and XP overlays shown above the game are from an earlier version of Reframe.*
+
+## Clear View
+
+Enable **Clear View** to move the UI outside the game.
+
+<img src="docs/Modern-Clear-View.png" alt="Fighting a Crystalline Wolf in the Gauntlet with Clear View on Espresso. Chat and supplies float below the game, with the minimap and inventory on the right." width="760">
 
 ## Large bank
 
