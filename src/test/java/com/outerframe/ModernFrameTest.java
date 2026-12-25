@@ -26,6 +26,7 @@ public class ModernFrameTest
         @Override public boolean showMapPanel() { return dock; }
         @Override public boolean verticalMap() { return portrait; }
         @Override public boolean invertMapSide() { return invert; }
+        @Override public boolean topPanel() { return true; }
         @Override public boolean transparentBar() { return !opaque; }
         @Override public boolean leftPanel() { return panels; }
         @Override public boolean rightPanel() { return panels; }

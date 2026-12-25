@@ -29,7 +29,7 @@ The Classic Fixed-style frame is 765 × 503 logical pixels, including a 512 × 3
 
 ## Combat & XP bar and overlay panels
 
-The **Combat & XP bar** starts on with a transparent background and virtual levels enabled. A **~** marks estimated HP. Keep **Show boss health overlay** enabled in OSRS for exact boss HP. Reframe leaves special meters visible.
+The **Combat & XP bar** starts off. Turn it on in **General Settings**. It opens with a transparent background and virtual levels enabled. A **~** marks estimated HP. Keep **Show boss health overlay** enabled in OSRS for exact boss HP. Reframe leaves special meters visible.
 
 Click above the minimap to track recent skills, one skill or Total XP. Recent skills stay visible for 12 seconds by default. The **×** clears XP without clearing targets.
 
@@ -37,7 +37,7 @@ The left, right and bottom **Overlay Panels** are optional. Each works with the 
 
 ## World map
 
-Under **Map Options**, turn on **Enable Reframe's Map**. For a dock, also turn on **Docked Map → Enable Docked Map**. Both start off on new profiles.
+Under **Map Options**, turn on **Enable Reframe's Map**. For a dock, also turn on **Enable Docked Map** lower in the same section. Both start off on new profiles.
 
 | Game layout | Frame size | Enable Docked Map | When you close the map |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ In **Fixed Mode** and **Fixed-style**, the regular map fits the 3D view above ch
 
 - **Map hotkey** opens your preferred view or closes either view. The shortcut settings stay visible when the map is off, but only work when you enable the map. Choose an unused combination. OSRS can use **Ctrl+M** for special maps. A modifier by itself does nothing, and Esc is reserved for closing. While typing in map search or an active input prompt, ordinary letters go to the text field.
 - **Use OSRS globe** makes a left-click on the globe beside the minimap open Reframe’s map. The game's right-click menu keeps its entries. Choose **Floating World Map** or **Fullscreen World Map** to open that view directly. Other actions, including Ground Markers, pass through to their owners. Modified clicks and plugin callbacks pass through as well. Disable this option to leave both map entries to the game. Your previous setting carries over.
-- **Full-frame map** opens the map over the whole game frame by default, including chat, inventory and the Clear View panel. The surrounding margins stay visible. This applies to the panel button, hotkey and OSRS globe shortcut.
+- **Open in fullscreen** opens the map over the whole game frame by default, including chat, inventory and the Clear View panel. The surrounding margins stay visible. This applies to the panel button, hotkey and OSRS globe shortcut.
 - **Default zoom** applies to **Reset Zoom**, **Center Map** and leaving either large view. The range is 1 to 9 and the default is 6.
 
 ### Floating map
@@ -91,7 +91,7 @@ The **You** and **Route** arrows and pins such as Quest Helper and clues move cl
 
 ### Position the docked map
 
-Select **Resizable - Classic Layout** or **Resizable - Modern Layout** in game, choose an active **Frame size** and open **Docked Map**. Turn on **Enable Docked Map** and choose a side with the two layout checkboxes.
+Select **Resizable - Classic Layout** or **Resizable - Modern Layout** in game, choose an active **Frame size** and open **Map Options**. Turn on **Enable Docked Map** and choose a side with the two layout checkboxes.
 
 | Portrait mode | Switch sides | Starting position |
 | --- | --- | --- |
@@ -102,15 +102,15 @@ Select **Resizable - Classic Layout** or **Resizable - Modern Layout** in game, 
 
 | Setting | Effect |
 | --- | --- |
-| Panel padding | Gap between the game and the docked map, from 0 to 256 px. The default is 0 px. A previously saved value takes priority. Try 48 px at 110% game scale for a row of infoboxes. |
+| Dock padding | Gap between the game and the docked map, from 0 to 256 px. The default is 0 px. A previously saved value takes priority. Try 48 px at 110% game scale for a row of infoboxes. |
 | Fill padding | Turn the gap into a panel for overlays. |
 | Fill panel corners | Extend the horizontal map across the side panels’ width in place of the compass design. Both fill options leave Resizable maps unchanged. |
-| Panel size | **Compact** (default) follows the game width or height. **Fill to edge** extends the panel to the edge of the game canvas. **Resizable** lets you position and size the map yourself. |
+| Dock size | **Compact** (default) follows the game width or height. **Fill to edge** extends the dock to the edge of the game canvas. **Resizable** lets you position and size the map yourself. |
 | Lock position and size | Keeps the Resizable window in place and prevents edge and corner resizing. Panning, zooming and the controls still work. Starts off. |
 
 RuneLite and Dink screenshots automatically include the visible docked map. Minimizing or expanding it leaves the map, compass pad and **+** button out of the capture. Screenshots still cover the entire canvas.
 
-**Move and resize.** Choose **Panel size → Resizable** and leave **Lock position and size** off. The map starts at the Compact position for the selected side and padding.
+**Move and resize.** Choose **Dock size → Resizable** and leave **Lock position and size** off. The map starts at the Compact position for the selected side and padding.
 
 - Drag the **dotted grip on the top border** to move the map within the RuneLite game canvas.
 - Drag an edge to change one dimension or a corner to change both. To resize from the top, grab the border on either side of the dotted grip. The minimum size is 320 × 200 in horizontal view and 320 × 270 in **Portrait mode**.
@@ -153,7 +153,7 @@ On an illustration, a wide button with a green crosshair and sky blue text fills
 
 ## Finding a dungeon entrance
 
-Left-click a linked dungeon icon or choose a dungeon from search. Right-click the map terrain to move one map closer to the surface. The entrance icon turns gold if it is visible. Hover over it for the name. **Map Icons** filters still apply. The result depends on the area in the center of the map, even if your character is far away. Right-drag pans without going up.
+Left-click a linked dungeon icon or choose a dungeon from search. Right-click the map terrain to move one map closer to the surface. The icon you came through is ringed and named in both directions, as if you were hovering over it. It stays while you pan or zoom. Hover over it and move away, choose something else or return to your character to clear it. **Map Icons** filters still apply. The result depends on the area in the center of the map, even if your character is far away. Right-drag pans without going up.
 
 1. Search for **Asgarnia Ice Cave** and select it. Right-click once to see the surface entrance near Mudskipper Point.
 2. Try **Mor Ul Rek**. One right-click takes you to Karamja Dungeon. Another takes you to the volcano entrance.

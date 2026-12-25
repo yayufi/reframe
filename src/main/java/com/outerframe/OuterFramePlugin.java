@@ -48,7 +48,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 @PluginDescriptor(
     name = "Reframe",
     internalName = "reframe",
-    description = "Frame the Classic or Modern layout and place<br>RuneLite overlays outside the game screen.",
+    description = "Adds space for overlays outside the game frame.",
     tags = {
         "fixed", "mode", "classic", "hybrid", "ui", "hud", "viewport", "view", "center", "centre",
         "margins", "overlay", "overlays", "infobox", "letterbox", "layout", "compact", "resize",
@@ -67,6 +67,11 @@ public class OuterFramePlugin extends Plugin
         .append("Shift + right-click an overlay and select ")
         .append(ChatColorType.HIGHLIGHT).append("Overlay Origin -> Minimap")
         .append(ChatColorType.NORMAL).append(".")
+        .build();
+
+    private static final String UPDATE_NOTICE = new ChatMessageBuilder()
+        .append(ChatColorType.HIGHLIGHT).append("[Reframe]")
+        .append(ChatColorType.NORMAL).append(" A game update changed the interface, so Reframe's layout is paused until the plugin is updated.")
         .build();
 
     // Revision 243. CHAT_VIEW indexes these seven buttons. Collapsed chat
@@ -97,6 +102,7 @@ public class OuterFramePlugin extends Plugin
     private volatile boolean enabled;
     private volatile boolean menuOpen;
     private volatile int tipTicks;
+    private volatile boolean updateNoticed;
     private final MarginOverlay background = new MarginOverlay(() -> frame, () -> client,
         () -> layout != null && layout.expanded(), () -> layout != null && layout.tallScene(), () -> pinned);
     private final MarginInput input = new MarginInput(() -> frame, () -> menuOpen, () -> hud);
@@ -258,6 +264,7 @@ public class OuterFramePlugin extends Plugin
         pinned = new PinnedMapHost(this::openMap, config.pinnedMap());
         scaling = new NativeScale(client, mouse, configs.getConfig(StretchedModeConfig.class));
         tipTicks = 2;
+        updateNoticed = false;
         enabled = true;
         overlays.add(background);
         mouse.registerMouseListener(input);
@@ -296,6 +303,7 @@ public class OuterFramePlugin extends Plugin
         clientThread.invokeLater(() ->
         {
             resetHud();
+            background.release();
             if (layout != null)
             {
                 layout.release();
@@ -448,7 +456,8 @@ public class OuterFramePlugin extends Plugin
         {
             hud.tick();
         }
-        if (!enabled || tipTicks == 0 || client.getGameState() != GameState.LOGGED_IN)
+        boolean paused = !updateNoticed && !mapOnly && layout != null && layout.pausedByUpdate();
+        if (!enabled || tipTicks == 0 && !paused || client.getGameState() != GameState.LOGGED_IN)
         {
             return;
         }
@@ -461,20 +470,32 @@ public class OuterFramePlugin extends Plugin
         {
             return;
         }
+        if (paused)
+        {
+            // Once per start. The tip can wait for a later tick.
+            updateNoticed = post(UPDATE_NOTICE);
+            return;
+        }
         if (--tipTicks > 0 || Boolean.parseBoolean(configs.getConfiguration(OuterFrameConfig.GROUP, TIP_SEEN)))
         {
             return;
         }
 
-        // A local console line. Don't post a chat event for Chat History to replay on a hop.
-        MessageNode line = client.addChatMessage(ChatMessageType.CONSOLE, "", OVERLAY_TIP, null, false);
-        if (line == null)
+        if (!post(OVERLAY_TIP))
         {
             tipTicks = 1;
             return;
         }
-        line.setRuneLiteFormatMessage(OVERLAY_TIP);
         configs.setConfiguration(OuterFrameConfig.GROUP, TIP_SEEN, true);
+    }
+
+    // A local console line. Don't post a chat event for Chat History to replay on a hop.
+    private boolean post(String message)
+    {
+        MessageNode line = client.addChatMessage(ChatMessageType.CONSOLE, "", message, null, false);
+        if (line == null) return false;
+        line.setRuneLiteFormatMessage(message);
+        return true;
     }
 
     @Subscribe

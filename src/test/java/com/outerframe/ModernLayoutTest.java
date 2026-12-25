@@ -23,8 +23,10 @@ public class ModernLayoutTest
     private final Root control = new Root(true);
     private final Root scene = new Root(false);
     private OuterFrameConfig.FrameStyle style = OuterFrameConfig.FrameStyle.NATIVE;
+    private boolean combatBar;
     private final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig()
     {
+        @Override public boolean topPanel() { return combatBar; }
         @Override public FrameStyle frameStyle() { return style; }
         @Override public Preset preset() { return Preset.MEDIUM; }
     });
@@ -127,7 +129,7 @@ public class ModernLayoutTest
         assertNull(layout.update());
         layout.invalidate();
         when(scene.widget.getParentId()).thenReturn(ToplevelPreEoc.GAMEFRAME);
-        when(client.getRevision()).thenReturn(244);
+        when(client.getRevision()).thenReturn(242);
         assertNull(layout.update());
         verify(game.widget, never()).revalidate();
         verify(control.widget, never()).revalidate();
@@ -178,6 +180,7 @@ public class ModernLayoutTest
         side.sprite = 62;
         when(client.getWidget(ToplevelOsrsStretch.MINIMAP)).thenReturn(mask.widget);
         when(client.getWidget(ToplevelOsrsStretch.SIDE_BACKGROUND)).thenReturn(side.widget);
+        combatBar = true;
         style = OuterFrameConfig.FrameStyle.FIXED_STYLE;
         Frame preview = layout.update();
         assertTrue(layout.fixedStyle());

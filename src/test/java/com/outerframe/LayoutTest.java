@@ -158,7 +158,9 @@ public class LayoutTest
         final Root control = new Root(true);
         final Root world = new Root(false);
         final Widget vp = world.widget;
+        boolean combatBar;
         final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig() {
+            @Override public boolean topPanel() { return combatBar; }
             @Override public FrameStyle frameStyle() { return FrameStyle.FIXED_STYLE; }
         });
 
@@ -253,14 +255,15 @@ public class LayoutTest
     }
 
     @Test
-    public void unknownRevisionLeavesWidgetsAlone()
+    public void olderRevisionLeavesWidgetsAlone()
     {
-        for (int revision : new int[]{0, 242, 244})
+        for (int revision : new int[]{0, 200, 242})
         {
             Scene s = new Scene();
             when(s.client.getRevision()).thenReturn(revision);
             assertNull(s.layout.update());
             assertNull(s.layout.update());
+            assertFalse(s.layout.pausedByUpdate());
             verify(s.client, never()).getWidget(anyInt());
             verify(s.game.widget, never()).revalidate();
             verify(s.control.widget, never()).revalidate();
@@ -269,12 +272,116 @@ public class LayoutTest
     }
 
     @Test
+    public void newerRevisionRunsWhileTheInterfaceStillMatches()
+    {
+        Scene s = new Scene();
+        when(s.client.getRevision()).thenReturn(251);
+        Frame f = s.layout.update();
+        assertNotNull(f);
+        assertSame(f, s.layout.update());
+        assertFalse(s.layout.pausedByUpdate());
+        verify(s.client, times(1)).runScript(904, ToplevelOsrsStretch.CONTROL, 1130);
+        // Turning it off must still hand the native layout back.
+        s.layout.release();
+        assertEquals(1, s.game.wm);
+        assertEquals(1, s.control.hm);
+        verify(s.client, times(2)).runScript(904, ToplevelOsrsStretch.CONTROL, 1130);
+    }
+
+    @Test
+    public void newerRevisionWithAChangedInterfacePausesWithoutTouchingIt()
+    {
+        Scene s = new Scene();
+        when(s.client.getRevision()).thenReturn(251);
+        when(s.control.widget.getOnLoadListener()).thenReturn(new Object[]{901, -2147483645, 1130, 7});
+        assertNull(s.layout.update());
+        assertNull(s.layout.update());
+        assertTrue(s.layout.pausedByUpdate());
+        verify(s.game.widget, never()).revalidate();
+        verify(s.client, never()).runScript(any(Object[].class));
+        // The same failure on the checked revision isn't a game update.
+        when(s.client.getRevision()).thenReturn(243);
+        assertFalse(s.layout.pausedByUpdate());
+    }
+
+    @Test
+    public void newerRevisionWithAFailingScriptRestoresTheBounds()
+    {
+        Scene s = new Scene();
+        when(s.client.getRevision()).thenReturn(251);
+        doThrow(new IllegalStateException("changed")).when(s.client).runScript(any(Object[].class));
+        assertNull(s.layout.update());
+        assertTrue(s.layout.pausedByUpdate());
+        assertEquals(1, s.game.wm);
+        assertEquals(1, s.control.hm);
+        // Recovery restores the bounds without running the failed script again.
+        verify(s.client, times(1)).runScript(any(Object[].class));
+        clearInvocations(s.client);
+        assertNull(s.layout.update());
+        verify(s.client, never()).runScript(any(Object[].class));
+        // A retry that works must hand the native layout back as usual.
+        doNothing().when(s.client).runScript(any(Object[].class));
+        s.layout.invalidate();
+        assertNotNull(s.layout.update());
+        s.layout.release();
+        verify(s.client, times(2)).runScript(904, ToplevelOsrsStretch.CONTROL, 1130);
+    }
+
+    @Test
+    public void newerRevisionReportsAnInterfaceThatNeverLoads()
+    {
+        for (int part = 0; part < 4; part++)
+        {
+            Scene s = new Scene();
+            when(s.client.getRevision()).thenReturn(251);
+            when(s.client.getTickCount()).thenReturn(100);
+            if (part == 0) when(s.client.getWidget(ToplevelOsrsStretch.GAMEFRAME)).thenReturn(null);
+            if (part == 1) when(s.client.getWidget(ToplevelOsrsStretch.CONTROL)).thenReturn(null);
+            if (part == 2) when(s.client.getWidget(ToplevelOsrsStretch.VIEWPORT)).thenReturn(null);
+            if (part == 3) when(s.control.widget.getOnLoadListener()).thenReturn(null);
+            assertNull(s.layout.update());
+            assertFalse(s.layout.pausedByUpdate());
+            when(s.client.getTickCount()).thenReturn(109);
+            // Crossing a region reloads the layout, but doesn't restart the wait.
+            s.layout.invalidate();
+            assertNull(s.layout.update());
+            assertFalse(s.layout.pausedByUpdate());
+            when(s.client.getTickCount()).thenReturn(110);
+            assertTrue(s.layout.pausedByUpdate());
+            when(s.client.getRevision()).thenReturn(243);
+            assertFalse(s.layout.pausedByUpdate());
+            when(s.client.getRevision()).thenReturn(251);
+            verify(s.game.widget, never()).revalidate();
+            verify(s.client, never()).runScript(any(Object[].class));
+            // An interface that turns up late still gets its frame.
+            when(s.client.getWidget(ToplevelOsrsStretch.GAMEFRAME)).thenReturn(s.game.widget);
+            when(s.client.getWidget(ToplevelOsrsStretch.CONTROL)).thenReturn(s.control.widget);
+            when(s.client.getWidget(ToplevelOsrsStretch.VIEWPORT)).thenReturn(s.vp);
+            when(s.control.widget.getOnLoadListener()).thenReturn(new Object[]{901, -2147483645, 1130});
+            assertNotNull(s.layout.update());
+            assertFalse(s.layout.pausedByUpdate());
+        }
+    }
+
+    @Test
+    public void hiddenInterfaceIsNotReportedAsAGameUpdate()
+    {
+        Scene s = new Scene();
+        when(s.client.getRevision()).thenReturn(251);
+        when(s.game.widget.isHidden()).thenReturn(true);
+        assertNull(s.layout.update());
+        when(s.client.getTickCount()).thenReturn(500);
+        assertNull(s.layout.update());
+        assertFalse(s.layout.pausedByUpdate());
+    }
+
+    @Test
     public void changingRevisionRestoresBoundsWithoutCallingUnknownScripts()
     {
         Scene s = new Scene();
         assertNotNull(s.layout.update());
         clearInvocations(s.client);
-        when(s.client.getRevision()).thenReturn(244);
+        when(s.client.getRevision()).thenReturn(242);
         assertNull(s.layout.update());
         assertEquals(1, s.game.wm);
         assertEquals(1, s.control.hm);
@@ -285,6 +392,7 @@ public class LayoutTest
     public void noResizeChurnAndRestoreOnDisable()
     {
         Scene s = new Scene();
+        s.combatBar = true;
         Frame first = s.layout.update();
         assertEquals(441, first.x);
         // Center the 36px transparent header and 503px game together.

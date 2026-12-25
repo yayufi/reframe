@@ -97,7 +97,7 @@ public class PinnedMapHostTest
         ConfigDescriptor desc = manager.getConfigDescriptor(defaults);
         assertEquals("outerframe", desc.getGroup().value());
         var sections = List.copyOf(desc.getSections());
-        assertEquals(5, sections.size());
+        assertEquals(4, sections.size());
         assertEquals("generalSettings", sections.get(0).getKey());
         assertEquals("General Settings", sections.get(0).getSection().name());
         assertFalse(sections.get(0).getSection().closedByDefault());
@@ -105,10 +105,8 @@ public class PinnedMapHostTest
         assertEquals("Fixed-style Options", sections.get(1).getSection().name());
         assertEquals("map", sections.get(2).getKey());
         assertEquals("Map Options", sections.get(2).getSection().name());
-        assertEquals("mapPanelLayout", sections.get(3).getKey());
-        assertEquals("Docked Map", sections.get(3).getSection().name());
-        assertEquals("extraPanels", sections.get(4).getKey());
-        assertEquals("Overlay Panels", sections.get(4).getSection().name());
+        assertEquals("extraPanels", sections.get(3).getKey());
+        assertEquals("Overlay Panels", sections.get(3).getSection().name());
         sections.stream().skip(1).forEach(s -> assertTrue(s.getSection().closedByDefault()));
         Set<String> keys = new HashSet<>();
         Map<String, List<String>> visible = new HashMap<>();
@@ -126,9 +124,8 @@ public class PinnedMapHostTest
                 "bankSpacing", "topPanel", "transparentBar", "showVirtualLevels", "xpTimeout"),
             "fixedStyleOptions", List.of("largeBank", "allowChatMinimization"),
             "map", List.of(OuterFrameConfig.MAP_OPT_IN, "mapHotkey", "globeExpands", "fullScreenDefault",
-                "zoomSpacing", "defaultZoom", "routeNote"),
-            "mapPanelLayout", List.of("pinMapStrip", "verticalMap", "invertMapSide",
-                "mapGap", "fillGap", "fillPanelCorners", "mapSizing", "lockMapSize"),
+                "zoomSpacing", "defaultZoom", "routeNote", "dockHeading", "pinMapStrip", "verticalMap",
+                "invertMapSide", "mapGap", "fillGap", "fillPanelCorners", "mapSizing", "lockMapSize"),
             "extraPanels", List.of("leftPanel", "rightPanel", "bottomPanel", "clearViewPanel",
                 "panelBackground")),
             visible);
@@ -157,7 +154,7 @@ public class PinnedMapHostTest
         assertEquals(OuterFrameConfig.MapSizing.FIT, defaults.mapSizing());
         assertFalse(defaults.verticalMap());
         assertFalse(defaults.invertMapSide());
-        assertTrue(defaults.topPanel());
+        assertFalse(defaults.topPanel());
         assertTrue(defaults.transparentBar());
         assertTrue(defaults.showVirtualLevels());
         assertEquals(12, defaults.xpTimeout());

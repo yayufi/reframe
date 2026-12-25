@@ -2,6 +2,16 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
+## 1.0.1
+
+- Improved performance with side panels and Clear View. Reframe now saves the frame artwork instead of redrawing it every frame.
+- The map checks unfinished quests a few at a time and no longer rechecks finished ones.
+- Reframe now stays on after most game updates. If an update changes the interface it depends on, the layout pauses and a chat message tells you.
+- The map now rings and names the entrance you just used, as if you were hovering over it. It works both when you go into a dungeon and when you right-click to go back.
+- **Docked Map** settings are now under their own heading in **Map Options**, so everything for the map is in one place. **Panel padding** and **Panel size** are now **Dock padding** and **Dock size**, and **Full-frame map** is now **Open in fullscreen**. Your saved settings carry over.
+- The **Combat & XP bar** is now off by default for new profiles. Existing profiles keep their current setting.
+- Reframe has a new icon and a shorter Plugin Hub description.
+
 ## 1.0.0
 
 - Fixed an issue that let tile highlights and resource icons appear outside the game frame.

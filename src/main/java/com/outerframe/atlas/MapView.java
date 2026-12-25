@@ -61,6 +61,10 @@ class MapView extends JComponent {
         default Point2D iconCenter(Poi poi, MapView projection) {
             return null;
         }
+
+        default Poi entranceNear(WorldPoint at, boolean known, MapView projection) {
+            return null;
+        }
     }
 
     @RequiredArgsConstructor
@@ -171,12 +175,42 @@ class MapView extends JComponent {
     // Decide the gesture only after a possible pan has ended.
     boolean rightPressed;
     int pressedButton;
-    // A return to an entrance is a visual cue only. Selection also paints a name and links.
-    private WorldPoint highlightedEntrance;
+    // The doorway just used looks hovered until the mouse visits it or the view moves on. It is not
+    // a selection, which would also paint links.
+    WorldPoint entrance;
+    /** The icon there, found again every frame since filters can hide it; null when none is shown. */
+    private Poi entranceIcon;
+    private boolean entranceVisited;
+    /** The spot itself is a listed place, such as a raid, so its icon needs no link of its own. */
+    private boolean entranceKnown;
 
-    boolean highlightsEntrance(MapData.Icon icon) {
-        return highlightedEntrance != null && icon.map == map && highlightedEntrance.getPlane() == plane
-            && highlightedEntrance.equals(icon.drawn);
+    Poi entranceIcon() {
+        return entranceIcon;
+    }
+
+    void findEntrance() {
+        var at = entrance;
+        entranceIcon = at == null || !showsLandmarks() || at.getPlane() != plane ? null
+            : fromLayers(layer -> layer.entranceNear(at, entranceKnown, this));
+    }
+
+    /** After moving the view, which clears the last one. */
+    private void highlightEntrance(WorldPoint at, boolean known) {
+        entrance = at;
+        entranceKnown = known;
+        entranceIcon = null;
+        entranceVisited = false;
+        repaint();
+    }
+
+    /** Hovering it and moving off ends the highlight, just as it ends a real hover. */
+    private void visitEntrance(Poi under) {
+        if (entrance == null || entranceIcon == null) return;
+        if (under == entranceIcon) entranceVisited = true;
+        else if (entranceVisited) {
+            entrance = null;
+            repaint();
+        }
     }
 
     boolean canAscend() {
@@ -345,6 +379,7 @@ class MapView extends JComponent {
             }
 
             public void mouseExited(MouseEvent e) {
+                visitEntrance(null);
                 if (hovered != null || hoveredControl != null) {
                     hovered = null;
                     hoveredControl = null;
@@ -447,7 +482,7 @@ class MapView extends JComponent {
 
     void setMaps(BaseMaps maps) {
         boolean first = map == null;
-        if (this.maps != maps) highlightedEntrance = null;
+        if (this.maps != maps) entrance = null;
         this.maps = maps;
         var current = map == null ? null : maps.byId(map.id);
         map = current != null ? current : maps.surface();
@@ -526,14 +561,14 @@ class MapView extends JComponent {
         }
         this.following = following;
         if (context != null) stateChanged.run();
-        if (following) highlightedEntrance = null;
+        if (following) entrance = null;
         if (following && player != null) {
             follow();
         }
     }
 
     void setPlane(int plane) {
-        if (plane != this.plane) highlightedEntrance = null;
+        if (plane != this.plane) entrance = null;
         this.plane = max(0, min(3, plane));
         repaint();
     }
@@ -548,7 +583,7 @@ class MapView extends JComponent {
     }
 
     void showMap(BaseMap map, WorldPoint focus, double zoomLevel) {
-        highlightedEntrance = null;
+        entrance = null;
         boolean changed = map != this.map;
         this.map = map;
         if (focus != null) {
@@ -579,8 +614,8 @@ class MapView extends JComponent {
     }
 
     void select(Poi poi) {
-        if (poi == selected && highlightedEntrance == null) return;
-        highlightedEntrance = null;
+        if (poi == selected && entrance == null) return;
+        entrance = null;
         selected = poi;
         repaint();
     }
@@ -659,7 +694,7 @@ class MapView extends JComponent {
         pressedControl = hoveredControl = playerArrow = routeArrow = centerButton = null;
         routeFlag = null;
         hovered = selected = null;
-        highlightedEntrance = null;
+        entrance = null;
         drawn = new ArrayList<>();
         controls = List.of();
         setToolTipText(null);
@@ -686,7 +721,7 @@ class MapView extends JComponent {
         plane = position.getPlane();
         map = destination;
         jumpOrAnimate(true, position.getX() + .5, position.getY() + .5, getWidth() >= 1050 ? 3 : 2);
-        if (highlightIcon) highlightedEntrance = position;
+        if (highlightIcon) highlightEntrance(position, true);
         stateChanged.run();
     }
 
@@ -729,7 +764,7 @@ class MapView extends JComponent {
     }
 
     void jumpToPlayer() {
-        highlightedEntrance = null;
+        entrance = null;
         if (context != null) {
             following = true;
             clearPresentation();
@@ -952,7 +987,7 @@ class MapView extends JComponent {
     void stop() {
         router = null;
         routeClear = null;
-        highlightedEntrance = null;
+        entrance = null;
         animator.stop();
         toastTimer.stop();
         scaled.clear();
@@ -979,6 +1014,7 @@ class MapView extends JComponent {
                 return;
             }
             filter = new Filter();
+            findEntrance();
             var screen = g;
             g = (Graphics2D) g.create();
             paintTiles(g);
@@ -1002,8 +1038,10 @@ class MapView extends JComponent {
             }
             paintSpecial(g);
             paintPlayer(g);
-            if (hovered != null && hovered != selected) {
-                paintLabel(g, hovered);
+            // One name at a time: a real hover takes over from the entrance's.
+            var named = hovered != null ? hovered : entranceIcon;
+            if (named != null && named != selected) {
+                paintLabel(g, named);
             }
             if (showsLandmarks() && selected != null && selected.isOn(map)) {
                 paintLabel(g, selected);
@@ -1730,6 +1768,12 @@ class MapView extends JComponent {
         return new Point2D.Double(cx + dx * t, cy + dy * t);
     }
 
+    /** Keeps a name readable at the sides while its icon is in view, then slides it off with the icon. */
+    static double labelLeft(double x, int width, int viewWidth) {
+        double past = x < 0 ? x : max(0, x - viewWidth);
+        return past + max(2, min(viewWidth - width - 12, x - past - width / 2.0 - 5));
+    }
+
     void paintLabel(Graphics2D g, Poi poi) {
         if (!poi.isOn(map)) {
             return;
@@ -1742,7 +1786,7 @@ class MapView extends JComponent {
         var metrics = g.getFontMetrics();
         int width = metrics.stringWidth(poi.name);
         var back = upright(g, x, y - iconSize(zoom) * 0.62 - 4);
-        double left = back != null ? x - width / 2.0 - 5 : max(2, min(getWidth() - width - 12, x - width / 2.0 - 5));
+        double left = back != null ? x - width / 2.0 - 5 : labelLeft(x, width, getWidth());
         var box = new RoundRectangle2D.Double(left, y, width + 10, metrics.getHeight() + 4, 8, 8);
         g.setColor(LABEL_BACKGROUND);
         g.fill(box);
@@ -1973,6 +2017,7 @@ class MapView extends JComponent {
             setToolTipText(overControl == null ? null : overControl.tooltip);
         }
         var hit = overControl == null ? iconAt(p) : null;
+        visitEntrance(hit);
         if (hit != hovered) {
             hovered = hit;
             full = true;
@@ -2014,7 +2059,7 @@ class MapView extends JComponent {
         }
         // A consistent neighbourhood view leaves room to recognise the approach.
         showMap(door.outside, door.entrance, getWidth() >= 1050 ? 3 : 2);
-        highlightedEntrance = door.entrance;
+        highlightEntrance(door.entrance, false);
     }
 
     void goIn(Poi.Link inside) {
@@ -2023,13 +2068,15 @@ class MapView extends JComponent {
         hovered = null;
         drawn = new ArrayList<>();
         setFollowing(false);
+        var landing = shownOn(inside.map, inside.point);
         var area = areaOf(inside.map, inside.point);
         if (area != null) {
             showMap(inside.map, new WorldPoint((area[0] + area[2]) / 2, (area[1] + area[3]) / 2,
-                shownOn(inside.map, inside.point).getPlane()), fitZoom(area));
-            return;
+                landing.getPlane()), fitZoom(area));
+        } else {
+            showMap(inside.map, landing, max(targetZoom, playerZoom()));
         }
-        showMap(inside.map, shownOn(inside.map, inside.point), max(targetZoom, playerZoom()));
+        highlightEntrance(landing, false);
     }
 
     /** Walkable area around a point as {minX, minY, maxX, maxY}; null when unknown or too large. Set by the route feature. */

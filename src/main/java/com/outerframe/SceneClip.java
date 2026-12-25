@@ -64,16 +64,24 @@ public final class SceneClip
                 }
             }
             border(g, f, background, dock, sceneHeight == f.height);
-            if (client != null && (f.outsideHud || f.mode == PinnedMapHost.Mode.CLASSIC))
-            {
-                cameraBars(g, f, client, f.outsideHud ? width : FixedPanels.SCENE_WIDTH, height);
-            }
         }
         finally
         {
             g.setColor(color);
             g.setPaint(saved);
         }
+        cameraBars(g, f, client, height);
+    }
+
+    // The camera can change between frames, so these are never part of the stored margins.
+    static void cameraBars(Graphics2D g, Frame f, Client client, int height)
+    {
+        if (client == null || !f.outsideHud && f.mode != PinnedMapHost.Mode.CLASSIC) return;
+        Paint saved = g.getPaint();
+        Color color = g.getColor();
+        cameraBars(g, f, client, f.outsideHud ? f.sceneWidth : FixedPanels.SCENE_WIDTH, height);
+        g.setColor(color);
+        g.setPaint(saved);
     }
 
     // Work in the visible dock's logical coordinates, including fallback sides and custom sizes.

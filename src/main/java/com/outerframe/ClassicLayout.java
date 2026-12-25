@@ -20,10 +20,12 @@ final class ClassicLayout
 
     // OSRS revision 243. CONTROL's on-load script installs 904 as its resize handler.
     // The handler takes the CONTROL component ID and layout enum, then calls script 909.
-    // Review both the HUD and bank script contracts before adding another revision.
+    // Review both the HUD and bank script contracts before raising this. Newer revisions
+    // still run, but only while the interface matches everything this class checks.
     private static final int CHECKED_REVISION = 243;
     private static final int INIT_HUD = 901;
     private static final int RESIZE_HUD = 904;
+    private static final int LOADING_TICKS = 10;
 
     private enum Hud
     {
@@ -52,6 +54,9 @@ final class ClassicLayout
     private int viewWidth, viewHeight;
     private boolean dirty = true;
     private boolean fault;
+    private boolean resizeFailed;
+    private int reported;
+    private int missingSince = -1;
     private boolean largeBank;
     private boolean statusBars = true;
     private boolean allowMinimization;
@@ -79,6 +84,24 @@ final class ClassicLayout
     {
         dirty = true;
         fault = false;
+        resizeFailed = false;
+    }
+
+    /**
+     * A layout check failed, or the interface never finished loading, on a game version
+     * newer than the one this release was checked with.
+     */
+    boolean pausedByUpdate()
+    {
+        return (fault || missingSince >= 0 && client.getTickCount() - missingSince >= LOADING_TICKS)
+            && client.getRevision() > CHECKED_REVISION;
+    }
+
+    // Keep looking for the interface, but remember when the wait began.
+    private Frame missing()
+    {
+        if (missingSince < 0) missingSince = client.getTickCount();
+        return null;
     }
 
     void statusBars(boolean enabled)
@@ -118,6 +141,7 @@ final class ClassicLayout
             // Discard the previous dimensions even if its roots never finished loading.
             release();
             hud = current;
+            missingSince = -1;
             invalidate();
         }
         if (fault || hud == null || client.getGameState() != GameState.LOGGED_IN)
@@ -129,13 +153,20 @@ final class ClassicLayout
             return null;
         }
 
+        // Never guess about older interfaces. A newer one runs if it passes the checks below,
+        // so a weekly game update doesn't take the layout away until the next release.
         int revision = client.getRevision();
-        if (revision != CHECKED_REVISION)
+        if (revision < CHECKED_REVISION)
         {
-            LOG.warn("Reframe paused on OSRS revision {}. This version supports revision {}.", revision, CHECKED_REVISION);
+            LOG.warn("Reframe paused on OSRS revision {}. This version needs {} or later.", revision, CHECKED_REVISION);
             fault = true;
             release();
             return null;
+        }
+        if (revision > CHECKED_REVISION && revision != reported)
+        {
+            reported = revision;
+            LOG.info("Reframe was checked with OSRS revision {}. Running on {}.", CHECKED_REVISION, revision);
         }
 
         Widget root = client.getWidget(hud.game);
@@ -145,8 +176,14 @@ final class ClassicLayout
         {
             release();
         }
-        if (root == null || ctl == null || root.isHidden() || ctl.isHidden())
+        if (root == null || ctl == null)
         {
+            release();
+            return missing();
+        }
+        if (root.isHidden() || ctl.isHidden())
+        {
+            missingSince = -1;
             release();
             return null;
         }
@@ -189,6 +226,7 @@ final class ClassicLayout
         }
         if (target == null)
         {
+            missingSince = -1; // The window is too small, so nothing is waiting to load.
             release();
             return null;
         }
@@ -198,8 +236,9 @@ final class ClassicLayout
             Object[] init = ctl.getOnLoadListener();
             if (vp == null || init == null)
             {
-                return null; // The interface may still be loading.
+                return missing(); // The interface may still be loading.
             }
+            missingSince = -1;
             if (vp.getParentId() != hud.game || init.length != 3
                 || !Integer.valueOf(INIT_HUD).equals(init[0]) || !Integer.valueOf(hud.layout).equals(init[2]))
             {
@@ -274,7 +313,10 @@ final class ClassicLayout
 
     private void resizeHud()
     {
+        // Stays set if the script throws, so release() won't run it again.
+        resizeFailed = true;
         client.runScript(RESIZE_HUD, hud.control, hud.layout);
+        resizeFailed = false;
     }
 
     void release()
@@ -316,8 +358,8 @@ final class ClassicLayout
             {
                 prevControl.restore(controlLive);
             }
-            if (frameLive && controlLive && client.getGameState() == GameState.LOGGED_IN
-                && client.getRevision() == CHECKED_REVISION)
+            if (!resizeFailed && frameLive && controlLive && client.getGameState() == GameState.LOGGED_IN
+                && client.getRevision() >= CHECKED_REVISION)
             {
                 resizeHud();
             }

@@ -19,7 +19,7 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Reframe 1.0.0 - development client
+echo Reframe 1.0.1 - development client
 echo Run Test-Reframe.cmd to check the plugin without logging in.
 echo Framing requires OSRS revision 243.
 echo Use Resizable - Classic or Modern in game.
@@ -33,10 +33,10 @@ echo In Modern Fixed-style, transparent or minimized chat extends the scene behi
 echo Switch to Resizable Classic for the full fixed layout.
 echo Disable Letterbox and Fixed Resizable Hybrid.
 echo General Settings - Background offers Black, Espresso (default), Walnut and Sand.
-echo The margins stay solid. Panel padding defaults to 0 px.
+echo The margins stay solid. Dock padding defaults to 0 px.
 echo Panel background includes fine stone grain. Black stays solid.
 echo Overlay Panels work with or without a map.
-echo Combat ^& XP bar, Transparent bar and Show virtual levels default to on.
+echo Combat ^& XP bar is off by default. Turn it on in General Settings.
 echo XP display time defaults to 12 seconds. Enter 0 for no timeout.
 echo For the riveted header, turn off Transparent bar under Combat ^& XP bar.
 echo Enable a left or right overlay panel to see the faceted stars.

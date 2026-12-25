@@ -1,5 +1,9 @@
 # Reframe verification notes
 
+## 1.0.1 verification notes
+
+All 600 tests in 78 suites passed against RuneLite 1.13.10. New coverage includes the saved frame artwork, the highlighted map entrance, spreading quest checks over time, the pause after an incompatible game update and the regrouped map settings. These checks simulate the client and do not confirm live game behavior.
+
 ## 1.0.0 verification notes
 
 All 583 tests in 76 suites passed against RuneLite 1.13.10, both from source and from the packaged plugin JAR. Coverage includes frame style migration, switching between Classic and Modern, restoring Stretched Mode settings, banking, scene clipping, boss and target health, XP menu input, panel borders and map controls.
@@ -10,7 +14,7 @@ Separate offline checks passed 280 framed map scenarios, 3,744 rendered layout c
 
 The clean build passed 382 tests across 59 suites against RuneLite 1.13.10. Dock checks cover all four edges, the 45 × 45 restore target, hover and press states, trim, shadows, narrow gaps and resized panels.
 
-The cog tests open RuneLite’s configuration panel with missing dropdowns and check recovery from invalid values. A separate check preserved all 156 combinations of Classic scale, Background and Panel size.
+The cog tests open RuneLite’s configuration panel with missing dropdowns and check recovery from invalid values. A separate check preserved all 156 combinations of Classic scale, Background and Dock size.
 
 In a simulated client, RuneLite’s overlay renderer placed the standard boss health bar against the chat and minimap edges. The drag checks covered 240 sequences across 48 layouts. Eight separate checks confirmed that custom anchors stayed in place.
 
@@ -26,7 +30,7 @@ Reframe keeps the Plugin Hub ID `reframe` and the configuration group `outerfram
 
 The clean build with JDK 21, Gradle 8.10 and RuneLite 1.13.10 passed all 367 tests across 57 suites. The JAR contained 213 classes and 207 resources. Each resource matched its source file.
 
-The automated tests cover dropdown recovery, saved panel padding, the game and dock borders, overlay visibility, the one-time tip, map shortcuts, search, controls and navigation. They use simulated client state. RuneLite runs its own checks during Plugin Hub review.
+The automated tests cover dropdown recovery, saved dock padding, the game and dock borders, overlay visibility, the one-time tip, map shortcuts, search, controls and navigation. They use simulated client state. RuneLite runs its own checks during Plugin Hub review.
 
 ## Offline map checks
 
@@ -34,7 +38,7 @@ Separate checks using OSRS revision 243 and OpenRS2 cache snapshot 2807 passed 5
 
 ## Dungeon checks in game
 
-1. Click the Tombs of Amascut entrance on the surface map. Verify that it opens the lobby and that its exit returns to the pyramid on floor 1. Repeat with right-click. Check that only the entrance icon turns gold and that its name appears on hover.
+1. Click the Tombs of Amascut entrance on the surface map. Verify that it opens the lobby and that its exit returns to the pyramid on floor 1. Repeat with right-click. Check that the entrance is ringed and named, and that hovering over it and moving away clears it.
 2. Walk through the pyramid. Check the player, bank, raid icon and both doorways. Search for the bank, pan and press **Center Map**. Enter the raid and return to the lobby, then teleport away.
 3. Try both Stalker Den entrances. Check that each returns to its own entrance. Check Neypotzli separately via Cam Torum.
 4. Try Charred Dungeon, Sunbleak Cave, Minotaurs' Rest, Isle of Souls Dungeon and the Crumbling Tower basement. Click in and out, zoom and pan across room boundaries. Look for duplicates, missing ground or displaced icons.

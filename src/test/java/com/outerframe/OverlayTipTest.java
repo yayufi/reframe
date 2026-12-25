@@ -155,6 +155,23 @@ public class OverlayTipTest
         verify(node, times(2)).setRuneLiteFormatMessage(anyString());
     }
 
+    @Test public void updateNoticeAppearsOncePerStartAndKeepsTheTip() throws Exception
+    {
+        LayoutTest.Scene scene = new LayoutTest.Scene();
+        when(scene.client.getRevision()).thenReturn(251);
+        when(scene.control.widget.getOnLoadListener()).thenReturn(new Object[]{901});
+        ClassicLayout paused = scene.layout;
+        assertNull(paused.update());
+        java.lang.reflect.Field field = OuterFramePlugin.class.getDeclaredField("layout");
+        field.setAccessible(true);
+        field.set(plugin, paused);
+        ticks(5);
+        verify(client, times(1)).addChatMessage(eq(ChatMessageType.CONSOLE), eq(""),
+            contains("A game update changed the interface"), isNull(), eq(false));
+        assertTrue(seen.contains("main"));
+        verify(node, times(2)).setRuneLiteFormatMessage(anyString());
+    }
+
     @Test public void failedInsertionRetriesWithoutMarkingSeen()
     {
         when(client.addChatMessage(eq(ChatMessageType.CONSOLE), eq(""), anyString(), isNull(), eq(false)))

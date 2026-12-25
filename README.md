@@ -1,9 +1,9 @@
 # <img src="icon.png" alt="" width="40" height="40"> Reframe
 
 > [!CAUTION]
-> **December 24, 2026 — This guide previews Reframe 1.0.0, which is awaiting RuneLite review.**
+> **December 25, 2026 — This guide previews Reframe 1.0.1, which is awaiting RuneLite review.**
 
-**Drag RuneLite overlays outside the game frame.** Keep them in sight and out of the way.
+**Adds space for overlays outside the game frame.** Keep them in sight and out of the way.
 
 Reframe preserves the gold-standard **765 × 503** proportions Old School RuneScape was designed around, making precise clicks, gear swaps and prayer flicks feel second nature.
 
@@ -41,7 +41,7 @@ Leave your overlays floating or give them a panel of their own.
 
 ## Combat & XP bar
 
-Reframe also moves health and XP information off your screen.
+Enable the **Combat & XP bar** to move health and XP information off your screen.
 
 <img src="docs/Combat-bar.svg" alt="Eldric the Ice King at 367/600 HP alongside an Ice elemental at 0/40 HP, with Strength and Hitpoints XP on the right" width="760">
 
@@ -74,7 +74,7 @@ Have feedback or want Reframe to support your plugin? Message `yayufi` on Discor
 <details>
 <summary>Build and run locally</summary>
 
-Use JDK 17. Clone the repository or extract the complete source ZIP before launching. The first run downloads Gradle and RuneLite dependencies. The classic layout activates only on OSRS revision 243.
+Use JDK 17. Clone the repository or extract the complete source ZIP before launching. The first run downloads Gradle and RuneLite dependencies. This release was checked with OSRS revision 243. It keeps running on newer revisions while its interface checks pass.
 
 On Windows, run `Launch-Reframe.cmd` to open the development client or `Test-Reframe.cmd` to build and test without logging in.
 

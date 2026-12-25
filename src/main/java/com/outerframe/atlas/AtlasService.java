@@ -106,6 +106,8 @@ public final class AtlasService implements PinnedMapHost.Window {
     /** Counts starts and stops, so late callbacks of an earlier run do nothing. */
     final AtomicInteger life = new AtomicInteger();
     Unlocks unlocks;
+    /** The quest check under way, else null. Client thread. */
+    private Unlocks.QuestPass questPass;
     boolean unlocksDirty = true;
     int ticks, lastUnlockTick = -UNLOCK_TICKS, lastQuestTick = -QUEST_TICKS;
 
@@ -337,6 +339,7 @@ public final class AtlasService implements PinnedMapHost.Window {
         lastPlayer = approach = pendingPlayer = null;
         lastContext = pendingContext = null;
         unlocks = null;
+        questPass = null;
         unlocksDirty = true;
         watched = null;
         Arrays.fill(realLevels, 0);
@@ -517,18 +520,30 @@ public final class AtlasService implements PinnedMapHost.Window {
     }
 
     void updateUnlocks() {
-        boolean due = unlocksDirty && ticks - lastUnlockTick >= UNLOCK_TICKS || ticks - lastUnlockTick >= QUEST_TICKS;
         var reads = watched;
-        if (!due || reads == null || client.getGameState() != LOGGED_IN) {
+        if (reads == null || client.getGameState() != LOGGED_IN) {
             return;
         }
-        boolean quests = ticks - lastQuestTick >= QUEST_TICKS;
+        if (questPass != null && questPass.watched != reads) {
+            questPass = null;
+            lastQuestTick = ticks - QUEST_TICKS;
+        }
+        if (questPass == null && ticks - lastQuestTick >= QUEST_TICKS) {
+            questPass = new Unlocks.QuestPass(reads, unlocks);
+            lastQuestTick = ticks;
+        }
+        // Publish quests together, or the map would rebuild on every tick of a pass.
+        boolean quests = questPass != null && questPass.advance(client);
+        boolean due = unlocksDirty && ticks - lastUnlockTick >= UNLOCK_TICKS || ticks - lastUnlockTick >= QUEST_TICKS;
+        if (!due && !quests || unlocks == null && !quests) {
+            return;
+        }
         var previous = unlocks;
-        unlocks = Unlocks.capture(client, reads, unlocks, quests);
+        unlocks = Unlocks.capture(client, reads, previous, quests ? questPass : null);
         unlocksDirty = false;
         lastUnlockTick = ticks;
         if (quests) {
-            lastQuestTick = ticks;
+            questPass = null;
         }
         if (unlocks.equals(previous)) {
             // Varbits change all the time; rebuilding the detail card for nothing made the map stutter.
@@ -611,6 +626,7 @@ public final class AtlasService implements PinnedMapHost.Window {
             lastPlayer = approach = null;
             lastContext = null;
             unlocks = null;
+            questPass = null;
             marks = List.of();
             showGrave(null);
             screens(s -> {

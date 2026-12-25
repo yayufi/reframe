@@ -73,8 +73,44 @@ final class Unlocks {
         }
     }
 
-    /** Client thread only. Quests run a client script each, so unless {@code checkQuests} they come from {@code previous}. */
-    static Unlocks capture(Client client, Watched watched, Unlocks previous, boolean checkQuests) {
+    /**
+     * Reads quests a few per tick, since each one runs a client script. Finished quests stay finished, so they are
+     * not read again. The results are used only when the whole pass is done. Client thread only.
+     */
+    static final class QuestPass {
+        static final int PER_TICK = 20;
+        final Watched watched;
+        final Map<String, Boolean> quests = new HashMap<>(), started = new HashMap<>();
+        private final Queue<Quest> left = new ArrayDeque<>();
+
+        QuestPass(Watched watched, Unlocks known) {
+            this.watched = watched;
+            for (Quest quest : watched.quests) {
+                String name = quest.getName().toLowerCase(ROOT);
+                if (known != null && Boolean.TRUE.equals(known.quests.get(name))) {
+                    quests.put(name, true);
+                    started.put(name, true);
+                } else {
+                    left.add(quest);
+                }
+            }
+        }
+
+        /** Reads this tick's share; true when every quest is known. */
+        boolean advance(Client client) {
+            for (int i = 0; i < PER_TICK && !left.isEmpty(); i++) {
+                Quest quest = left.remove();
+                var state = quest.getState(client);
+                String name = quest.getName().toLowerCase(ROOT);
+                quests.put(name, state == QuestState.FINISHED);
+                started.put(name, state != QuestState.NOT_STARTED);
+            }
+            return left.isEmpty();
+        }
+    }
+
+    /** Client thread only. Quests come from a finished {@code pass}, or without one from {@code previous}. */
+    static Unlocks capture(Client client, Watched watched, Unlocks previous, QuestPass pass) {
         var unlocks = new Unlocks();
         for (Skill skill : Skill.values()) {
             if (!"Overall".equals(skill.getName())) {
@@ -88,14 +124,10 @@ final class Unlocks {
         if (player != null) {
             unlocks.levels.put("combat", player.getCombatLevel());
         }
-        if (checkQuests || previous == null) {
-            for (Quest quest : watched.quests) {
-                var state = quest.getState(client);
-                String name = quest.getName().toLowerCase(ROOT);
-                unlocks.quests.put(name, state == QuestState.FINISHED);
-                unlocks.started.put(name, state != QuestState.NOT_STARTED);
-            }
-        } else {
+        if (pass != null) {
+            unlocks.quests.putAll(pass.quests);
+            unlocks.started.putAll(pass.started);
+        } else if (previous != null) {
             unlocks.quests.putAll(previous.quests);
             unlocks.started.putAll(previous.started);
         }

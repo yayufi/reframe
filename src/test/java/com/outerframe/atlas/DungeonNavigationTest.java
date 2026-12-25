@@ -78,29 +78,31 @@ public class DungeonNavigationTest {
         });
     }
 
-    @Test public void returningFromADungeonHighlightsWithoutSelectingOrPinningALabel() throws Exception {
+    @Test public void goingInAndOutMarksTheDoorwayUntilTheViewMovesOn() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             var v = start();
             try {
-                var at = new WorldPoint(2856, 3168, 0);
-                var entrance = new MapData.Icon();
-                entrance.drawn = at;
-                entrance.map = surface;
-                entrance.poi = new Poi(PoiType.MAP_LINK, "Dungeon", at, surface, null, Needs.NONE, null, cave, null);
-                var inside = new WorldPoint(2856, 9569, 0);
-                v.maps.entrances.add(surface, at, cave, inside, entrance.poi);
-                v.maps.entrances.finish();
-                v.setPlayer(inside);
-                v.showMap(cave, inside, 2);
-                click(v, BUTTON3, false, true, 0);
-                assertTrue(v.highlightsEntrance(entrance));
+                chart(v);
+                putLink(v, cave, 2856, 9569, 0);
+                click(v, BUTTON1, false, false, 0);
+                assertSame(cave, v.map);
+                assertEquals(new WorldPoint(2856, 9569, 0), v.entrance);
                 assertNull(v.selected());
-                entrance.drawn = at.dx(1);
-                assertFalse(v.highlightsEntrance(entrance));
-                entrance.drawn = at;
+                // Looking around keeps the way back marked.
+                v.panBy(40, 0);
+                v.zoomBy(-1);
+                assertEquals(new WorldPoint(2856, 9569, 0), v.entrance);
+                click(v, BUTTON3, false, true, 0);
+                assertSame(surface, v.map);
+                assertEquals(new WorldPoint(2856, 3168, 0), v.entrance);
+                assertNull(v.selected());
                 v.setPlane(1);
+                assertNull(v.entrance);
                 v.setPlane(0);
-                assertFalse(v.highlightsEntrance(entrance));
+                v.showLocation(surface, new WorldPoint(2856, 3168, 0), true);
+                assertNotNull(v.entrance);
+                v.centerOnPlayer();
+                assertNull(v.entrance);
             } finally { v.stop(); }
         });
     }

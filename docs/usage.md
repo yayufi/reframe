@@ -14,9 +14,9 @@ Use **Horizontal offset** and **Vertical offset** to move the game frame. Under 
 
 ## Dock the world map
 
-Turn on **Map Options → Enable Reframe's Map** and **Docked Map → Enable Docked Map**. The map docks below the game when there’s room.
+Open **Map Options** and turn on **Enable Reframe's Map** and **Enable Docked Map**. The map docks below the game when there’s room.
 
-Under **Docked Map**, choose **Portrait mode** to dock on the left. **Switch sides** moves the map to the opposite edge.
+Choose **Portrait mode** to dock on the left. **Switch sides** moves the map to the opposite edge.
 
 Click **−** to hide the dock and **+** to restore it. The game frame stays put.
 
@@ -50,8 +50,8 @@ In Classic, turn on **Minimizable chat** to restore your previous chat state whe
 <details>
 <summary>Adjust the map size and spacing</summary>
 
-- With **Panel padding** at its **0 px** default, the game and aligned dock share a thin frame. Increase the padding to leave a gap for overlays.
-- Set **Panel size** to **Resizable** and turn off **Lock position and size**. Drag the top grip to move the map or an edge to resize it.
+- With **Dock padding** at its **0 px** default, the game and aligned dock share a thin frame. Increase the padding to leave a gap for overlays.
+- Set **Dock size** to **Resizable** and turn off **Lock position and size**. Drag the top grip to move the map or an edge to resize it.
 - If the dock is missing, check **Enable Docked Map** and make room by reducing **Frame size** or enlarging RuneLite.
 
 </details>
@@ -68,7 +68,7 @@ Click the globe beside the minimap or assign a **Map hotkey** under **Map Option
 <details>
 <summary>Browse the world from home, a raid or the Gauntlet</summary>
 
-- Click **View Entrance** to see the way in, or **View Gielinor** when no entrance is known. Right-clicking the illustration does the same thing. The entrance icon turns gold when visible. Hover over it for the name.
+- Click **View Entrance** to see the way in, or **View Gielinor** when no entrance is known. Right-clicking the illustration does the same thing. The entrance is ringed and named, as if you were hovering over it.
 - **Expand Map** opens the surface. You can also search for a place directly. Use **Center Map** to return to the illustration.
 - In both Gauntlets, click the globe **beside the minimap** for the game's special map. Use **Ctrl+M** if enabled in OSRS. Reframe keeps your saved controls.
 
@@ -90,7 +90,7 @@ Click the globe beside the minimap or assign a **Map hotkey** under **Map Option
 
 **Clear View** fits the map to the 3D view. **Native** starts it where OSRS would place it. In Native without a dock, you can move and resize it.
 
-**Fixed-style** and **Fixed Mode** keep the map above visible chat. Use **Fullscreen** to fill the game frame, or turn on **Full-frame map** to open it that way by default.
+**Fixed-style** and **Fixed Mode** keep the map above visible chat. Use **Fullscreen** to fill the game frame, or turn on **Open in fullscreen** to open it that way by default.
 
 **Exit Fullscreen** takes you back to the regular map if you expanded it. If you opened fullscreen directly, it closes the map.
 

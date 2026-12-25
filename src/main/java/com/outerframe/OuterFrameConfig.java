@@ -46,18 +46,13 @@ public interface OuterFrameConfig extends Config
         position = 1, closedByDefault = true)
     String fixedStyleOptions = "fixedStyleOptions";
 
-    @ConfigSection(name = "Map Options", description = "Set map shortcuts, fullscreen behavior and default zoom.",
+    @ConfigSection(name = "Map Options", description = "Turn on the map, set its shortcuts and zoom, and dock it beside the game.",
         position = 7, closedByDefault = true)
     String mapDisplay = "map";
 
-    @ConfigSection(name = "Docked Map",
-        description = "Choose where the map docks and how much space it uses.",
-        position = 8, closedByDefault = true)
-    String mapPanelLayout = "mapPanelLayout";
-
     @ConfigSection(name = "Overlay Panels",
         description = "Alt-drag overlays into panels around the game, with or without a map.",
-        position = 9, closedByDefault = true)
+        position = 8, closedByDefault = true)
     String extraPanels = "extraPanels";
 
     @ConfigItem(position = 0, keyName = MAP_OPT_IN, name = MAP_TITLE, section = mapDisplay,
@@ -87,8 +82,8 @@ public interface OuterFrameConfig extends Config
     }
 
     @ConfigItem(position = 3, keyName = "fullScreenDefault", section = mapDisplay,
-        name = "Full-frame map",
-        description = "By default, cover the whole game frame, including chat<br>"
+        name = "Open in fullscreen",
+        description = "Cover the whole game frame, including chat<br>"
             + "and inventory. The margins stay visible.<br>"
             + "Leave off to cover just the 3D view in Clear View,<br>Fixed-style and Fixed Mode.<br>"
             + "Applies to the panel button, hotkey and OSRS globe shortcut.")
@@ -131,7 +126,7 @@ public interface OuterFrameConfig extends Config
         }
     }
 
-    @ConfigItem(position = 0, keyName = SHOW_MAP_PANEL, name = "Enable Docked Map", section = mapPanelLayout,
+    @ConfigItem(position = 8, keyName = SHOW_MAP_PANEL, name = "Enable Docked Map", section = mapDisplay,
         description = "Show the map in a margin beside the game.<br>Minimize hides the dock without moving the game.<br>"
             + "Requires Classic or Modern, Reframe's map and an active Frame size.")
     default boolean showMapPanel()
@@ -139,14 +134,14 @@ public interface OuterFrameConfig extends Config
         return false;
     }
 
-    @ConfigItem(position = 1, keyName = "verticalMap", name = "Portrait mode", section = mapPanelLayout,
+    @ConfigItem(position = 9, keyName = "verticalMap", name = "Portrait mode", section = mapDisplay,
         description = "Dock a tall map on the left with controls below it.<br>Turn off for a wide map below the game with controls on the right.")
     default boolean verticalMap()
     {
         return false;
     }
 
-    @ConfigItem(position = 2, keyName = "invertMapSide", name = "Switch sides", section = mapPanelLayout,
+    @ConfigItem(position = 10, keyName = "invertMapSide", name = "Switch sides", section = mapDisplay,
         description = "Move the map from bottom to top.<br>In Portrait mode, move it from left to right.<br>Saved Resizable positions take priority.")
     default boolean invertMapSide()
     {
@@ -155,14 +150,14 @@ public interface OuterFrameConfig extends Config
 
     @Range(min = 0, max = MapPlacement.MAX_GAP)
     @Units(Units.PIXELS)
-    @ConfigItem(position = 3, keyName = "mapGap", name = "Panel padding", section = mapPanelLayout,
-        description = "Gap in pixels between the game and the map panel.<br>Try 48 for a row of infoboxes. The gap shrinks in tight spaces.")
+    @ConfigItem(position = 11, keyName = "mapGap", name = "Dock padding", section = mapDisplay,
+        description = "Gap in pixels between the game and the docked map.<br>Try 48 for a row of infoboxes. The gap shrinks in tight spaces.")
     default int mapGap()
     {
         return MapPlacement.DEFAULT_GAP;
     }
 
-    @ConfigItem(position = 4, keyName = "fillGap", section = mapPanelLayout,
+    @ConfigItem(position = 12, keyName = "fillGap", section = mapDisplay,
         name = SUBSETTING + "Fill padding",
         description = SUBSETTING_HELP + "Turn the gap between the game and map into an overlay panel.<br>"
             + "At 0 px, the panel is 64 px tall or 210 px wide in Portrait mode.<br>"
@@ -188,7 +183,7 @@ public interface OuterFrameConfig extends Config
         }
     }
 
-    @ConfigItem(position = 5, keyName = "fillPanelCorners", name = "Fill panel corners", section = mapPanelLayout,
+    @ConfigItem(position = 13, keyName = "fillPanelCorners", name = "Fill panel corners", section = mapDisplay,
         description = "Extend the horizontal map under side panels instead of showing the stone compass.<br>"
             + "Applies to Compact and Fill to edge. Resizable maps keep their own bounds.")
     default boolean fillPanelCorners()
@@ -196,16 +191,16 @@ public interface OuterFrameConfig extends Config
         return false;
     }
 
-    @ConfigItem(position = 6, keyName = "mapSizing", name = "Panel size", section = mapPanelLayout,
-        description = "Compact aligns the panel with the game.<br>Fill to edge uses the remaining space.<br>Resizable lets you move and resize the panel.")
+    @ConfigItem(position = 14, keyName = "mapSizing", name = "Dock size", section = mapDisplay,
+        description = "Compact aligns the dock with the game.<br>Fill to edge uses the remaining space.<br>Resizable lets you move and resize the dock.")
     default MapSizing mapSizing()
     {
         return MapSizing.FIT;
     }
 
-    @ConfigItem(position = 7, keyName = "lockMapSize", section = mapPanelLayout,
+    @ConfigItem(position = 15, keyName = "lockMapSize", section = mapDisplay,
         name = SUBSETTING + "Lock position and size",
-        description = SUBSETTING_HELP + "Lock the position and size of a Resizable map panel.<br>You can still drag the map to pan.")
+        description = SUBSETTING_HELP + "Lock the position and size of a Resizable dock.<br>You can still drag the map to pan.")
     default boolean lockMapSize()
     {
         return false;
@@ -294,6 +289,15 @@ public interface OuterFrameConfig extends Config
         return null;
     }
 
+    // A caption, not a control: everything below it in Map Options belongs to the dock.
+    @ConfigItem(position = 7, keyName = "dockHeading", description = "", section = mapDisplay,
+        name = "<html>&nbsp;<div style='border-top:1px solid #4D4D4D;padding-top:3px;width:154px'>"
+            + "<font color='#DC8A00'><b>Docked Map</b></font></div></html>")
+    default Void dockHeading()
+    {
+        return null;
+    }
+
     enum Preset
     {
         OFF("Off (map only)", -2),
@@ -335,7 +339,7 @@ public interface OuterFrameConfig extends Config
     @Range(min = 100, max = 400)
     @Units(Units.PERCENT)
     @ConfigItem(position = 1, section = generalSettings, keyName = "percent",
-        name = SUBSETTING + "Custom",
+        name = SUBSETTING + "Custom size",
         description = SUBSETTING_HELP + "Choose Custom under Frame size.<br>Enter a value from 100% to 400%.")
     default int percent()
     {
@@ -464,7 +468,7 @@ public interface OuterFrameConfig extends Config
             + "Reframe hides the duplicate when it can show the full bar.")
     default boolean topPanel()
     {
-        return true;
+        return false;
     }
 
     @ConfigItem(position = 11, section = generalSettings, keyName = "transparentBar",
