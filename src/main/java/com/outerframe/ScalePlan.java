@@ -2,7 +2,7 @@ package com.outerframe;
 
 import net.runelite.api.Constants;
 
-/** Frame percentages. Classic magnifies a fixed layout, Modern sizes the native frame. */
+/** Fixed-style magnifies the whole frame. Other styles size the view independently. */
 final class ScalePlan
 {
     private static final int W = Constants.GAME_FIXED_WIDTH;
@@ -19,11 +19,18 @@ final class ScalePlan
 
     static int fit(int requested, int availableWidth, int availableHeight, int top)
     {
+        return fit(requested, availableWidth, availableHeight, top, 0);
+    }
+
+    static int fit(int requested, int availableWidth, int availableHeight, int top, int modernWidth)
+    {
+        int width = modernWidth > 0 ? modernWidth : W;
+        int height = (modernWidth > 0 ? PanelLayout.MODERN_H : H) + top;
         // Scale both axes together. Leave the preference intact when a sidebar opens.
         int capped = (int) Math.min(requested,
-            Math.min(100L * availableWidth / W, 100L * availableHeight / (H + top)));
+            Math.min(100L * availableWidth / width, 100L * availableHeight / height));
         // RuneLite truncates the logical canvas, including floating point round-off.
-        if (capped > 100 && !fits(availableWidth, availableHeight, W, H + top, capped))
+        if (capped > 100 && !fits(availableWidth, availableHeight, width, height, capped))
         {
             capped--;
         }

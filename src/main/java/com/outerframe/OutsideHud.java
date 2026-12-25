@@ -1,0 +1,71 @@
+package com.outerframe;
+
+import com.outerframe.FixedPanels.ChatMode;
+import net.runelite.api.Client;
+import net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch;
+import net.runelite.api.gameval.InterfaceID.ToplevelPreEoc;
+import net.runelite.api.gameval.VarClientID;
+import net.runelite.api.widgets.Widget;
+
+/** Resize the viewport directly. Only Modern Fixed-style can temporarily fold chat for banking. */
+final class OutsideHud
+{
+    final Widget viewport;
+    final BankLayout bank;
+    boolean tall, minimized;
+    private final PanelSlot scene, back, front, backHud, frontHud;
+
+    OutsideHud(Widget viewport, boolean modern, BankLayout bank)
+    {
+        this.viewport = viewport;
+        this.bank = bank;
+        scene = new PanelSlot(modern ? ToplevelPreEoc.VIEWPORT : ToplevelOsrsStretch.VIEWPORT);
+        back = new PanelSlot(modern ? ToplevelPreEoc.VIEWPORT_TRACKER_BACK : ToplevelOsrsStretch.VIEWPORT_TRACKER_BACK);
+        front = new PanelSlot(modern ? ToplevelPreEoc.VIEWPORT_TRACKER_FRONT : ToplevelOsrsStretch.VIEWPORT_TRACKER_FRONT);
+        backHud = new PanelSlot(modern ? ToplevelPreEoc.HUD_CONTAINER_BACK : ToplevelOsrsStretch.HUD_CONTAINER_BACK);
+        frontHud = new PanelSlot(modern ? ToplevelPreEoc.HUD_CONTAINER_FRONT : ToplevelOsrsStretch.HUD_CONTAINER_FRONT);
+    }
+
+    void apply(Client client, Frame frame, boolean largeBank)
+    {
+        // Sample once so the scene, HUD and painted edge move together on the same frame.
+        boolean collapsed = bank != null && client.getVarcIntValue(VarClientID.CHAT_VIEW) == FixedPanels.COLLAPSED_CHAT;
+        // Modern always allows native minimization. Disabling Large bank also releases any temporary fold.
+        boolean grow = bank != null && bank.prepare(largeBank, largeBank, collapsed);
+        ChatMode mode = bank == null ? ChatMode.STANDARD
+            : FixedPanels.chatMode(client, ToplevelPreEoc.CHAT_CONTAINER, collapsed, bank.restoredFold());
+        minimized = mode == ChatMode.MINIMIZED;
+        tall = mode != ChatMode.STANDARD;
+        if (collapsed && !tall) grow = false; // A prompt or dialogue has reopened the chat area.
+        int w = frame.sceneWidth;
+        int h = frame.sceneHeight(tall);
+        scene.fit(client, 0, 0, w, h);
+        // The boss HUD reserves the chat and sidebar itself. Keep the tracker parents
+        // full-size, including after OSRS refreshes them from the smaller viewport.
+        back.fit(client, 0, 0, frame.width, frame.height);
+        front.fit(client, 0, 0, frame.width, frame.height);
+        backHud.fit(client, 0, 0, w, h);
+        // The world can extend behind messages and tabs. Keep controls in front clear of both.
+        boolean extend = grow || minimized;
+        int frontWidth = frame.frontWidth(extend);
+        int frontHeight = frame.sceneHeight(false) + (extend ? FixedPanels.MESSAGE_HEIGHT : 0);
+        frontHud.fit(client, 0, 0, frontWidth, frontHeight);
+        if (bank != null)
+        {
+            if (bank.apply(grow, frontWidth, frontHeight) != grow && !minimized)
+            {
+                frontHud.fit(client, 0, 0, w, frame.sceneHeight(false));
+            }
+            bank.positionChat(frame.height, !collapsed && (bank.expanded() || minimized));
+        }
+    }
+
+    void release(Client client, boolean attached)
+    {
+        frontHud.restore(client, attached);
+        backHud.restore(client, attached);
+        front.restore(client, attached);
+        back.restore(client, attached);
+        scene.restore(client, attached);
+    }
+}

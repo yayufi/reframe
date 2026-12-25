@@ -23,10 +23,8 @@ final class FixedPanels
     static final int MESSAGE_HEIGHT = 142;
     static final int LARGE_HEIGHT = SCENE_HEIGHT + MESSAGE_HEIGHT;
     static final int COLLAPSED_CHAT = 1337;
-    private static final int CHAT_WIDTH = 519;
-    private static final int CHANNELS = 23;
     private final Client client;
-    private final BankLayout bank;
+    final BankLayout bank;
     private final BossBarLayout bossBar = new BossBarLayout();
     private final PanelSlot scene = new PanelSlot(VIEWPORT);
     private final PanelSlot back = new PanelSlot(VIEWPORT_TRACKER_BACK);
@@ -35,6 +33,7 @@ final class FixedPanels
     private final PanelSlot multiway = new PanelSlot(MULTIWAY_ICON);
     private final PanelSlot grave = new PanelSlot(GRAVESTONE);
     private boolean tallScene;
+    boolean minimized;
     private final PanelSlot[] fixed = {
         // Native minimap mask, compass and border. Move the real click targets too.
         new PanelSlot(MAP_CONTAINER, 516, 4, 249, 163),
@@ -74,19 +73,11 @@ final class FixedPanels
     };
     private final PanelSlot front = new PanelSlot(VIEWPORT_TRACKER_FRONT);
     private final PanelSlot frontHud = new PanelSlot(HUD_CONTAINER_FRONT);
-    private final PanelSlot chat = new PanelSlot(CHAT_CONTAINER);
-    private final PanelSlot messages = new PanelSlot(Chatbox.CHATAREA);
-    private final PanelSlot channels = new PanelSlot(Chatbox.CONTROLS);
 
     FixedPanels(Client client)
     {
         this.client = client;
-        bank = new BankLayout(client);
-    }
-
-    boolean expanded()
-    {
-        return bank.expanded();
+        bank = new BankLayout(client, false);
     }
 
     boolean tallScene()
@@ -94,18 +85,11 @@ final class FixedPanels
         return tallScene;
     }
 
-    private enum ChatMode { STANDARD, TRANSPARENT, MINIMIZED }
+    enum ChatMode { STANDARD, TRANSPARENT, MINIMIZED }
 
-    boolean chatTab(boolean reselected)
+    static ChatMode chatMode(Client client, int container, boolean collapsed, boolean restored)
     {
-        return bank.chatTab(reselected);
-    }
-
-    private ChatMode chatMode(boolean collapsed)
-    {
-        // ClassicLayout already requires the resizable classic interface. In
-        // revision 243, script 923 uses CHAT_VIEW 1337 for a collapsed tab.
-        boolean restored = bank.restoredFold();
+        // In revision 243, script 923 uses CHAT_VIEW 1337 for a collapsed tab.
         if ((!collapsed && !restored && client.getVarbitValue(VarbitID.CHATBOX_TRANSPARENCY) != 1)
             || client.getVarcIntValue(VarClientID.MESLAYERMODE) != 0)
         {
@@ -115,7 +99,7 @@ final class FixedPanels
         Widget prompt = client.getWidget(Chatbox.MES_LAYER);
         Widget tabs = client.getWidget(Chatbox.CONTROLS);
         if (area == null || prompt == null || !prompt.isSelfHidden()
-            || tabs == null || tabs.isHidden() || client.getWidget(CHAT_CONTAINER) == null)
+            || tabs == null || tabs.isHidden() || client.getWidget(container) == null)
         {
             return ChatMode.STANDARD;
         }
@@ -143,8 +127,8 @@ final class FixedPanels
         // Keep chat, private messages and ordinary modals clear of one another.
         boolean collapsed = client.getVarcIntValue(VarClientID.CHAT_VIEW) == COLLAPSED_CHAT;
         boolean grow = bank.prepare(largeBank, allowMinimization, collapsed);
-        ChatMode mode = chatMode(collapsed);
-        boolean minimized = mode == ChatMode.MINIMIZED;
+        ChatMode mode = chatMode(client, CHAT_CONTAINER, collapsed, bank.restoredFold());
+        minimized = mode == ChatMode.MINIMIZED;
         tallScene = mode != ChatMode.STANDARD;
         int height = tallScene ? LARGE_HEIGHT : SCENE_HEIGHT;
         scene.fit(client, 4, 4, SCENE_WIDTH, height);
@@ -160,7 +144,7 @@ final class FixedPanels
         }
         boolean nativeFold = minimized && collapsed;
         positionFront(grow || minimized, nativeFold);
-        if (bank.apply(grow) != grow)
+        if (bank.apply(grow, SCENE_WIDTH, LARGE_HEIGHT) != grow)
         {
             positionFront(minimized, nativeFold);
         }
@@ -173,24 +157,14 @@ final class FixedPanels
         front.fit(client, 4, 4, SCENE_WIDTH, height);
         frontHud.fit(client, 0, 0, SCENE_WIDTH, height);
 
-        // RuneLite already offsets above-chat overlays by the hidden body's
-        // height on a native fold. Keep the normal parent there so it counts
-        // only once. Clip the message layer only for Reframe's temporary folds.
-        boolean clip = grow && !nativeFold;
-        int body = clip ? 0 : MESSAGE_HEIGHT;
-        chat.fit(client, 0, 480 - body, CHAT_WIDTH, body + CHANNELS);
-        messages.fit(client, 0, clip ? CHANNELS : 0, CHAT_WIDTH, MESSAGE_HEIGHT);
-        channels.fit(client, 0, body, CHAT_WIDTH, CHANNELS);
+        bank.positionChat(PanelLayout.H, grow && !nativeFold);
     }
 
     void release(boolean attached)
     {
-        tallScene = false;
+        tallScene = minimized = false;
         bossBar.release(client, attached);
         bank.release(attached);
-        channels.restore(client, attached);
-        messages.restore(client, attached);
-        chat.restore(client, attached);
         frontHud.restore(client, attached);
         front.restore(client, attached);
         grave.restore(client, attached);

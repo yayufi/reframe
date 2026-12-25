@@ -38,6 +38,85 @@ public class ModernWindowTest {
             sx + dx - d.shown.x, sy + dy - d.shown.y, sx + dx, sy + dy, 1, false, MouseEvent.BUTTON1));
     }
 
+    @Test public void fixedStyleLocksOnlyTheSceneAndRestoresTheFloatingLayout() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            for (boolean docked : new boolean[]{false, true}) {
+                try (Desktop d = new Desktop()) {
+                    d.view.setBounds(-1800, -121, 1800, 1125);
+                    Dimension logical = new Dimension(1440, 900);
+                    d.prefs.pinned = docked;
+                    d.prefs.modern = "26:50:810:530";
+                    d.host.resize.save = (k, v) -> fail("Unexpected write " + k);
+                    for (boolean modern : new boolean[]{true, false}) {
+                        Rectangle game = new Rectangle(320, 56, modern ? 777 : 765, modern ? 527 : 503);
+                        Rectangle area = modern ? new Rectangle(320, 56, 516, 359) : new Rectangle(324, 60, 512, 334);
+                        d.host.syncFrame(game, logical, Mode.LOCKED_SCENE, null, area);
+                        Rectangle dock = new Rectangle(d.shown);
+                        d.host.openDefault();
+                        d.browse();
+                        d.screen.setRouteClear(() -> fail("Lost route"));
+                        for (int fold : new int[]{0, 142, 0}) {
+                            Rectangle shown = new Rectangle(area);
+                            shown.height += fold;
+                            d.host.syncFrame(game, logical, Mode.LOCKED_SCENE, null, shown);
+                            assertFalse(d.host.resize.canEdit());
+                            assertEquals(docked, d.screen.detached);
+                            assertEquals(MapPlacement.physical(shown, logical, d.view),
+                                docked ? d.host.terrain.getBounds() : d.shown);
+                            if (docked) assertEquals(dock, d.shown);
+                            assertEquals(3000.5, d.screen.view.centerX, 0);
+                        }
+                        if (docked) d.host.terrain.fullScreen.doClick(0);
+                        else d.screen.sidebar.window.doClick(0);
+                        assertEquals(MapPlacement.physical(game, logical, d.view), d.shown);
+                        assertTrue(d.screen.clearRoute.isVisible());
+                        assertTrue(d.host.escape());
+                        if (docked) assertEquals(dock, d.shown);
+                    }
+                    d.prefs.pinned = false;
+                    modern(d);
+                    d.host.openFloating();
+                    assertEquals(MapResize.decode(d.prefs.modern), local(d));
+                }
+            }
+        });
+    }
+
+    @Test public void clearViewLocksTheSceneAndReturnsToTheLiveLayoutWithoutChangingNativeBounds() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            for (Mode nativeMode : new Mode[]{Mode.FRAMED_MODERN, Mode.NATIVE_CLASSIC}) {
+                try (Desktop d = new Desktop()) {
+                    Dimension logical = new Dimension(1581, 957);
+                    d.view.setBounds(-2010, -50, 1977, 1196);
+                    d.prefs.modern = "115:120:720:426";
+                    d.host.resize.save = (k, v) -> fail("Layout change wrote " + k);
+                    Rectangle game = new Rectangle(249, 72, nativeMode == Mode.FRAMED_MODERN ? 1030 : 1017, 671);
+                    Rectangle scene = new Rectangle(game.x, game.y, 765, 503);
+                    d.host.syncFrame(game, logical, nativeMode);
+                    d.host.openDefault();
+                    assertEquals(MapResize.decode(d.prefs.modern), local(d));
+                    assertTrue(d.host.resize.canEdit());
+                    d.host.syncFrame(game, logical, Mode.LOCKED_SCENE, null, scene);
+                    assertFalse(d.host.resize.canEdit());
+                    assertEquals(MapPlacement.physical(scene, logical, d.view), d.shown);
+                    d.screen.sidebar.window.doClick(0);
+                    assertEquals(MapPlacement.physical(game, logical, d.view), d.shown);
+                    d.view.setBounds(127, 111, 1805, 1093);
+                    d.host.place();
+                    assertEquals(MapPlacement.physical(game, logical, d.view), d.shown);
+                    assertEquals("Return to map", d.screen.sidebar.window.getAccessibleContext().getAccessibleName());
+                    d.screen.sidebar.window.doClick(0);
+                    assertEquals(MapPlacement.physical(scene, logical, d.view), d.shown);
+                    assertFalse(d.host.resize.canEdit());
+                    d.host.syncFrame(game, logical, nativeMode);
+                    assertTrue(d.host.resize.canEdit());
+                    assertEquals(new Rectangle(115, 120, 720, 426), local(d));
+                    assertTrue(d.host.escape());
+                }
+            }
+        });
+    }
+
     @Test public void framedModernStartsAtNativeAreaUntilThePlayerMovesOrResizesIt() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             try (Desktop d = new Desktop()) {
@@ -69,7 +148,7 @@ public class ModernWindowTest {
                 d.host.escape();
                 d.prefs.preferFull = true;
                 d.host.openDefault();
-                assertEquals(d.view, d.shown);
+                assertEquals(MapPlacement.physical(game, logical, d.view), d.shown);
                 assertFalse(d.host.resize.canEdit());
                 d.host.openFloating();
                 assertEquals(expected, local(d));
@@ -134,10 +213,10 @@ public class ModernWindowTest {
                     assertEquals(dock, d.shown);
                     d.host.expandFromPanel();
                     assertTrue(d.screen.detached);
-                    assertEquals(actual, d.host.terrain.getBounds());
+                    assertEquals(MapPlacement.physical(new Rectangle(320, 56, 685, 425), logical, d.view), d.host.terrain.getBounds());
                     assertEquals(dock, d.shown);
                     d.host.expand();
-                    assertEquals(d.view, d.shown);
+                    assertEquals(actual, d.shown);
                     d.host.escape();
                     assertEquals(dock, d.shown);
                     modern(d);
@@ -237,7 +316,7 @@ public class ModernWindowTest {
                 d.host.openDefault();
                 assertFalse(d.screen.sidebar.expanded);
                 d.screen.sidebar.window.doClick(0);
-                assertEquals(d.view, d.shown);
+                assertEquals(MapPlacement.physical(nativeArea, logical, d.view), d.shown);
                 assertTrue(d.screen.closeCorner.isVisible());
                 assertFalse(d.screen.sidebar.expanded);
                 d.screen.closeCorner.doClick(0);
@@ -257,10 +336,10 @@ public class ModernWindowTest {
                 d.host.resize.save = (key, value) -> fail("Unexpected bounds write " + key);
                 modern(d);
                 d.host.openDefault();
-                assertEquals(d.view, d.shown);
+                assertEquals(new Rectangle(d.view.x, d.view.y, d.view.width - 215, d.view.height - 165), d.shown);
                 assertFalse(d.host.resize.canEdit());
                 drag(d, 2, 2, 100, 60);
-                assertEquals(d.view, d.shown);
+                assertEquals(new Rectangle(d.view.x, d.view.y, d.view.width - 215, d.view.height - 165), d.shown);
                 d.host.openFloating();
                 Rectangle preferred = MapResize.decode(d.prefs.modern);
                 assertEquals(preferred, local(d));
@@ -271,7 +350,7 @@ public class ModernWindowTest {
                 modern(d);
                 assertEquals(preferred, local(d));
                 d.screen.sidebar.window.doClick(0);
-                assertEquals(d.view, d.shown);
+                assertEquals(new Rectangle(d.view.x, d.view.y, d.view.width - 215, d.view.height - 165), d.shown);
                 assertFalse(d.host.resize.canEdit());
                 d.host.openFloating();
                 assertEquals(preferred, local(d));
@@ -295,9 +374,9 @@ public class ModernWindowTest {
                 assertNull(d.host.sideDock());
                 assertFalse(d.screen.minimize.isVisible());
                 d.host.syncFrame(new Rectangle(765, 503), new Dimension(765, 503), Mode.FIXED);
-                assertEquals(d.view, d.shown);
+                assertEquals(MapPlacement.physical(new Rectangle(4, 4, 512, 334), new Dimension(765, 503), d.view), d.shown);
                 assertFalse(d.host.resize.canEdit());
-                assertFalse(d.screen.sidebar.window.isVisible());
+                assertTrue(d.screen.sidebar.window.isVisible());
                 modern(d);
                 assertEquals(MapResize.decode(d.prefs.modern), local(d));
                 d.host.escape();

@@ -1,8 +1,10 @@
 # Reframe verification notes
 
-## 0.6.37 verification notes
+## 1.0.0 verification notes
 
-All 540 automated tests across 74 suites passed against RuneLite 1.13.10, including a run from the packaged plugin JAR. The offline checks cover switching between Classic and Modern, restoring Stretched Mode settings, dock placement, the floating map’s initial size and saved bounds, and migration from Auto to 100%. They also cover boss and target health, XP menu input, overlay panels, scene marker clipping, centered zoom and route updates. They do not confirm live encounter behavior.
+All 585 tests in 76 suites passed against RuneLite 1.13.10, both from source and from the packaged plugin JAR. Coverage includes frame style migration, switching between Classic and Modern, restoring Stretched Mode settings, banking, scene clipping, boss and target health, XP menu input, panel borders and map controls.
+
+Separate offline checks passed 280 framed map scenarios, 3,744 rendered layout comparisons and 48 minimized dock cases. These checks simulate the client and do not confirm live encounter behavior.
 
 ## 0.6.36 verification notes
 

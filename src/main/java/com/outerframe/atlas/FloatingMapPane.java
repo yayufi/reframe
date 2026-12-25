@@ -22,7 +22,7 @@ final class FloatingMapPane extends JPanel {
         add(exit);
         fullScreen.describe(MapSidebar.WindowAction.FULL, BUTTON, GameSkin.BOLD, true);
         fullScreen.addActionListener(e -> {
-            if (map.windowControls != null) map.windowControls.expand();
+            if (map.windowControls != null) map.windowControls.expandFromMap();
         });
         add(fullScreen);
     }

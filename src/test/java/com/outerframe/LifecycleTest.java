@@ -12,6 +12,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.input.MouseListener;
 import net.runelite.client.input.MouseManager;
+import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.input.MouseWheelListener;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
@@ -32,6 +33,7 @@ public class LifecycleTest
         doAnswer(i -> { work.add(i.getArgument(0)); return null; }).when(thread).invokeLater(any(Runnable.class));
         OuterFramePlugin plugin = new OuterFramePlugin();
         Guice.createInjector(b -> {
+            b.bind(PluginManager.class).toProvider(() -> mock(PluginManager.class));
             b.bind(ConfigManager.class).toProvider(() -> mock(ConfigManager.class));
             b.bind(Client.class).toProvider(() -> client);
             b.bind(ClientThread.class).toProvider(() -> thread);

@@ -2,6 +2,7 @@ package com.outerframe;
 
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch;
+import net.runelite.api.gameval.InterfaceID.ToplevelPreEoc;
 import net.runelite.api.widgets.Widget;
 
 /** A reversible claim on one component. A reopened interface can reuse the same ID. */
@@ -28,6 +29,7 @@ final class PanelSlot
         this.id = id;
         movable = id == ToplevelOsrsStretch.MAP_CONTAINER
             || id == ToplevelOsrsStretch.CHAT_CONTAINER
+            || id == ToplevelPreEoc.CHAT_CONTAINER
             || id == ToplevelOsrsStretch.SIDE_MENU;
         this.x = x;
         this.y = y;

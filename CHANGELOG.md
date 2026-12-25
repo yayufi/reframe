@@ -2,13 +2,16 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
-## 0.6.37
+## 1.0.0
 
 - Fixed an issue that let tile highlights and resource icons appear outside the game frame.
-- Switch back to **Resizable - Modern Layout** and keep your frame, docked map and overlay panels. Use RuneLite’s **Stretched Mode** for UI scaling.
+- Choose **Native**, **Clear View** or **Fixed-style** in either Resizable layout. Clear View moves the minimap, inventory and chat outside the 3D view. Fixed-style scales the whole frame.
+- New profiles start in Native at 100%. Profiles with a saved Classic scale start in Fixed-style.
 - **Frame size** replaces **Classic scale**. Saved **Auto** selections switch to **100%**. Your custom percentage stays saved.
 - See boss and target HP above the game. Track your three most recent skills, one skill or Total XP.
-- Add overlay panels to the left, right or bottom with or without the map. The dock starts off on new profiles.
+- Add overlay panels to the left, right or bottom with or without the map. Choose a panel color or turn off **Clear View Panel** to let the controls float.
+- **Large bank** now works in Modern Fixed-style too.
+- The regular map fits the 3D view in Clear View, Fixed-style and Fixed Mode. **Full-frame map** fills the game frame and leaves the margins visible.
 - Zoom in and out around the center of the map. Shortest Path routes now update as you move and take detours.
 
 ## 0.6.36

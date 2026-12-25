@@ -30,13 +30,14 @@ class BigWindow {
     final MapResize resize = new MapResize(this);
     private Rectangle game, floatingArea;
     private PanelLayout panels;
+    private boolean tall;
     private Rectangle outline;
     private Dimension logicalCanvas;
     private Mode mode = Mode.CLASSIC;
     private boolean disposed, firstShow = true;
     JWindow window, terrainWindow;
     final FloatingMapPane terrain;
-    boolean floating;
+    boolean floating, returnToMap;
     // A session-only view state. It never changes the setting that reserves space for the dock.
     private boolean dockMinimized;
     private Snap corner = Snap.BOTTOM;
@@ -130,9 +131,18 @@ class BigWindow {
         }
         this.mode = mode;
         // A full-frame placeholder can appear while the new interface is loading.
-        floatingArea = mode == Mode.FRAMED_MODERN && game != null
-            ? PinnedMapHost.modernArea(game, game.equals(floater) ? null : floater) : null;
+        floatingArea = null;
+        if (game != null && mode == Mode.FIXED) {
+            floatingArea = PinnedMapHost.classicScene(game.x, game.y);
+        } else if (mode == Mode.LOCKED_SCENE) {
+            floatingArea = floater;
+        } else if (game != null && Mode.framedResizable(mode)) {
+            floatingArea = PinnedMapHost.modernArea(game, game.equals(floater) ? null : floater);
+        }
         // A free dock can stay pinned while the far edge of the game moves under its key.
+        boolean extended = panels != null && panels.tallScene();
+        if (this.panels != panels || tall != extended) restoreTransform = null;
+        tall = extended;
         this.panels = panels;
         Rectangle nextOutline = panels == null ? game : panels.outline();
         if (!java.util.Objects.equals(outline, nextOutline)) {
@@ -144,9 +154,6 @@ class BigWindow {
         // A map opened on demand must not reopen over the next session.
         if (game == null || canvasSize == null) {
             endPresentation();
-        } else if (fixedMode() && maximised) {
-            // Keep an open map, its route and the browsed location across layout switches.
-            floating = true;
         }
         open();
     }
@@ -229,20 +236,16 @@ class BigWindow {
         }
     }
 
-    boolean fixedMode() {
-        return mode == Mode.FIXED;
-    }
-
     private boolean framed() {
-        return mode == Mode.CLASSIC || mode == Mode.FRAMED_MODERN;
+        return mode == Mode.CLASSIC || mode == Mode.LOCKED_SCENE || Mode.framedResizable(mode);
     }
 
     boolean modernFloating() {
-        return (mode == Mode.MODERN || mode == Mode.FRAMED_MODERN) && maximised && floating;
+        return (mode == Mode.MODERN || Mode.framedResizable(mode)) && maximised && floating;
     }
 
     boolean canMinimizeDock() {
-        // A full-window map can cover the dock. A standalone map has no dock to hide.
+        // A full-frame map can cover a custom dock. A standalone map has no dock to hide.
         return framed() && OuterFrameConfig.panelEnabled(screen.config)
             && (!maximised || screen.detached || (!floating && resize.sideDock() != null));
     }
@@ -271,7 +274,7 @@ class BigWindow {
     }
 
     void openFloating() {
-        openLarge(true);
+        openLarge(true, false);
     }
 
     /** The same panel button must remain under the pointer, even with the rail folded. */
@@ -280,13 +283,17 @@ class BigWindow {
     }
 
     void expand() {
-        openLarge(false);
+        openLarge(false, false);
+    }
+
+    // The same button can also launch fullscreen directly from the dock.
+    void expandFromMap() {
+        openLarge(false, floating);
     }
 
     /** A change of surface preserves the selected chart, center and zoom. */
-    private void openLarge(boolean asFloating) {
+    private void openLarge(boolean asFloating, boolean fromMap) {
         // Both globe entries, the hotkey and the fullscreen preference share this path.
-        if (fixedMode()) asFloating = true;
         if (disposed || maximised && floating == asFloating) return;
         if (client != null && currentCanvas() == null) {
             suspend();
@@ -299,17 +306,18 @@ class BigWindow {
             if (screen.iconsShown) screen.showIcons(false);
         }
         if (!maximised) screen.view.browseOnExpand();
+        returnToMap = fromMap;
         floating = asFloating;
         maximised = true;
         updatePresentation();
     }
 
     private void endPresentation() {
-        maximised = floating = false;
+        maximised = floating = returnToMap = false;
     }
 
     /**
-     * Leaving full screen restores player tracking and the configured zoom. Keep the route.
+     * Closing the map restores player tracking and the configured zoom. Keep the route.
      * Canvas Escape is forwarded by the plugin only while expanded. Escape originating in
      * this window can additionally dismiss transient map controls in a map panel.
      */
@@ -475,7 +483,7 @@ class BigWindow {
                     // Continue the game's border and shadow behind the key. The key casts neither.
                     if (restoreTransform != null && outline != null) {
                         g.transform(restoreTransform);
-                        SceneClip.drawFramedGame(g, outline.width, outline.height, getBackground());
+                        SceneClip.drawFramedGame(g, outline, getBackground(), panels, tall);
                     }
                 } else {
                     if (leftDoor || rightDoor) {
@@ -555,7 +563,7 @@ class BigWindow {
             return null;
         }
         Rectangle view = onScreen(canvas);
-        return MapPlacement.resolve(game, logicalCanvas, view, true, null, 0);
+        return MapPlacement.resolve(game, logicalCanvas, view, true, null, 0) == null ? null : view;
     }
 
     private void hideTerrain() {
@@ -627,11 +635,17 @@ class BigWindow {
                 dock = new Rectangle(actual.x, dock.y, actual.width, dock.height);
             }
         }
+        if (maximised && floating && floatingArea != null) {
+            // Keep the dock anchored to the game even when the map follows chat.
+            actual = MapPlacement.physical(floatingArea, logicalCanvas, view);
+            if (actual == null || !game.contains(floatingArea)) {
+                suspend();
+                return;
+            }
+        }
         if (dock == null && modernFloating()) {
-            // The native area is only the starting size. MapResize gives the
-            // player's saved position and any drag in progress precedence.
-            Rectangle initial = floatingArea == null ? actual : MapPlacement.physical(floatingArea, logicalCanvas, view);
-            actual = resize.placeModern(view, initial);
+            // Honor the saved floating bounds only when there is no separate dock.
+            actual = resize.placeModern(view, actual);
         } else if (!panel) {
             resize.clear();
         }
@@ -644,8 +658,8 @@ class BigWindow {
         boolean compact = maximised && floating && actual.width >= MapPlacement.MIN_WIDTH
             && actual.height >= MapPlacement.MIN_HEIGHT;
         boolean split = compact && dock != null && !dock.intersects(actual);
-        Rectangle bounds = !maximised || split ? dock : compact ? actual : view;
-        int column = compact && !split ? (modernFloating() ? MapSidebar.COLUMN : inventoryColumn(view, actual)) : 0;
+        Rectangle bounds = !maximised || split ? dock : actual;
+        int column = compact && !split ? (mode == Mode.CLASSIC ? inventoryColumn(view, actual) : MapSidebar.COLUMN) : 0;
         if (!split && terrainWindow != null && terrainWindow.isVisible()) terrainWindow.setVisible(false);
         boolean changed = screen.present(split, column, terrain);
         if (split) placeTerrain(actual);
@@ -660,7 +674,7 @@ class BigWindow {
         showContent();
         boolean docked = !maximised || split;
         // Derive the side from the actual panel, including a fallback or a custom
-        // layout moved across the game. A client-wide map has its controls on the right.
+        // layout moved across the game. A full-frame map has its controls on the right.
         Snap next = Snap.BOTTOM;
         if (docked) {
             if (Boolean.TRUE.equals(sideDock())) {
@@ -682,7 +696,6 @@ class BigWindow {
             bounds = DockButton.target(bounds, next, leftDoor);
             var transform = AffineTransform.getTranslateInstance(view.x - bounds.x, view.y - bounds.y);
             transform.scale((double) view.width / logicalCanvas.width, (double) view.height / logicalCanvas.height);
-            transform.translate(outline.x, outline.y);
             if (!transform.equals(restoreTransform)) {
                 restoreTransform = transform;
                 frame.repaint();

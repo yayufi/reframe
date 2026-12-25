@@ -26,8 +26,11 @@ import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.PluginChanged;
+import net.runelite.client.plugins.statusbars.StatusBarsPlugin;
 import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.input.MouseManager;
+import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.game.NPCManager;
 import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.ui.overlay.tooltip.TooltipManager;
@@ -78,6 +81,7 @@ public class MapModeTest
         StretchedModeConfig stretch = mock(StretchedModeConfig.class);
         when(configs.getConfig(StretchedModeConfig.class)).thenReturn(stretch);
         Guice.createInjector(b -> {
+            b.bind(PluginManager.class).toProvider(() -> mock(PluginManager.class));
             b.bind(ConfigManager.class).toProvider(() -> configs);
             b.bind(Client.class).toProvider(() -> client);
             b.bind(ClientThread.class).toProvider(() -> thread);
@@ -86,6 +90,7 @@ public class MapModeTest
             b.bind(OuterFrameConfig.class).toInstance(config);
         }).injectMembers(plugin);
         when(config.pinnedMap()).thenReturn(true);
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.OFF);
         when(config.showMapPanel()).thenReturn(true);
         when(config.mapGap()).thenReturn(15);
@@ -326,6 +331,76 @@ public class MapModeTest
         assertEquals(XpPicker.DEFAULT, enableHud().panel.selected());
     }
 
+    private Rectangle classicArea()
+    {
+        return new Rectangle(scene.game.left + 4, scene.game.top + 4, 512, 334);
+    }
+
+    @Test public void fixedMapsKeepVisibleMessagesClearAndFollowOnlyRealChatFolds() throws Exception
+    {
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
+        when(config.showMapPanel()).thenReturn(false);
+        when(config.allowChatMinimization()).thenReturn(true);
+        Widget messages = mock(Widget.class);
+        Widget prompt = mock(Widget.class);
+        when(client.getWidget(InterfaceID.Chatbox.CHATAREA)).thenReturn(messages);
+        when(client.getWidget(InterfaceID.Chatbox.CONTROLS)).thenReturn(mock(Widget.class));
+        when(client.getWidget(InterfaceID.Chatbox.MES_LAYER)).thenReturn(prompt);
+        when(client.getWidget(InterfaceID.Chatbox.MES_LAYER_HIDE)).thenReturn(mock(Widget.class));
+        when(client.getWidget(InterfaceID.Chatbox.CHATDISPLAY)).thenReturn(mock(Widget.class));
+        Widget chat0 = new LayoutTest.Root(false).widget;
+        when(client.getWidget(InterfaceID.ToplevelOsrsStretch.CHAT_CONTAINER)).thenReturn(chat0);
+        Widget chat1 = new LayoutTest.Root(false).widget;
+        when(client.getWidget(InterfaceID.ToplevelPreEoc.CHAT_CONTAINER)).thenReturn(chat1);
+        when(prompt.isSelfHidden()).thenReturn(true);
+        when(client.getVarbitValue(net.runelite.api.gameval.VarbitID.CHATBOX_TRANSPARENCY)).thenReturn(1);
+        for (boolean modern : new boolean[]{false, true})
+        {
+            if (modern)
+            {
+                when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
+                when(client.getWidget(InterfaceID.ToplevelPreEoc.GAMEFRAME)).thenReturn(scene.game.widget);
+                when(client.getWidget(InterfaceID.ToplevelPreEoc.CONTROL)).thenReturn(scene.control.widget);
+                when(client.getWidget(InterfaceID.ToplevelPreEoc.VIEWPORT)).thenReturn(scene.vp);
+                when(scene.vp.getParentId()).thenReturn(InterfaceID.ToplevelPreEoc.GAMEFRAME);
+                when(scene.control.widget.getOnLoadListener()).thenReturn(new Object[]{901, -2147483645, 1131});
+            }
+            int chatView = net.runelite.api.gameval.VarClientID.CHAT_VIEW;
+            when(client.getVarcIntValue(chatView)).thenReturn(0);
+            when(messages.isSelfHidden()).thenReturn(false);
+            clearInvocations(window);
+            change("preset");
+            Rectangle game = new Rectangle(scene.game.left, scene.game.top, scene.game.width, scene.game.height);
+            Dimension canvas = new Dimension(1647, 1008);
+            Rectangle top = modern ? new Rectangle(game.x, game.y, 563, 359) : classicArea();
+            assertEquals(modern ? 527 : 476, scene.world.height);
+            var geometry = org.mockito.ArgumentCaptor.forClass(PanelLayout.class);
+            verify(window).syncLayout(eq(game), eq(canvas), eq(Mode.LOCKED_SCENE), geometry.capture(), eq(top));
+            PanelLayout panels = geometry.getValue();
+            if (modern)
+            {
+                assertEquals(game, panels.floating);
+                assertEquals(game, panels.outline());
+                assertEquals(top.width, panels.sceneWidth);
+                assertTrue(panels.tallScene());
+            }
+            else assertNull(panels);
+            clearInvocations(window);
+            render();
+            verifyNoInteractions(window);
+            when(client.getVarcIntValue(chatView)).thenReturn(FixedPanels.COLLAPSED_CHAT);
+            when(messages.isSelfHidden()).thenReturn(true);
+            render();
+            Rectangle tall = new Rectangle(top.x, top.y, modern ? 533 : 512, top.height + 142);
+            verify(window).syncLayout(game, canvas, Mode.LOCKED_SCENE, panels, tall);
+            // A dialogue reopens chat, even if the tab selection has not changed.
+            when(messages.isSelfHidden()).thenReturn(false);
+            render();
+            verify(window).syncLayout(game, canvas, Mode.LOCKED_SCENE, panels, top);
+            verifyNoMoreInteractions(window);
+        }
+    }
+
     @Test public void togglingDockPanelsNeverChangesTheGameDimensions() throws Exception
     {
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
@@ -344,7 +419,7 @@ public class MapModeTest
         change("fillGap");
         var captor = ArgumentCaptor.forClass(PanelLayout.class);
         verify(window, atLeastOnce()).syncLayout(eq(new Rectangle(scene.game.left, scene.game.top, 765, 503)),
-            eq(new Dimension(1647,1008)), eq(Mode.CLASSIC), captor.capture(), isNull());
+            eq(new Dimension(1647,1008)), eq(Mode.LOCKED_SCENE), captor.capture(), eq(classicArea()));
         assertEquals(1185, captor.getValue().between.width);
         assertEquals(110, captor.getValue().bottom.height);
         assertEquals(15, captor.getValue().between.height);
@@ -356,7 +431,7 @@ public class MapModeTest
         assertEquals(765, scene.game.width);
         assertEquals(503, scene.game.height);
         verify(window).syncLayout(eq(new Rectangle(startLeft, scene.game.top, 765, 503)),
-            eq(new Dimension(1647, 1008)), eq(Mode.CLASSIC), captor.capture(), isNull());
+            eq(new Dimension(1647, 1008)), eq(Mode.LOCKED_SCENE), captor.capture(), eq(classicArea()));
         assertEquals(1185, captor.getValue().outline().width);
         assertEquals(613, captor.getValue().left.height);
         assertEquals(613, captor.getValue().right.height);
@@ -377,7 +452,7 @@ public class MapModeTest
         assertEquals(top, scene.game.top);
         var layout = ArgumentCaptor.forClass(PanelLayout.class);
         verify(window).syncLayout(eq(new Rectangle(left, top, 765, 503)),
-            eq(new Dimension(1647, 1008)), eq(Mode.CLASSIC), layout.capture(), isNull());
+            eq(new Dimension(1647, 1008)), eq(Mode.LOCKED_SCENE), layout.capture(), eq(classicArea()));
         assertEquals(613, layout.getValue().right.height);
         assertNull(layout.getValue().between);
         when(config.pinnedMap()).thenReturn(false);
@@ -467,6 +542,152 @@ public class MapModeTest
         verify(window, times(2)).syncFrame(null, null, null);
     }
 
+    @Test public void fixedPreviewScalesModernAndHandsStretchBackWithoutALayoutChange() throws Exception
+    {
+        Canvas canvas = new Canvas();
+        Container host = new Container();
+        host.setSize(1920, 1080);
+        canvas.setSize(host.getSize());
+        host.add(canvas);
+        when(client.getCanvas()).thenReturn(canvas);
+        when(client.getCanvasWidth()).thenReturn(1536);
+        when(client.getCanvasHeight()).thenReturn(864);
+        when(client.isStretchedEnabled()).thenReturn(true);
+        StretchedModeConfig core = configs.getConfig(StretchedModeConfig.class);
+        when(core.scalingFactor()).thenReturn(25);
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.MEDIUM);
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.NATIVE);
+        when(config.pinnedMap()).thenReturn(false);
+        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
+        LayoutTest.Root game = new LayoutTest.Root(false), ctl = new LayoutTest.Root(true);
+        LayoutTest.Root world = new LayoutTest.Root(false);
+        Widget viewport = world.widget;
+        when(client.getWidget(InterfaceID.ToplevelPreEoc.GAMEFRAME)).thenReturn(game.widget);
+        when(client.getWidget(InterfaceID.ToplevelPreEoc.CONTROL)).thenReturn(ctl.widget);
+        when(client.getWidget(InterfaceID.ToplevelPreEoc.VIEWPORT)).thenReturn(viewport);
+        when(viewport.getParentId()).thenReturn(InterfaceID.ToplevelPreEoc.GAMEFRAME);
+        when(ctl.widget.getOnLoadListener()).thenReturn(new Object[]{901, -2147483645, 1131});
+        change(OuterFrameConfig.MAP_OPT_IN);
+        assertEquals(918, game.width);
+        verify(viewport, never()).revalidate();
+        verify(client, never()).setScalingFactor(anyInt());
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
+        change("frameStyle");
+        assertEquals(785, game.width);
+        verify(client).setScalingFactor(50);
+        when(client.getCanvasWidth()).thenReturn(1280);
+        when(client.getCanvasHeight()).thenReturn(720);
+        render();
+        assertEquals(785, game.width);
+        assertEquals(527, game.height);
+        assertEquals(563, world.width);
+        assertEquals(359, world.height);
+        verify(config, atLeastOnce()).largeBank();
+        verify(config, never()).allowChatMinimization();
+        StatusBarsPlugin bars = mock(StatusBarsPlugin.class);
+        plugin.onPluginChanged(new PluginChanged(bars, true));
+        render();
+        assertEquals(516, world.width);
+        assertEquals(777, game.width);
+        ConfigChanged size = new ConfigChanged();
+        size.setGroup("statusbars");
+        size.setKey("barWidth");
+        when(configs.getConfiguration("statusbars", "barWidth", Integer.class)).thenReturn(30);
+        plugin.onConfigChanged(size);
+        render();
+        assertEquals(516, world.width);
+        assertEquals(797, game.width);
+        plugin.onPluginChanged(new PluginChanged(bars, false));
+        render();
+        assertEquals(563, world.width);
+        assertEquals(785, game.width);
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.CLEAR_VIEW);
+        change("frameStyle");
+        verify(client).setScalingFactor(25);
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.NATIVE);
+        change("frameStyle");
+        assertEquals(1, world.wm);
+        assertEquals(1, world.hm);
+        verify(client, times(2)).setScalingFactor(anyInt());
+        verify(client, never()).setStretchedEnabled(anyBoolean());
+    }
+
+    @Test public void clearViewLocksToTheSceneAndIgnoresNativeMapBounds() throws Exception
+    {
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.CLEAR_VIEW);
+        when(config.showMapPanel()).thenReturn(false);
+        when(config.clearViewPanel()).thenReturn(true);
+        when(config.rightPanel()).thenReturn(true);
+        when(config.bottomPanel()).thenReturn(true);
+        for (boolean modern : new boolean[]{false, true})
+        {
+            LayoutTest.Root game = scene.game;
+            if (modern)
+            {
+                when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
+                game = new LayoutTest.Root(false);
+                var control = new LayoutTest.Root(true);
+                var viewport = new LayoutTest.Root(false);
+                when(client.getWidget(InterfaceID.ToplevelPreEoc.GAMEFRAME)).thenReturn(game.widget);
+                when(client.getWidget(InterfaceID.ToplevelPreEoc.CONTROL)).thenReturn(control.widget);
+                when(client.getWidget(InterfaceID.ToplevelPreEoc.VIEWPORT)).thenReturn(viewport.widget);
+                when(viewport.widget.getParentId()).thenReturn(InterfaceID.ToplevelPreEoc.GAMEFRAME);
+                when(control.widget.getOnLoadListener()).thenReturn(new Object[]{901, -2147483645, 1131});
+            }
+            clearInvocations(window);
+            change("frameStyle");
+            Rectangle outer = new Rectangle(game.left, game.top, modern ? 1030 : 1017, 671);
+            Rectangle sceneArea = new Rectangle(game.left, game.top, 765, 503);
+            verify(client, never()).getWidget(modern ? InterfaceID.ToplevelPreEoc.FLOATER
+                : InterfaceID.ToplevelOsrsStretch.FLOATER);
+            render();
+            render();
+            var panels = ArgumentCaptor.forClass(PanelLayout.class);
+            verify(window).syncLayout(eq(outer), eq(new Dimension(1647, 1008)),
+                eq(Mode.LOCKED_SCENE), panels.capture(), eq(sceneArea));
+            assertTrue(panels.getValue().clearViewPanel);
+            assertFalse(outer.intersects(panels.getValue().right));
+            assertFalse(outer.intersects(panels.getValue().bottom));
+            verifyNoMoreInteractions(window);
+            // Switching off the backdrop never changes the playable area.
+            when(config.clearViewPanel()).thenReturn(false);
+            clearInvocations(window);
+            change("clearViewPanel");
+            verify(window).syncLayout(eq(outer), eq(new Dimension(1647, 1008)),
+                eq(Mode.LOCKED_SCENE), panels.capture(), eq(sceneArea));
+            assertFalse(panels.getValue().clearViewPanel);
+            when(config.clearViewPanel()).thenReturn(true);
+        }
+    }
+
+    @Test public void nativeClassicUsesTheClassicFloaterAndSupportsDocking() throws Exception
+    {
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.MEDIUM);
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.NATIVE);
+        when(config.showMapPanel()).thenReturn(false);
+        Widget floater = mock(Widget.class);
+        when(client.getWidget(InterfaceID.ToplevelOsrsStretch.FLOATER)).thenReturn(floater);
+        Rectangle nativeArea = new Rectangle(258, 140, 911, 560);
+        when(floater.getBounds()).thenReturn(nativeArea);
+        change("frameStyle");
+        Rectangle area = new Rectangle(scene.game.left, scene.game.top, 1148, 755);
+        verify(window).syncLayout(area, new Dimension(1647, 1008), Mode.NATIVE_CLASSIC, null, nativeArea);
+        verify(client, never()).getWidget(InterfaceID.ToplevelPreEoc.FLOATER);
+        clearInvocations(window);
+        when(config.showMapPanel()).thenReturn(true);
+        when(config.topPanel()).thenReturn(true);
+        change(OuterFrameConfig.SHOW_MAP_PANEL);
+        var panels = ArgumentCaptor.forClass(PanelLayout.class);
+        verify(window).syncLayout(any(), any(), eq(Mode.NATIVE_CLASSIC), panels.capture(), eq(nativeArea));
+        PanelLayout docked = panels.getValue();
+        assertNotNull(docked.top);
+        Rectangle game = new Rectangle(scene.game.left, scene.game.top, scene.game.width, scene.game.height);
+        Rectangle map = docked.dock(game, new Dimension(1647, 1008), new Rectangle(1647, 1008));
+        assertNotNull(map);
+        assertFalse(map.intersects(game));
+    }
+
     @Test public void modernReturnsStretchToRuneLiteAndUsesTheSameFrameForDockAndXp() throws Exception
     {
         Canvas display = new Canvas();
@@ -488,6 +709,7 @@ public class MapModeTest
         change("preset");
         verify(client).setScalingFactor(50);
         clearInvocations(config);
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.NATIVE);
         LayoutTest.Root game = new LayoutTest.Root(false), control = new LayoutTest.Root(true);
         Widget viewport = mock(Widget.class);
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
@@ -524,6 +746,7 @@ public class MapModeTest
         assertEquals(503, game.height);
         verify(client, never()).setScalingFactor(anyInt());
         verify(client, never()).invalidateStretching(anyBoolean());
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_OSRS_STRETCH);
         render();
         assertEquals(1, game.wm);
@@ -546,7 +769,7 @@ public class MapModeTest
         change("preset");
         assertTrue(scene.game.top > 118);
         Rectangle docked = new Rectangle(441, scene.game.top, 765, 503);
-        verify(window).syncFrame(docked, host.getSize(), Mode.CLASSIC);
+        verify(window).syncLayout(docked, host.getSize(), Mode.LOCKED_SCENE, null, classicArea());
         verify(client).setScalingFactor(17);
 
         when(client.isResized()).thenReturn(false);
@@ -571,9 +794,10 @@ public class MapModeTest
         when(client.getCanvasWidth()).thenReturn(1647);
         when(client.getCanvasHeight()).thenReturn(1008);
         render();
-        verify(window, times(2)).syncFrame(docked, host.getSize(), Mode.CLASSIC);
+        verify(window, times(2)).syncLayout(docked, host.getSize(), Mode.LOCKED_SCENE, null, classicArea());
         verify(client, times(2)).setScalingFactor(17);
         verify(configs).getConfig(StretchedModeConfig.class);
+        verify(configs).getConfiguration("statusbars", "barWidth", Integer.class);
         verifyNoMoreInteractions(configs, window);
     }
 
@@ -619,6 +843,7 @@ public class MapModeTest
 
     @Test public void framedModernSendsTheFloatingAreaSeparatelyEvenWithoutPanels() throws Exception
     {
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.NATIVE);
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.MEDIUM);
         when(config.showMapPanel()).thenReturn(false);
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
@@ -678,12 +903,12 @@ public class MapModeTest
         int shifted = scene.game.top;
         assertTrue(shifted > 118);
         assertEquals(765, scene.game.width);
-        verify(window).syncFrame(new Rectangle(441, shifted, 765, 503), new Dimension(1647, 1008), Mode.CLASSIC);
+        verify(window).syncLayout(new Rectangle(441, shifted, 765, 503), new Dimension(1647, 1008), Mode.LOCKED_SCENE, null, classicArea());
         when(config.showMapPanel()).thenReturn(false);
         change("pinMapStrip");
         assertEquals(118, scene.game.top);
         assertEquals(765, scene.game.width);
-        verify(window).syncFrame(new Rectangle(441, 118, 765, 503), new Dimension(1647, 1008), Mode.CLASSIC);
+        verify(window).syncLayout(new Rectangle(441, 118, 765, 503), new Dimension(1647, 1008), Mode.LOCKED_SCENE, null, classicArea());
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.OFF);
         change("preset");
         assertEquals(1647, scene.game.width);
@@ -695,7 +920,7 @@ public class MapModeTest
         flush();
         render();
         assertEquals(shifted, scene.game.top);
-        verify(window, times(2)).syncFrame(new Rectangle(441, shifted, 765, 503), new Dimension(1647, 1008), Mode.CLASSIC);
+        verify(window, times(2)).syncLayout(new Rectangle(441, shifted, 765, 503), new Dimension(1647, 1008), Mode.LOCKED_SCENE, null, classicArea());
         verify(window, never()).stop();
         when(config.pinnedMap()).thenReturn(false);
         change(OuterFrameConfig.MAP_OPT_IN);

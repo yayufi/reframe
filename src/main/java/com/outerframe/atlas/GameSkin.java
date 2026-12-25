@@ -46,17 +46,16 @@ public final class GameSkin {
     private GameSkin() {}
 
     /** Rendered into the game margins. No Swing component or mouse target. */
-    public static void overlayPanel(Graphics2D source, Rectangle area) {
-        overlayPanel(source, area, 0);
-    }
-
-    public static void overlayPanel(Graphics2D source, Rectangle area, int header) {
+    public static void overlayPanel(Graphics2D source, Rectangle area, int header, Paint fill) {
         if (area == null || area.isEmpty() || area.height <= header) return;
-        int height = area.height - header;
-        Graphics2D g = (Graphics2D) source.create(area.x, area.y + header, area.width, height);
+        int y = area.y + header, height = area.height - header;
+        Graphics2D g = (Graphics2D) source.create();
         try {
-            g.setColor(new Color(0x281f1b));
-            g.fillRect(0, 0, area.width, height);
+            // Keep grain aligned with Clear View across all panel joins.
+            g.setPaint(fill);
+            g.fillRect(area.x, y, area.width, height);
+            g.translate(area.x, y);
+            g.clipRect(0, 0, area.width, height);
             int side = min(BigWindow.EDGE, area.width / 4);
             int rim = min(BigWindow.TOP, height / 4);
             if (side >= 2 && rim >= 2) frame(g, area.width, height, side, rim, rim);

@@ -17,7 +17,15 @@ public final class PinnedMapHost
 {
     // A 765 x 503 canvas can be a native Fixed game, a small resizable
     // window or a Classic frame. The dimensions cannot identify the mode.
-    public enum Mode { CLASSIC, MODERN, FIXED, FRAMED_MODERN }
+    public enum Mode
+    {
+        CLASSIC, MODERN, FIXED, FRAMED_MODERN, NATIVE_CLASSIC, LOCKED_SCENE;
+
+        public static boolean framedResizable(Mode mode)
+        {
+            return mode == FRAMED_MODERN || mode == NATIVE_CLASSIC;
+        }
+    }
 
     public interface Window
     {
@@ -45,15 +53,17 @@ public final class PinnedMapHost
     {
         final Frame frame;
         final Rectangle floater;
+        final Mode mode;
 
-        Layout(Frame frame, Rectangle floater)
+        Layout(Frame frame, Rectangle floater, Mode mode)
         {
+            this.mode = mode;
             this.frame = frame;
             this.floater = floater == null ? null : new Rectangle(floater);
         }
     }
 
-    private volatile Layout current = new Layout(null, null);
+    private volatile Layout current = new Layout(null, null, null);
     private volatile boolean enabled;
     private volatile boolean closed;
     private volatile Window window;
@@ -131,10 +141,38 @@ public final class PinnedMapHost
 
     void layout(Frame next, Rectangle floater)
     {
-        Layout previous = current;
-        if (next != previous.frame || !Objects.equals(floater, previous.floater))
+        layout(next, floater, next == null ? null : next.mode);
+    }
+
+    public static Rectangle classicScene(int x, int y)
+    {
+        return new Rectangle(x + 4, y + 4, FixedPanels.SCENE_WIDTH, FixedPanels.SCENE_HEIGHT);
+    }
+
+    void layoutScene(Frame f, boolean minimized, boolean tall)
+    {
+        // Transparent chat exposes the world, but only a folded chat frees space for the map.
+        int height = f.sceneHeight(false) + (minimized ? FixedPanels.MESSAGE_HEIGHT : 0);
+        Layout prev = current;
+        boolean same = prev.frame == f && prev.mode == Mode.LOCKED_SCENE && prev.floater.height == height;
+        if (f.panels != null && f.panels.floating != null && f.panels.tall != tall)
         {
-            current = new Layout(next, floater);
+            f.panels.tall = tall;
+            if (same && enabled) schedule();
+        }
+        if (same) return;
+        Rectangle area = f.outsideHud ? new Rectangle(f.x, f.y, f.frontWidth(minimized), height)
+            : classicScene(f.x, f.y);
+        area.height = height;
+        layout(f, area, Mode.LOCKED_SCENE);
+    }
+
+    private void layout(Frame next, Rectangle floater, Mode mode)
+    {
+        Layout previous = current;
+        if (next != previous.frame || mode != previous.mode || !Objects.equals(floater, previous.floater))
+        {
+            current = new Layout(next, floater, mode);
             if (enabled)
             {
                 schedule();
@@ -188,13 +226,13 @@ public final class PinnedMapHost
             {
                 Rectangle game = f == null ? null : new Rectangle(f.x, f.y, f.width, f.height);
                 Dimension canvas = f == null ? null : new Dimension(f.canvasWidth, f.canvasHeight);
-                if (f != null && (f.panels != null || f.mode == Mode.FRAMED_MODERN))
+                if (f != null && (f.panels != null || snapshot.floater != null || Mode.framedResizable(f.mode)))
                 {
-                    window.syncLayout(game, canvas, f.mode, f.panels, snapshot.floater);
+                    window.syncLayout(game, canvas, snapshot.mode, f.panels, snapshot.floater);
                 }
                 else
                 {
-                    window.syncFrame(game, canvas, f == null ? null : f.mode);
+                    window.syncFrame(game, canvas, snapshot.mode);
                 }
             }
         }

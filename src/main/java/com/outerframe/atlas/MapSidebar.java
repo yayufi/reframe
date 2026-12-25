@@ -101,7 +101,10 @@ final class MapSidebar extends JPanel {
                     host.expandFromPanel();
                     break;
                 case FULL:
-                    host.expand();
+                    host.expandFromMap();
+                    break;
+                case RETURN_TO_MAP:
+                    host.openFloating();
                     break;
                 case EXIT:
                 case RESTORE:
@@ -468,7 +471,7 @@ final class MapSidebar extends JPanel {
     }
 
     private WindowAction windowAction() {
-        if (large()) return WindowAction.RESTORE;
+        if (large()) return view.windowControls.returnToMap ? WindowAction.RETURN_TO_MAP : WindowAction.RESTORE;
         if (screen.detached) return WindowAction.EXIT;
         // The single-window layout puts the corner controls in this column.
         if (view.windowControls != null && view.windowControls.floating) return WindowAction.FULL;
@@ -811,6 +814,7 @@ final class MapSidebar extends JPanel {
         EXPAND("Expand Map", false),
         FULL("Fullscreen", false),
         EXIT("Back to Dock", true),
+        RETURN_TO_MAP("Exit Fullscreen", true),
         RESTORE("Exit Fullscreen", true);
 
         final String text;
@@ -838,7 +842,7 @@ final class MapSidebar extends JPanel {
             boolean symbol = !caption || preferSymbol && width >= textWidth + 34;
             glyph = symbol ? (action.closes ? "RESTORE" : "ENLARGE") : null;
             setText(caption ? label : "");
-            String tip = action.text + (action.closes ? " (Esc)" : "");
+            String tip = action == WindowAction.RETURN_TO_MAP ? "Return to map" : action.text + (action.closes ? " (Esc)" : "");
             setToolTipText(tip);
             getAccessibleContext().setAccessibleName(tip);
         }

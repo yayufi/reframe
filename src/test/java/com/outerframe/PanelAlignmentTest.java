@@ -83,6 +83,7 @@ public final class PanelAlignmentTest
         when(scene.game.widget.getBounds()).thenAnswer(i -> new Rectangle(
             scene.game.left, scene.game.top, scene.game.width, scene.game.height));
         OuterFrameConfig settings = mock(OuterFrameConfig.class);
+        when(settings.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
         when(settings.dx()).thenReturn(dx);
         when(settings.dy()).thenReturn(-1008);
         layout = new ClassicLayout(client, settings);

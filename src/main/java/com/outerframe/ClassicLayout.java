@@ -1,5 +1,7 @@
 package com.outerframe;
 
+import com.outerframe.OuterFrameConfig.FrameStyle;
+import com.outerframe.PinnedMapHost.Mode;
 import java.awt.Canvas;
 import java.awt.Dimension;
 import net.runelite.api.Client;
@@ -42,14 +44,29 @@ final class ClassicLayout
     private final Client client;
     private final OuterFrameConfig config;
     private final FixedPanels panels;
+    private OutsideHud outside;
     private Hud hud;
+    private FrameStyle style;
     private RootBounds control, game;
     private Frame target;
     private int viewWidth, viewHeight;
     private boolean dirty = true;
     private boolean fault;
     private boolean largeBank;
+    private boolean statusBars = true;
     private boolean allowMinimization;
+    private int barWidth = 20;
+
+    int barWidth()
+    {
+        return statusBars ? barWidth : 0;
+    }
+
+    void barWidth(Integer width)
+    {
+        barWidth = width == null || width < 3 || width > 40 ? 20 : width;
+        dirty = true;
+    }
 
     ClassicLayout(Client client, OuterFrameConfig config)
     {
@@ -62,6 +79,12 @@ final class ClassicLayout
     {
         dirty = true;
         fault = false;
+    }
+
+    void statusBars(boolean enabled)
+    {
+        statusBars = enabled;
+        dirty = true;
     }
 
     private Hud currentHud()
@@ -117,7 +140,8 @@ final class ClassicLayout
 
         Widget root = client.getWidget(hud.game);
         Widget ctl = client.getWidget(hud.control);
-        if (game != null && (game.widget != root || control.widget != ctl))
+        if (game != null && (game.widget != root || control.widget != ctl
+            || outside != null && outside.viewport != client.getWidget(hud.viewport)))
         {
             release();
         }
@@ -136,13 +160,30 @@ final class ClassicLayout
             || vw != viewWidth || vh != viewHeight)
         {
             Dimension size = new Dimension(cw, ch), view = new Dimension(vw, vh);
-            target = hud == Hud.MODERN ? PanelLayout.fitModern(size, view, config) : PanelLayout.fit(size, view, config);
+            FrameStyle next = config.frameStyle();
+            // Restore the old style's widgets before reusing even identical root bounds.
+            if (game != null && style != next) release();
+            style = next;
+            Mode mode = hud == Hud.MODERN ? Mode.FRAMED_MODERN : Mode.CLASSIC;
+            if (fixedStyle())
+            {
+                target = PanelLayout.fitFixed(size, view, config, mode, barWidth());
+            }
+            else if (style == FrameStyle.CLEAR_VIEW)
+            {
+                target = PanelLayout.fitOutside(size, view, config, hud == Hud.CLASSIC ? Mode.NATIVE_CLASSIC : mode);
+            }
+            else
+            {
+                target = hud == Hud.MODERN ? PanelLayout.fitModern(size, view, config)
+                    : PanelLayout.fitResizable(size, view, config, Mode.NATIVE_CLASSIC, false);
+            }
             viewWidth = vw;
             viewHeight = vh;
-            if (hud == Hud.CLASSIC)
+            if (fixedStyle())
             {
                 largeBank = config.largeBank();
-                allowMinimization = config.allowChatMinimization();
+                allowMinimization = fixedClassic() && config.allowChatMinimization();
             }
             dirty = false;
         }
@@ -168,6 +209,10 @@ final class ClassicLayout
             }
             control = new RootBounds(ctl);
             game = new RootBounds(root);
+            if (target.outsideHud)
+            {
+                outside = new OutsideHud(vp, hud == Hud.MODERN, fixedStyle() ? new BankLayout(client, true) : null);
+            }
         }
         // Clientscripts set some HUD trackers to absolute sizes. Re-run the game's own
         // resize handler after changing both roots, never from a script callback.
@@ -175,6 +220,8 @@ final class ClassicLayout
         {
             LOG.debug("Reframe: canvas {}x{}, game {}x{} at ({}, {})", cw, ch,
                 target.width, target.height, target.x, target.y);
+            // The resize script measures the native viewport when it arranges the controls.
+            if (outside != null) outside.release(client, true);
             game.apply(target);
             control.apply(target);
             resizeHud();
@@ -183,24 +230,46 @@ final class ClassicLayout
                 throw new IllegalStateException("Another layout or the client overrode the game bounds");
             }
         }
-        // Modern's viewport fills GAMEFRAME. Its minimap, chat, tabs and click masks stay native.
-        if (hud == Hud.CLASSIC) panels.apply(largeBank, allowMinimization);
+        if (outside != null) outside.apply(client, target, largeBank);
+        else if (fixedClassic()) panels.apply(largeBank, allowMinimization);
         return target;
+    }
+
+    boolean fixedStyle()
+    {
+        return style == FrameStyle.FIXED_STYLE;
+    }
+
+    private boolean fixedClassic()
+    {
+        return hud == Hud.CLASSIC && fixedStyle();
+    }
+
+    private BankLayout bank()
+    {
+        return fixedClassic() ? panels.bank : outside == null ? null : outside.bank;
     }
 
     boolean chatTab(boolean reselected)
     {
-        return hud == Hud.CLASSIC && panels.chatTab(reselected);
+        BankLayout bank = bank();
+        return bank != null && bank.chatTab(reselected);
     }
 
     boolean expanded()
     {
-        return hud == Hud.CLASSIC && panels.expanded();
+        BankLayout bank = bank();
+        return bank != null && bank.expanded();
+    }
+
+    boolean chatMinimized()
+    {
+        return outside != null ? outside.minimized : panels.minimized;
     }
 
     boolean tallScene()
     {
-        return hud == Hud.CLASSIC && panels.tallScene();
+        return outside != null ? outside.tall : fixedClassic() && panels.tallScene();
     }
 
     private void resizeHud()
@@ -218,6 +287,8 @@ final class ClassicLayout
         }
         RootBounds prevGame = game;
         RootBounds prevControl = control;
+        OutsideHud prevOutside = outside;
+        outside = null;
         game = null;
         control = null;
         try
@@ -229,7 +300,12 @@ final class ClassicLayout
             {
                 try
                 {
-                    if (hud == Hud.CLASSIC) panels.release(frameLive);
+                    if (prevOutside != null)
+                    {
+                        if (prevOutside.bank != null) prevOutside.bank.release(frameLive);
+                        prevOutside.release(client, frameLive);
+                    }
+                    else if (fixedClassic()) panels.release(frameLive);
                 }
                 finally
                 {

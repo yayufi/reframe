@@ -163,6 +163,7 @@ public class FixedPanelsTest
     {
         openBank();
         OuterFrameConfig config = mock(OuterFrameConfig.class);
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
         ClassicLayout layout = new ClassicLayout(s.client, config);
         check(layout, false);
         when(config.largeBank()).thenReturn(true);
@@ -430,6 +431,7 @@ public class FixedPanelsTest
         openBank();
         ClassicLayout compactBank = new ClassicLayout(s.client, new OuterFrameConfig()
         {
+            @Override public FrameStyle frameStyle() { return FrameStyle.FIXED_STYLE; }
             @Override public boolean largeBank() { return false; }
         });
         assertNotNull(compactBank.update());

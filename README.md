@@ -1,6 +1,6 @@
 # <img src="icon.png" alt="" width="40" height="40"> Reframe
 
-**December 24, 2026 — This guide previews Reframe 0.6.37, which is awaiting RuneLite review. Modern framing, the Combat & XP bar and overlay panels aren’t available on the Plugin Hub yet.**
+**December 24, 2026 — This guide previews Reframe 1.0.0, which is awaiting RuneLite review. Modern framing, the Combat & XP bar and overlay panels aren’t available on the Plugin Hub yet.**
 
 **Reframe** lets you place RuneLite overlays **outside the game frame**, keeping them in sight and out of the way.
 
@@ -60,7 +60,7 @@ The map can dock on any side of the game frame. Panel padding adjusts the space 
 
 ### Expanded world map
 
-The docked panel becomes your control hub for the expanded map. Optionally, the fullscreen map can be set to fill the entire RuneLite window for peak routemaxxing.
+The docked panel becomes your control hub for the expanded map. Optionally, the fullscreen map can be set to fill the entire game frame for peak routemaxxing.
 
 <img src="docs/Expanded-map.webp" alt="Expanded map on Espresso with the compass and Back to Dock controls on the left and Quest Helper on the right" width="760">
 

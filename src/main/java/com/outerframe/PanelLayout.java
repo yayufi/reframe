@@ -15,10 +15,21 @@ public final class PanelLayout
 {
     static final int CLEAR_TOP = 36, FRAMED_TOP = 32, COLUMN = 210, ROW = 110;
     static final int W = Constants.GAME_FIXED_WIDTH, H = Constants.GAME_FIXED_HEIGHT;
+    static final int MODERN_H = H + 24;
+
+    // When bars are active, line the scene trim up with chat. Allow 204 for
+    // inventory, 11 for RuneLite's spacing and 3 clear pixels beside the bars.
+    static int modernWidth(int barWidth)
+    {
+        return barWidth == 0 ? W + 20 : Math.max(W, BankLayout.CHAT_WIDTH + 218 + 2 * barWidth);
+    }
 
     final Rectangle top, readout, left, right, bottom, between;
     final Rectangle outer;
-    final boolean transparent;
+    final boolean transparent, clearViewPanel;
+    // Empty HUD space has no outer rim. Keep the full board for docking and input.
+    final Rectangle floating;
+    final int sceneWidth;
     private final Rectangle board;
     private final Rectangle body;
     private final Snap snap;
@@ -26,8 +37,11 @@ public final class PanelLayout
     private final boolean stone;
 
     private PanelLayout(Rectangle game, Rectangle board, Snap snap, int gap, boolean fill,
-                        Dimension canvas, Dimension view, boolean stone, boolean clearBar)
+                        Dimension canvas, Dimension view, boolean stone, boolean clearBar, boolean clearViewPanel, int sidebar)
     {
+        this.clearViewPanel = clearViewPanel;
+        floating = sidebar > 0 && !clearViewPanel ? game : null;
+        sceneWidth = game.width - sidebar;
         this.board = new Rectangle(board);
         this.snap = snap;
         this.gap = gap;
@@ -62,6 +76,14 @@ public final class PanelLayout
     {
         if (!aboveBar()) return dock;
         return dock == null ? between : dock.union(between);
+    }
+
+    // The minimized map key paints a small continuation of this edge on Swing's thread.
+    volatile boolean tall;
+
+    public boolean tallScene()
+    {
+        return tall;
     }
 
     public Rectangle outline()
@@ -135,10 +157,34 @@ public final class PanelLayout
 
     static Frame fit(Dimension canvas, Dimension view, OuterFrameConfig config)
     {
-        return fit(canvas, view, config, W, H, PinnedMapHost.Mode.CLASSIC);
+        return fitFixed(canvas, view, config, PinnedMapHost.Mode.CLASSIC, 0);
+    }
+
+    static Frame fitFixed(Dimension canvas, Dimension view, OuterFrameConfig config, PinnedMapHost.Mode mode, int barWidth)
+    {
+        if (canvas.width < W || canvas.height < H) return null;
+        boolean modern = mode == PinnedMapHost.Mode.FRAMED_MODERN;
+        int width = modern ? modernWidth(barWidth) : W;
+        int w = Math.min(canvas.width, width);
+        int h = modern ? Math.min(canvas.height, MODERN_H) : H;
+        // With no bars the orbs set the edge. The native buttons can overlap the world.
+        int side = barWidth == 0 ? 219 : width - BankLayout.CHAT_WIDTH;
+        int sidebar = modern ? side + SceneClip.EDGE : 0;
+        return fit(canvas, view, config, w, h, mode, sidebar, config.verticalMap());
     }
 
     static Frame fitModern(Dimension canvas, Dimension view, OuterFrameConfig config)
+    {
+        return fitResizable(canvas, view, config, PinnedMapHost.Mode.FRAMED_MODERN, false);
+    }
+
+    static Frame fitOutside(Dimension canvas, Dimension view, OuterFrameConfig config, PinnedMapHost.Mode mode)
+    {
+        return fitResizable(canvas, view, config, mode, true);
+    }
+
+    static Frame fitResizable(Dimension canvas, Dimension view, OuterFrameConfig config,
+                                      PinnedMapHost.Mode mode, boolean outsideHud)
     {
         int cw = canvas.width, ch = canvas.height;
         int requested = ScalePlan.request(config);
@@ -150,27 +196,44 @@ public final class PanelLayout
         int hud = topHeight(config);
         if (H + hud > ch) hud = 0;
         int maxW = cw, maxH = ch - hud;
-        double factor = Math.min(requested / 100.0, Math.min(maxW * sx / W, maxH * sy / H));
-        int w = Math.max(W, (int) Math.round(W * factor / sx));
-        int h = Math.max(H, (int) Math.round(H * factor / sy));
-        if (config.pinnedMap() && OuterFrameConfig.panelEnabled(config) && config.mapSizing() != MapSizing.CUSTOM
-            && !MapPlacement.canDock(canvas, view, w, h + hud, false)
-            && !MapPlacement.canDock(canvas, view, w, h + hud, true))
+        int sidebar = outsideHud ? Frame.sideWidth(mode) : 0;
+        int chat = outsideHud ? Frame.CHAT : 0;
+        if (outsideHud)
         {
-            // Prefer a fallback edge to shrinking a manual size. Only shrink if
-            // a dock can actually fit beside the smallest native game area.
-            int side = maxW - (int) Math.ceil(MapPlacement.MIN_WIDTH / sx);
-            int wide = maxH - (int) Math.ceil(MapPlacement.MIN_HEIGHT / sy);
-            if (side >= W && (config.verticalMap() || wide < H)) factor = Math.min(factor, side * sx / W);
-            else if (wide >= H) factor = Math.min(factor, wide * sy / H);
-            w = Math.max(W, (int) Math.round(W * factor / sx));
-            h = Math.max(H, (int) Math.round(H * factor / sy));
+            if (config.rightPanel() && maxW >= W + COLUMN) maxW -= COLUMN;
+            if (config.leftPanel() && maxW >= W + COLUMN) maxW -= COLUMN;
+            if (config.bottomPanel() && maxH >= H + ROW) maxH -= ROW;
         }
-        return fit(canvas, view, config, w, h, PinnedMapHost.Mode.FRAMED_MODERN);
+        // Clear View sizes the world first, then adds the native UI in logical pixels.
+        double factor = Math.min(requested / 100.0, Math.min((maxW - sidebar) * sx / W, (maxH - chat) * sy / H));
+        int w = Math.max(W, sidebar + (int) Math.round(W * factor / sx));
+        int h = Math.max(H, chat + (int) Math.round(H * factor / sy));
+        boolean side = config.verticalMap();
+        int fullW = w + cw - maxW, fullH = h + ch - maxH;
+        if (config.pinnedMap() && OuterFrameConfig.panelEnabled(config) && config.mapSizing() != MapSizing.CUSTOM
+            && !MapPlacement.canDock(canvas, view, fullW, fullH, side))
+        {
+            // Try the other edge with all panels before shrinking the world.
+            if (MapPlacement.canDock(canvas, view, fullW, fullH, !side)) side = !side;
+            else
+            {
+                int across = maxW - (int) Math.ceil(MapPlacement.MIN_WIDTH / sx);
+                int below = maxH - (int) Math.ceil(MapPlacement.MIN_HEIGHT / sy);
+                if (across >= W || below >= H)
+                {
+                    side = across >= W && (side || below < H);
+                    factor = Math.min(factor, side ? (across - sidebar) * sx / W : (below - chat) * sy / H);
+                    w = Math.max(W, sidebar + (int) Math.round(W * factor / sx));
+                    h = Math.max(H, chat + (int) Math.round(H * factor / sy));
+                }
+            }
+        }
+        return fit(canvas, view, config, w, h, mode, sidebar, side);
     }
 
     private static Frame fit(Dimension canvas, Dimension view, OuterFrameConfig config,
-                             int gameWidth, int gameHeight, PinnedMapHost.Mode mode)
+                             int gameWidth, int gameHeight, PinnedMapHost.Mode mode, int sidebar,
+                             boolean side)
     {
         int cw = canvas.width, ch = canvas.height;
         if (cw < gameWidth || ch < gameHeight) return null;
@@ -179,7 +242,6 @@ public final class PanelLayout
         int hud = topHeight(config);
         if (ch < gameHeight + hud) hud = 0;
         Snap snap = Snap.from(config);
-        boolean side = snap == Snap.LEFT || snap == Snap.RIGHT;
         // In a narrow or short window the dock may have to change edges.
         // The panels stay on their chosen sides regardless of the map.
         if (fixed && !MapPlacement.canDock(canvas, view, gameWidth, gameHeight + hud, side))
@@ -211,10 +273,11 @@ public final class PanelLayout
             board.y = offset(board.y, config.dy(), ch - height);
         }
         Rectangle game = new Rectangle(board.x + left, board.y + hud, gameWidth, gameHeight);
-        PanelLayout panels = game.equals(board) && !fill ? null
+        boolean backdrop = sidebar > 0 && config.clearViewPanel();
+        PanelLayout panels = game.equals(board) && !fill && sidebar == 0 ? null
             : new PanelLayout(game, board, snap, gap, fill, canvas, view,
-                fixed && !config.fillPanelCorners(), hud == CLEAR_TOP);
-        return new Frame(cw, ch, game.x, game.y, gameWidth, gameHeight, mode, panels);
+                fixed && !config.fillPanelCorners(), hud == CLEAR_TOP, backdrop, sidebar);
+        return new Frame(cw, ch, game.x, game.y, gameWidth, gameHeight, mode, panels, sidebar);
     }
 
     private static int offset(int center, int delta, int spare)

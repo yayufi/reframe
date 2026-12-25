@@ -25,6 +25,7 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.input.MouseManager;
+import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.ui.overlay.OverlayManager;
 import org.junit.After;
 import org.junit.Before;
@@ -63,6 +64,7 @@ public class OverlayTipTest
     {
         plugin = new OuterFramePlugin();
         Guice.createInjector(b -> {
+            b.bind(PluginManager.class).toProvider(() -> mock(PluginManager.class));
             b.bind(ConfigManager.class).toProvider(() -> configs);
             b.bind(Client.class).toProvider(() -> client);
             b.bind(ClientThread.class).toProvider(() -> mock(ClientThread.class));

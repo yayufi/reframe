@@ -220,10 +220,7 @@ public final class MapPlacement {
         if (actual == null || view.width < MIN_WIDTH || view.height < MIN_HEIGHT) {
             return null;
         }
-        if (maximised) {
-            return new Rectangle(view);
-        }
-        return snapped(view, actual, snap, gap, actual);
+        return maximised ? actual : snapped(view, actual, snap, gap, actual);
     }
 
     public static Rectangle dock(Rectangle board, Rectangle content, Dimension logical, Rectangle view,

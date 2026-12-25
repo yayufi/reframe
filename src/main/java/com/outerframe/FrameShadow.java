@@ -9,7 +9,7 @@ import java.util.Map;
 /** Fixed-size, read-only shadow shared by the game canvas and the restore button. */
 final class FrameShadow
 {
-    private static final int R = 32;
+    static final int R = 32;
     private static final int MID = 2 * R;
     private static final int SIZE = 4 * R + 1;
     private static final BufferedImage TILE = tile();

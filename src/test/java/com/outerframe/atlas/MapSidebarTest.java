@@ -139,7 +139,7 @@ public class MapSidebarTest {
                         }
                     }
                 }
-                // Fixed Mode has a close button above the rail and no fullscreen button below.
+                // Check the divider with only its upper corner occupied.
                 bar.setExpanded(false);
                 screen.closeCorner.setVisible(true);
                 bar.window.setVisible(false);

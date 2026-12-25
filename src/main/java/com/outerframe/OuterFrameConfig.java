@@ -20,6 +20,7 @@ public interface OuterFrameConfig extends Config
 {
     String GROUP = "outerframe";
     String BACKGROUND = "background";
+    String PANEL_BACKGROUND = "panelBackground";
     String ALLOW_CHAT_MINIMIZATION = "allowChatMinimization";
     Color DEFAULT_WALK_COLOR = new Color(255, 233, 28);
     Color DEFAULT_JUMP_COLOR = new Color(190, 120, 255);
@@ -37,9 +38,13 @@ public interface OuterFrameConfig extends Config
         + "<td nowrap style='padding-right:7px'>";
     String SUBSETTING_HELP = "</td></tr></table>";
 
-    @ConfigSection(name = "General Settings", description = "Set the frame size, position, background, bank and chat layout.",
+    @ConfigSection(name = "General Settings", description = "Choose the frame size, style, position, background and Combat & XP bar.",
         position = 0, closedByDefault = false)
     String generalSettings = "generalSettings";
+
+    @ConfigSection(name = "Fixed-style Options", description = "Customize the bank and chat in Fixed-style.",
+        position = 1, closedByDefault = true)
+    String fixedStyleOptions = "fixedStyleOptions";
 
     @ConfigSection(name = "Map Options", description = "Set map shortcuts, fullscreen behavior and default zoom.",
         position = 7, closedByDefault = true)
@@ -75,7 +80,6 @@ public interface OuterFrameConfig extends Config
         description = "Left-click the OSRS globe to open Reframe's map.<br>"
             + "Right-click and choose Floating World Map or<br>"
             + "Fullscreen World Map to open that view in Reframe.<br>"
-            + "Both open the same map in Fixed Mode.<br>"
             + "Special maps such as the Gauntlet stay with OSRS.<br>Other globe actions stay unchanged.")
     default boolean globeExpands()
     {
@@ -83,12 +87,11 @@ public interface OuterFrameConfig extends Config
     }
 
     @ConfigItem(position = 3, keyName = "fullScreenDefault", section = mapDisplay,
-        name = "Fullscreen spans entire client",
-        description = "By default, open the map across the entire RuneLite window,<br>"
-            + "including the margins. The RuneLite sidebar stays visible.<br>"
-            + "Applies to the panel button, hotkey and OSRS globe shortcut.<br>"
-            + "In Modern without a dock, leave off for a movable map.<br>"
-            + "Fixed Mode already fills the game canvas and ignores this setting.")
+        name = "Full-frame map",
+        description = "By default, cover the whole game frame, including chat<br>"
+            + "and inventory. The margins stay visible.<br>"
+            + "Leave off to cover just the 3D view in Clear View,<br>Fixed-style and Fixed Mode.<br>"
+            + "Applies to the panel button, hotkey and OSRS globe shortcut.")
     default boolean fullScreenDefault()
     {
         return false;
@@ -232,6 +235,22 @@ public interface OuterFrameConfig extends Config
         return false;
     }
 
+    @ConfigItem(position = 3, keyName = "clearViewPanel", name = "Clear View Panel", section = extraPanels,
+        description = "Turn off for floating, borderless controls without a backdrop or shadow.<br>"
+            + "Applies to Clear View and to Fixed-style in Modern.")
+    default boolean clearViewPanel()
+    {
+        return true;
+    }
+
+    @ConfigItem(position = 4, keyName = PANEL_BACKGROUND, name = "Panel background", section = extraPanels,
+        description = "Choose a color for overlay panels and filled map padding.<br>"
+            + "Default keeps the original dark brown.<br>All colors have a fine stone grain except Black.")
+    default PanelBackground panelBackground()
+    {
+        return PanelBackground.DEFAULT;
+    }
+
     @ConfigItem(keyName = "mapHorizontalBounds", name = "", description = "", hidden = true)
     default String mapHorizontalBounds()
     {
@@ -306,23 +325,8 @@ public interface OuterFrameConfig extends Config
         }
     }
 
-    // RuneLite renders a label without an editor for Void. A null default
-    // leaves no preference to save or migrate when the user resets the panel.
-    // Explicit colors keep this label unchanged on hover. The small space after
-    // each dash keeps both steps on one line in RuneLite's narrow sidebar.
-    @ConfigItem(position = -1, keyName = "setupNote", description = "",
-        name = "<html><div style='padding-bottom:4px'><font color='#FFFFFF'><b>In-game instructions:</b></font></div>"
-            + "<div style='padding-bottom:3px'><font color='#FFFFFF'>-<span style='font-size:6pt'>&nbsp;</span>"
-            + "Use Resizable Classic or Modern</font></div>"
-            + "<font color='#FFFFFF'>-<span style='font-size:6pt'>&nbsp;</span>"
-            + "Modern supports Stretched Mode</font><br>&nbsp;</html>")
-    default Void setupNote()
-    {
-        return null;
-    }
-
     @ConfigItem(position = 0, section = generalSettings, keyName = "preset", name = "Frame size",
-        description = "Classic scales the 765 x 503 game frame. Modern resizes the frame<br>and leaves scaling to Stretched Mode. Off keeps the map only.")
+        description = "Resize the game frame. Fixed-style also scales the interface.<br>Off keeps the map only.")
     default Preset preset()
     {
         return Preset.CLASSIC;
@@ -338,14 +342,35 @@ public interface OuterFrameConfig extends Config
         return 118;
     }
 
-    @ConfigItem(position = 2, section = generalSettings, keyName = "scaleSpacing", name = "\u00a0", description = "")
+    enum FrameStyle
+    {
+        NATIVE("Native"), CLEAR_VIEW("Clear View"), FIXED_STYLE("Fixed-style");
+
+        private final String label;
+        FrameStyle(String label) { this.label = label; }
+        @Override public String toString() { return label; }
+    }
+
+    @ConfigItem(position = 2, section = generalSettings, keyName = "frameStyle", name = "Frame style",
+        description = "Native keeps the usual game layout.<br>"
+            + "Clear View moves the minimap, inventory and chat outside the scene.<br>"
+            + "Use Stretched Mode to scale the interface in either style.<br><br>"
+            + "Fixed-style scales the entire frame. In Modern, transparent<br>"
+            + "or minimized chat extends the view behind the tabs.<br>"
+            + "Choose Resizable Classic in game for the full fixed layout.")
+    default FrameStyle frameStyle()
+    {
+        return FrameStyle.NATIVE;
+    }
+
+    @ConfigItem(position = 3, section = generalSettings, keyName = "scaleSpacing", name = "\u00a0", description = "")
     default Void scaleSpacing()
     {
         return null;
     }
 
     @Range(min = -7680, max = 7680)
-    @ConfigItem(position = 3, section = generalSettings, keyName = "dx", name = "Horizontal offset",
+    @ConfigItem(position = 4, section = generalSettings, keyName = "dx", name = "Horizontal offset",
         description = "Positive moves right. Negative moves left.<br>Zero is the center adjusted to fit a docked map.")
     default int dx()
     {
@@ -353,7 +378,7 @@ public interface OuterFrameConfig extends Config
     }
 
     @Range(min = -4320, max = 4320)
-    @ConfigItem(position = 4, section = generalSettings, keyName = "dy", name = "Vertical offset",
+    @ConfigItem(position = 5, section = generalSettings, keyName = "dy", name = "Vertical offset",
         description = "Positive moves down. Negative moves up.<br>Zero is the center adjusted to fit a docked map.")
     default int dy()
     {
@@ -383,29 +408,46 @@ public interface OuterFrameConfig extends Config
         }
     }
 
-    @ConfigItem(position = 5, section = generalSettings, keyName = BACKGROUND, name = "Background",
+    enum PanelBackground
+    {
+        DEFAULT(null), BLACK(Background.BLACK), ESPRESSO(Background.ESPRESSO),
+        WALNUT(Background.WALNUT), SAND(Background.SAND);
+
+        final Color color;
+        private final String label;
+
+        PanelBackground(Background base)
+        {
+            color = base == null ? new Color(0x281f1b) : base.color;
+            label = base == null ? "Default" : base.toString();
+        }
+
+        @Override public String toString() { return label; }
+    }
+
+    @ConfigItem(position = 6, section = generalSettings, keyName = BACKGROUND, name = "Background",
         description = "Choose a solid color for the margins around the game.")
     default Background background()
     {
         return Background.ESPRESSO;
     }
 
-    @ConfigItem(position = 6, section = generalSettings, keyName = "bankSpacing", name = "\u00a0", description = "")
+    @ConfigItem(position = 7, section = generalSettings, keyName = "bankSpacing", name = "\u00a0", description = "")
     default Void bankSpacing()
     {
         return null;
     }
 
-    @ConfigItem(position = 7, section = generalSettings, keyName = "largeBank", name = "Large bank",
-        description = "In Classic, use the chat area for extra bank rows.<br>Click a chat tab to show messages.<br>"
+    @ConfigItem(position = 0, section = fixedStyleOptions, keyName = "largeBank", name = "Large bank",
+        description = "Use the chat area for extra bank rows.<br>Click a chat tab to show messages.<br>"
             + "Click the active tab again to expand the bank.")
     default boolean largeBank()
     {
         return true;
     }
 
-    @ConfigItem(position = 8, section = generalSettings, keyName = ALLOW_CHAT_MINIMIZATION, name = "Minimizable chat",
-        description = "In Classic, click the active tab to hide chat and enlarge the view.<br>"
+    @ConfigItem(position = 1, section = fixedStyleOptions, keyName = ALLOW_CHAT_MINIMIZATION, name = "Minimizable chat",
+        description = "In Resizable Classic, click the active tab to hide chat and enlarge the view.<br>"
             + "Click a tab to reopen chat. With this on, closing the bank<br>"
             + "restores your previous chat visibility.")
     default boolean allowChatMinimization()
@@ -413,7 +455,7 @@ public interface OuterFrameConfig extends Config
         return false;
     }
 
-    @ConfigItem(position = 9, section = generalSettings, keyName = "topPanel", name = "Combat & XP bar",
+    @ConfigItem(position = 10, section = generalSettings, keyName = "topPanel", name = "Combat & XP bar",
         description = "Shows boss and target HP above the game,<br>"
             + "with up to three recent skills. Click above the minimap<br>"
             + "to track one skill or Total XP. Hover for exact XP.<br>"
@@ -425,7 +467,7 @@ public interface OuterFrameConfig extends Config
         return true;
     }
 
-    @ConfigItem(position = 10, section = generalSettings, keyName = "transparentBar",
+    @ConfigItem(position = 11, section = generalSettings, keyName = "transparentBar",
         name = SUBSETTING + "Transparent bar",
         description = SUBSETTING_HELP + "Show Combat & XP without a stone frame.<br>"
             + "Side panels start at the top of the game.")
@@ -434,7 +476,7 @@ public interface OuterFrameConfig extends Config
         return true;
     }
 
-    @ConfigItem(position = 11, section = generalSettings, keyName = "showVirtualLevels",
+    @ConfigItem(position = 12, section = generalSettings, keyName = "showVirtualLevels",
         name = SUBSETTING + "Show virtual levels",
         description = SUBSETTING_HELP + "Show progress past level 99 in the Combat & XP bar.<br>"
             + "Skill priority stays the same.")
@@ -445,7 +487,7 @@ public interface OuterFrameConfig extends Config
 
     @Range(min = 0, max = Integer.MAX_VALUE)
     @Units(Units.SECONDS)
-    @ConfigItem(position = 12, section = generalSettings, keyName = "xpTimeout",
+    @ConfigItem(position = 13, section = generalSettings, keyName = "xpTimeout",
         name = SUBSETTING + "XP display time",
         description = SUBSETTING_HELP + "How long each recent skill stays visible after its last XP gain.<br>"
             + "Enter seconds, or 0 for no timeout.<br>"

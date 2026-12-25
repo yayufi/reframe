@@ -69,7 +69,7 @@ public class MapPlacementTest {
                                 case TOP: assertEquals(frame.y - gap, panel.y + panel.height); break;
                                 case BOTTOM: assertEquals(frame.y + frame.height + gap, panel.y); break;
                             }
-                            assertEquals(view, MapPlacement.resolve(game, logical, view, true, edge, gap));
+                            assertEquals(frame, MapPlacement.resolve(game, logical, view, true, edge, gap));
                             assertEquals(panel, MapPlacement.resolve(game, logical, view, false, edge, gap));
                         }
                     }
@@ -202,7 +202,7 @@ public class MapPlacementTest {
         assertEquals(0, game.x);
         Rectangle below = MapPlacement.resolve(game, view.getSize(), view, false, Snap.LEFT, 7);
         assertTrue(below.y > game.height);
-        assertEquals(view, MapPlacement.resolve(game, view.getSize(), view, true, Snap.LEFT, 7));
+        assertEquals(game, MapPlacement.resolve(game, view.getSize(), view, true, Snap.LEFT, 7));
         view.height = 702;
         assertNull(MapPlacement.resolve(game, view.getSize(), view, false, Snap.RIGHT, 7));
         // During a resize the EDT may see the prior game bounds before the next client frame.
@@ -344,7 +344,8 @@ public class MapPlacementTest {
                     host.expand();
                     assertTrue(host.visible);
                     assertTrue(host.maximised);
-                    verify(host.window).setBounds(view);
+                    verify(host.window).setBounds(game);
+                    verify(host.window, never()).setBounds(view);
                     screen.setRouteClear(() -> fail("Escape must leave the route active"));
                     screen.search.setText("Lumbridge");
                     assertTrue(screen.typing.isRunning());

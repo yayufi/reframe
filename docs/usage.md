@@ -2,12 +2,12 @@
 
 ## Play in Modern
 
-Choose **Resizable - Modern Layout** in OSRS. In Reframe, choose a **Frame size**. Use RuneLite’s **Stretched Mode** to scale the interface. Modern keeps the in-game chat, bank, inventory and minimap.
+Choose **Resizable - Modern Layout** in OSRS. Choose **Frame size** and **Frame style** in Reframe. **Native** keeps the usual layout. **Clear View** moves chat, inventory and the minimap outside the 3D view. Use RuneLite’s **Stretched Mode** to scale the interface in either style. **Fixed-style** scales the whole frame.
 
 ## Set up the classic view
 
 1. In OSRS, select **Resizable - Classic Layout**. Turn off **Transparent Chatbox** and **Transparent Side Panel** for the classic look.
-2. In Reframe, set **Frame size** to a size that feels comfortable.
+2. In Reframe, choose **Frame style → Fixed-style** and set **Frame size** to a size that feels comfortable.
 3. Hold **Alt** and drag RuneLite overlays into the margins.
 
 Use **Horizontal offset** and **Vertical offset** to move the game frame. Under **General Settings → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**.
@@ -39,11 +39,11 @@ Hold **Alt** and **right-click** the overlay, minimap, chatbox or inventory to r
 </details>
 
 <details>
-<summary>Chat while banking in Classic</summary>
+<summary>Chat while banking in Fixed-style</summary>
 
 **Large bank** minimizes chat to show more rows. Click a chat tab to talk. Click the active tab again to get the extra rows back.
 
-Turn on **Minimizable chat** to restore your previous chat state when the bank closes.
+In Classic, turn on **Minimizable chat** to restore your previous chat state when the bank closes.
 
 </details>
 
@@ -88,9 +88,11 @@ Click the globe beside the minimap or assign a **Map hotkey** under **Map Option
 <details>
 <summary>Use the map in other layouts</summary>
 
-**Resizable - Modern Layout** supports the same dock. Without a dock, you can move and resize the floating map.
+**Clear View** fits the map to the 3D view. **Native** starts it where OSRS would place it. In Native without a dock, you can move and resize it.
 
-**Fixed Mode** opens the map over the game. Use the OSRS globe or your map hotkey.
+**Fixed-style** and **Fixed Mode** keep the map above visible chat. Use **Fullscreen** to fill the game frame, or turn on **Full-frame map** to open it that way by default.
+
+**Exit Fullscreen** takes you back to the regular map if you expanded it. If you opened fullscreen directly, it closes the map.
 
 </details>
 

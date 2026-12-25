@@ -177,7 +177,12 @@ public class ModernFrameTest
 
     @Test public void sceneMaskDoesNotCoverModernChatInventoryOrMinimap()
     {
-        Frame f = PanelLayout.fitModern(view, view, config);
+        assertNativeArt(PanelLayout.fitModern(view, view, config));
+        assertNativeArt(PanelLayout.fitResizable(view, view, config, PinnedMapHost.Mode.NATIVE_CLASSIC, false));
+    }
+
+    private void assertNativeArt(Frame f)
+    {
         BufferedImage buffer = new BufferedImage(view.width, view.height, BufferedImage.TYPE_INT_ARGB);
         Client client = mock(Client.class);
         Graphics2D graphics = buffer.createGraphics();

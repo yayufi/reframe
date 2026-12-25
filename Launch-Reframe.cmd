@@ -19,16 +19,22 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Reframe 0.6.37 - local RuneLite development client
+echo Reframe 1.0.0 - development client
 echo Run Test-Reframe.cmd to check the plugin without logging in.
 echo Framing requires OSRS revision 243.
-echo Use Resizable - Classic or Modern in game. For the classic look, turn off
-echo Transparent Chatbox and Transparent Side Panel. With transparent chat on,
-echo the game view extends behind messages.
-echo In Modern, Frame size sets the game area. Use Stretched Mode to scale the UI.
+echo Use Resizable - Classic or Modern in game.
+echo Try General Settings - Frame style with Frame size at 150%%.
+echo Native keeps the standard game controls. Clear View moves them outside the scene.
+echo Both let Stretched Mode scale your interface.
+echo Turn off Overlay Panels - Clear View Panel for floating controls without a border or shadow.
+echo Fixed-style scales the entire frame in both layouts.
+echo Modern keeps its native minimap, tabs, inventory and chat.
+echo In Modern Fixed-style, transparent or minimized chat extends the scene behind the tabs.
+echo Switch to Resizable Classic for the full fixed layout.
 echo Disable Letterbox and Fixed Resizable Hybrid.
 echo General Settings - Background offers Black, Espresso (default), Walnut and Sand.
-echo All four backgrounds are solid. Panel padding defaults to 0 px.
+echo The margins stay solid. Panel padding defaults to 0 px.
+echo Panel background includes fine stone grain. Black stays solid.
 echo Overlay Panels work with or without a map.
 echo Combat ^& XP bar, Transparent bar and Show virtual levels default to on.
 echo XP display time defaults to 12 seconds. Enter 0 for no timeout.
@@ -37,7 +43,8 @@ echo Enable a left or right overlay panel to see the faceted stars.
 echo For exact boss HP, keep Show boss health overlay enabled in OSRS.
 echo Click the XP area above the minimap for Default, Total XP or a skill.
 echo Hover there and click X to clear only the XP display.
-echo In Classic, wide chat is automatic and Large bank is on by default.
+echo Large bank is on by default in Fixed-style on Classic and Modern.
+echo In Fixed-style on Classic, wide chat is automatic.
 echo Click a chat tab while banking to show chat. Click the same tab to expand the bank again.
 echo Minimizable chat is off by default.
 echo The map uses bundled map pictures and game data. No map service is needed.
@@ -47,9 +54,10 @@ echo Fill panel corners widens the map instead. Resizable maps are independent.
 echo Enable Docked Map in Classic or Modern. Fixed Mode opens the map on demand.
 echo Set Frame size to Off for map only.
 echo Click the minus on the dock to hide it. Click the plus in the same spot to restore it.
-echo In Classic and Modern, use the bottom-right icon for Fullscreen.
-echo In Fixed Mode, both globe options open the same map.
-echo In Modern without a dock, move the map by its top grip or resize it by any edge.
+echo Use the bottom-right Fullscreen icon to fill the game frame.
+echo In Fixed-style and Fixed Mode, the regular map stays above visible chat.
+echo In Clear View, the map fits the 3D view. In Native without a dock, you can move and resize it.
+echo Exit Fullscreen returns to the regular map if you expanded it, or closes a directly opened map.
 echo Click X, press Esc or use the map hotkey to close either map view.
 echo In an uncharted area, choose View Entrance, View Gielinor or Expand Map.
 echo In the Gauntlet, click the minimap globe for the native map. Ctrl+M also works if enabled in OSRS.

@@ -1,6 +1,7 @@
 package com.outerframe;
 
 import com.google.inject.Provides;
+import com.outerframe.OuterFrameConfig.FrameStyle;
 import com.outerframe.PinnedMapHost.Mode;
 import com.outerframe.atlas.AtlasService;
 import java.awt.Canvas;
@@ -34,6 +35,9 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.PluginChanged;
 import net.runelite.client.events.ProfileChanged;
+import net.runelite.client.plugins.PluginManager;
+import net.runelite.client.plugins.statusbars.StatusBarsConfig;
+import net.runelite.client.plugins.statusbars.StatusBarsPlugin;
 import net.runelite.client.plugins.stretchedmode.StretchedModeConfig;
 import net.runelite.client.plugins.stretchedmode.StretchedModePlugin;
 import net.runelite.client.input.MouseManager;
@@ -79,6 +83,7 @@ public class OuterFramePlugin extends Plugin
     @Inject private MouseManager mouse;
 
     @Inject private ConfigManager configs;
+    @Inject private PluginManager plugins;
     private volatile PinnedMapHost pinned;
     private volatile int topHeight;
     private volatile boolean showVirtualLevels;
@@ -117,8 +122,19 @@ public class OuterFramePlugin extends Plugin
     private static void ensureDropdownDefaults(ConfigManager manager)
     {
         OuterFrameConfig defaults = new OuterFrameConfig() {};
+        // Read the previous layout before populating a new profile's first preset.
+        String group = OuterFrameConfig.GROUP;
+        FrameStyle style = defaults.frameStyle();
+        if (manager.getConfiguration(group, "frameStyle") == null)
+        {
+            String outside = manager.getConfiguration(group, "outsideHud");
+            if (Boolean.parseBoolean(outside)) style = FrameStyle.CLEAR_VIEW;
+            else if (outside != null || manager.getConfiguration(group, "preset") != null) style = FrameStyle.FIXED_STYLE;
+        }
+        ensureDropdown(manager, "frameStyle", style, FrameStyle.values());
         ensureDropdown(manager, "preset", defaults.preset(), OuterFrameConfig.Preset.values());
         ensureDropdown(manager, OuterFrameConfig.BACKGROUND, defaults.background(), OuterFrameConfig.Background.values());
+        ensureDropdown(manager, OuterFrameConfig.PANEL_BACKGROUND, defaults.panelBackground(), OuterFrameConfig.PanelBackground.values());
         ensureDropdown(manager, "mapSizing", defaults.mapSizing(), OuterFrameConfig.MapSizing.values());
     }
 
@@ -178,11 +194,17 @@ public class OuterFramePlugin extends Plugin
     private void refreshLayoutSettings()
     {
         background.setBackground(config.background());
+        background.setPanels(config.panelBackground());
         requested = ScalePlan.request(config);
         topHeight = PanelLayout.topHeight(config);
         showVirtualLevels = config.showVirtualLevels();
         xpTimeout = config.xpTimeout();
         mapOnly = config.preset() == OuterFrameConfig.Preset.OFF;
+    }
+
+    private void refreshBarWidth()
+    {
+        if (layout != null) layout.barWidth(configs.getConfiguration(StatusBarsConfig.GROUP, "barWidth", Integer.class));
     }
 
     private void invalidateLayout()
@@ -245,6 +267,9 @@ public class OuterFramePlugin extends Plugin
             if (enabled && layout == null)
             {
                 layout = new ClassicLayout(client, config);
+                refreshBarWidth();
+                layout.statusBars(plugins.getPlugins().stream()
+                    .anyMatch(p -> p instanceof StatusBarsPlugin && plugins.isPluginActive(p)));
             }
         });
     }
@@ -282,6 +307,13 @@ public class OuterFramePlugin extends Plugin
     @Subscribe
     public void onPluginChanged(PluginChanged event)
     {
+        if (event.getPlugin() instanceof StatusBarsPlugin)
+        {
+            clientThread.invokeLater(() ->
+            {
+                if (layout != null) layout.statusBars(event.isLoaded());
+            });
+        }
         NativeScale current = scaling;
         if (current != null && event.getPlugin() instanceof StretchedModePlugin)
         {
@@ -293,6 +325,7 @@ public class OuterFramePlugin extends Plugin
     public void onProfileChanged(ProfileChanged event)
     {
         clientThread.invokeLater(this::resetHud);
+        clientThread.invokeLater(this::refreshBarWidth);
         tipTicks = 2;
         ensureDropdownDefaults(configs);
         refreshLayoutSettings();
@@ -317,14 +350,24 @@ public class OuterFramePlugin extends Plugin
         {
             current.coreSettingsChanged();
         }
+        if (StatusBarsConfig.GROUP.equals(event.getGroup()) && "barWidth".equals(event.getKey()))
+        {
+            clientThread.invokeLater(this::refreshBarWidth);
+        }
         if (OuterFrameConfig.GROUP.equals(event.getGroup()))
         {
             String key = event.getKey();
             // An imported profile can replace or lose a key after the list has cached its proxy.
             if ((event.getNewValue() != null || event.getOldValue() != null)
-                && (OuterFrameConfig.BACKGROUND.equals(key) || "preset".equals(key) || "mapSizing".equals(key)))
+                && (OuterFrameConfig.BACKGROUND.equals(key) || OuterFrameConfig.PANEL_BACKGROUND.equals(key)
+                    || "preset".equals(key) || "frameStyle".equals(key) || "mapSizing".equals(key)))
             {
                 ensureDropdownDefaults(configs);
+            }
+            if (OuterFrameConfig.PANEL_BACKGROUND.equals(key))
+            {
+                background.setPanels(config.panelBackground());
+                return;
             }
             if (OuterFrameConfig.BACKGROUND.equals(key))
             {
@@ -343,7 +386,7 @@ public class OuterFramePlugin extends Plugin
             }
             boolean placement = "verticalMap".equals(key) || "invertMapSide".equals(key)
                 || "topPanel".equals(key) || "leftPanel".equals(key) || "rightPanel".equals(key)
-                || "bottomPanel".equals(key) || "transparentBar".equals(key)
+                || "bottomPanel".equals(key) || "clearViewPanel".equals(key) || "transparentBar".equals(key)
                 || "fillGap".equals(key) || "fillPanelCorners".equals(key)
                 || "mapGap".equals(key) || "mapSizing".equals(key) || OuterFrameConfig.SHOW_MAP_PANEL.equals(key);
             boolean visibility = OuterFrameConfig.MAP_OPT_IN.equals(key);
@@ -352,7 +395,7 @@ public class OuterFramePlugin extends Plugin
                 refreshMap();
             }
             if (!placement && !visibility
-                && !"preset".equals(key) && !"percent".equals(key)
+                && !"preset".equals(key) && !"percent".equals(key) && !"frameStyle".equals(key)
                 && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key)
                 && !OuterFrameConfig.ALLOW_CHAT_MINIMIZATION.equals(key))
             {
@@ -481,13 +524,16 @@ public class OuterFramePlugin extends Plugin
     {
         // Only the native Switch tab action on a chat button can fold chat.
         // All filter actions, other tabs and RuneLite menu entries pass through.
-        if (!enabled || frame == null || event.isConsumed() || event.getMenuAction() != MenuAction.CC_OP
+        Frame active = frame;
+        if (!enabled || active == null || layout == null || !layout.fixedStyle()
+            || event.isConsumed() || event.getMenuAction() != MenuAction.CC_OP
             || event.getId() != 1 || (event.getParam1() >>> 16) != InterfaceID.CHATBOX)
         {
             return;
         }
-        if (!client.isResized()
-            || client.getTopLevelInterfaceId() != InterfaceID.TOPLEVEL_OSRS_STRETCH)
+        boolean modern = active.mode == Mode.FRAMED_MODERN;
+        if (!client.isResized() || client.getTopLevelInterfaceId()
+            != (modern ? InterfaceID.TOPLEVEL_PRE_EOC : InterfaceID.TOPLEVEL_OSRS_STRETCH))
         {
             return;
         }
@@ -506,8 +552,7 @@ public class OuterFramePlugin extends Plugin
             boolean reselected = tab == view && area != null && !area.isHidden();
             // The game still selects other channels and reopens natively minimized chat.
             // For a bank fold, change only the available space, never the native selection.
-            boolean handled = layout != null && layout.chatTab(reselected);
-            if (handled || (reselected && !config.allowChatMinimization()))
+            if (layout.chatTab(reselected) || (!modern && reselected && !config.allowChatMinimization()))
             {
                 event.consume();
             }
@@ -580,12 +625,19 @@ public class OuterFramePlugin extends Plugin
                 Mode mode = frame == null && map.enabled() && state == GameState.LOGGED_IN ? standaloneMode() : null;
                 // Only the client thread can read OSRS widget bounds. Keep the floating
                 // area separate from the full game rectangle used by an expanded dock.
-                boolean modern = mode == Mode.MODERN || frame != null && frame.mode == Mode.FRAMED_MODERN;
-                Widget floater = modern && map.enabled() ? client.getWidget(InterfaceID.ToplevelPreEoc.FLOATER) : null;
+                boolean sceneMap = frame != null && (frame.outsideHud || layout.fixedStyle());
+                Mode currentMode = frame == null ? mode : frame.mode;
+                Widget floater = !sceneMap && map.enabled() && (currentMode == Mode.MODERN || Mode.framedResizable(currentMode))
+                    ? client.getWidget(currentMode == Mode.NATIVE_CLASSIC
+                        ? InterfaceID.ToplevelOsrsStretch.FLOATER : InterfaceID.ToplevelPreEoc.FLOATER) : null;
                 Rectangle bounds = floater == null ? null : floater.getBounds();
                 if (mode != null)
                 {
                     map.layoutCanvas(client.getCanvasWidth(), client.getCanvasHeight(), mode, bounds);
+                }
+                else if (sceneMap)
+                {
+                    map.layoutScene(frame, layout.chatMinimized(), layout.tallScene());
                 }
                 else
                 {
@@ -595,18 +647,19 @@ public class OuterFramePlugin extends Plugin
             NativeScale current = scaling;
             if (current != null && state != GameState.LOADING)
             {
-                // Modern keeps RuneLite's own stretch settings and input translators.
-                if (frame == null || frame.mode != Mode.CLASSIC)
+                // Respect the requested scale up to the available space in this layout.
+                if (frame == null || !layout.fixedStyle())
                 {
                     current.request(0);
                     return;
                 }
-                // Cap the requested Classic size against the unscaled window.
+                // Cap the requested size against the unscaled window.
                 Canvas canvas = client.getCanvas();
                 Container host = canvas == null ? null : canvas.getParent();
                 if (host != null && host.getWidth() > 0 && host.getHeight() > 0)
                 {
-                    current.request(ScalePlan.fit(requested, host.getWidth(), host.getHeight(), topHeight));
+                    current.request(ScalePlan.fit(requested, host.getWidth(), host.getHeight(), topHeight,
+                        frame.mode == Mode.FRAMED_MODERN ? PanelLayout.modernWidth(layout.barWidth()) : 0));
                 }
             }
         }

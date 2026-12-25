@@ -371,10 +371,13 @@ public class PanelLayoutTest
         for (int y = f.y; y < f.y + 503; y++)
             for (int x = f.x; x < f.x + 765; x++)
                 assertEquals(Color.MAGENTA.getRGB(), image.getRGB(x, y));
+        BufferedImage grain = net.runelite.client.util.ImageUtil.loadImageResource(PanelLayoutTest.class, "panel-grain.png");
         for (Rectangle r : new Rectangle[]{f.panels.right, f.panels.bottom, f.panels.between})
         {
             assertTrue(f.outside(r.x, r.y));
-            assertEquals(0xff281f1b, image.getRGB(r.x + r.width / 2, r.y + r.height / 2));
+            int x = r.x + r.width / 2, y = r.y + r.height / 2;
+            int shade = (grain.getRGB(x % grain.getWidth(), y % grain.getHeight()) & 255) - 128;
+            assertEquals(0xff281f1b + shade * 0x010101, image.getRGB(x, y));
         }
     }
 }

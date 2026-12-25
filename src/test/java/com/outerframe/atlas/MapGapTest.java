@@ -124,7 +124,7 @@ public class MapGapTest {
             assertEquals(64, distance(game, map, height == 680 ? Snap.RIGHT : Snap.BOTTOM));
             assertTrue(view.contains(map));
             assertFalse(game.intersects(map));
-            assertEquals(view, MapPlacement.resolve(game, view.getSize(), view, true, Snap.BOTTOM, 64));
+            assertEquals(game, MapPlacement.resolve(game, view.getSize(), view, true, Snap.BOTTOM, 64));
         }
     }
 

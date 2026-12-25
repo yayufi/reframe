@@ -1,18 +1,24 @@
 package com.outerframe;
 
 import com.outerframe.OuterFrameConfig.Background;
+import com.outerframe.OuterFrameConfig.PanelBackground;
 import com.outerframe.atlas.CombatHeader;
 import com.outerframe.atlas.CompassDoor;
 import com.outerframe.atlas.GameSkin;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
+import java.awt.Paint;
 import java.awt.Rectangle;
+import java.awt.TexturePaint;
+import java.awt.image.BufferedImage;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 import net.runelite.api.Client;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
+import net.runelite.client.util.ImageUtil;
 
 /** Mask world drawings before the normal panels, infoboxes and game widgets. */
 final class MarginOverlay extends Overlay
@@ -25,6 +31,8 @@ final class MarginOverlay extends Overlay
     private final FrameTrim trim = new FrameTrim();
 
     private volatile Background style = Background.ESPRESSO;
+    private static final ConcurrentHashMap<PanelBackground, Paint> GRAIN = new ConcurrentHashMap<>();
+    private volatile Paint panel = finish(PanelBackground.DEFAULT);
     private TopHud hud;
 
     void setHud(TopHud hud)
@@ -35,6 +43,33 @@ final class MarginOverlay extends Overlay
     void setBackground(Background selected)
     {
         style = selected == null ? Background.ESPRESSO : selected;
+    }
+
+    void setPanels(PanelBackground selected)
+    {
+        panel = finish(selected == null ? PanelBackground.DEFAULT : selected);
+    }
+
+    static Paint finish(PanelBackground base)
+    {
+        return base == PanelBackground.BLACK ? base.color : GRAIN.computeIfAbsent(base, MarginOverlay::stone);
+    }
+
+    // The original seamless fine grain encodes brightness offsets of -4 to +4 around neutral gray.
+    private static Paint stone(PanelBackground base)
+    {
+        BufferedImage mask = ImageUtil.loadImageResource(MarginOverlay.class, "panel-grain.png");
+        int w = mask.getWidth(), h = mask.getHeight();
+        int[] pixels = mask.getRGB(0, 0, w, h, null, 0, w);
+        for (int i = 0; i < pixels.length; i++)
+        {
+            int shade = (pixels[i] & 255) - 128;
+            if (base == PanelBackground.ESPRESSO) shade = Math.round(shade * .78f);
+            pixels[i] = base.color.getRGB() + shade * 0x010101;
+        }
+        BufferedImage tile = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        tile.setRGB(0, 0, w, h, pixels, 0, w);
+        return new TexturePaint(tile, new Rectangle(w, h));
     }
 
     MarginOverlay(Supplier<Frame> current)
@@ -73,13 +108,14 @@ final class MarginOverlay extends Overlay
         {
             Client active = client.get();
             boolean tall = tallScene.getAsBoolean();
-            int height = tall ? FixedPanels.LARGE_HEIGHT : FixedPanels.SCENE_HEIGHT;
+            int height = f.sceneHeight(tall);
             PinnedMapHost map = dock.get();
             PanelLayout panels = f.panels;
+            Paint fill = panel;
             Rectangle dockArea = map == null ? null : map.dockBounds();
             Rectangle envelope = panels == null ? dockArea : panels.dockOutline(f, dockArea);
             SceneClip.paintMargins(g, f, active, height, style.color,
-                panels == null ? envelope : panels.trimBounds(envelope));
+                panels == null ? envelope : panels.trimBounds(envelope), fill);
             if (panels != null)
             {
                 if (dockArea != null && envelope.width > dockArea.width)
@@ -88,10 +124,10 @@ final class MarginOverlay extends Overlay
                     if (panels.right != null) door(g, panels.right, dockArea, true);
                 }
                 int header = panels.top != null && !panels.transparent ? panels.top.height : 0;
-                GameSkin.overlayPanel(g, panels.left, header);
-                GameSkin.overlayPanel(g, panels.right, header);
-                GameSkin.overlayPanel(g, panels.bottom);
-                GameSkin.overlayPanel(g, panels.between);
+                GameSkin.overlayPanel(g, panels.left, header, fill);
+                GameSkin.overlayPanel(g, panels.right, header, fill);
+                GameSkin.overlayPanel(g, panels.bottom, 0, fill);
+                GameSkin.overlayPanel(g, panels.between, 0, fill);
                 if (header != 0)
                 {
                     paintHeader(g, panels, envelope);
@@ -101,7 +137,7 @@ final class MarginOverlay extends Overlay
                     hud.draw(g, panels.readout);
                 }
             }
-            if (active != null && f.mode == PinnedMapHost.Mode.CLASSIC)
+            if (active != null && !f.outsideHud && f.mode == PinnedMapHost.Mode.CLASSIC)
             {
                 trim.draw(g, active, f, height, tall || expanded.getAsBoolean());
             }

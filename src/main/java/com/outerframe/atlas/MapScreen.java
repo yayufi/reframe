@@ -126,17 +126,11 @@ class MapScreen extends JPanel {
 
     /** Move the one live map between parents, keeping routes and the tile cache intact. */
     boolean present(boolean split, int column, FloatingMapPane terrain) {
-        // A native Fixed map already covers the canvas. On a same-size layout
-        // switch the corner action can change even if the column does not.
         BigWindow host = view.windowControls;
-        boolean showAction = host == null || !host.fixedMode();
         // The split map has its own X on the terrain. All other open maps
-        // share this exit, including the client-wide view without an inline column.
+        // share this exit, including the full-frame view without an inline column.
         boolean showClose = !split && host != null && host.maximised;
-        if (detached == split && inlineColumn == column && sidebar.window.isVisible() == showAction
-            && closeCorner.isVisible() == showClose) return false;
-        sidebar.window.setVisible(showAction);
-        sidebar.window.setEnabled(showAction);
+        if (detached == split && inlineColumn == column && closeCorner.isVisible() == showClose) return false;
         inlineColumn = column;
         closeCorner.setVisible(showClose);
         if (split != detached) {

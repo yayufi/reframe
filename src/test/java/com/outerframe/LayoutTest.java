@@ -158,7 +158,9 @@ public class LayoutTest
         final Root control = new Root(true);
         final Root world = new Root(false);
         final Widget vp = world.widget;
-        final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig() {});
+        final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig() {
+            @Override public FrameStyle frameStyle() { return FrameStyle.FIXED_STYLE; }
+        });
 
         Scene()
         {
@@ -181,6 +183,7 @@ public class LayoutTest
     {
         Scene scene = new Scene();
         OuterFrameConfig cfg = mock(OuterFrameConfig.class);
+        when(cfg.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
         when(cfg.pinnedMap()).thenReturn(true);
         when(cfg.showMapPanel()).thenReturn(true);
         when(cfg.mapGap()).thenReturn(18);
@@ -209,6 +212,7 @@ public class LayoutTest
         when(scene.client.getCanvasWidth()).thenReturn(1497);
         when(scene.client.getCanvasHeight()).thenReturn(916);
         OuterFrameConfig cfg = mock(OuterFrameConfig.class);
+        when(cfg.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
         when(cfg.pinnedMap()).thenReturn(true);
         when(cfg.showMapPanel()).thenReturn(true);
         when(cfg.invertMapSide()).thenReturn(false);
@@ -352,6 +356,7 @@ public class LayoutTest
     {
         Scene s = new Scene();
         OuterFrameConfig cfg = mock(OuterFrameConfig.class);
+        when(cfg.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
         when(cfg.preset()).thenReturn(OuterFrameConfig.Preset.ROOMY);
         ClassicLayout custom = new ClassicLayout(s.client, cfg);
         assertEquals(765, custom.update().width);
