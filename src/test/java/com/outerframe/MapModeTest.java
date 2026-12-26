@@ -9,6 +9,7 @@ import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
+import java.lang.reflect.Field;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.events.BeforeRender;
@@ -46,7 +47,7 @@ public class MapModeTest
         }
     };
 
-    @Before public void setup()
+    @Before public void setup() throws Exception
     {
         ClientThread thread = mock(ClientThread.class);
         doAnswer(i -> {
@@ -68,6 +69,15 @@ public class MapModeTest
         when(config.showMapPanel()).thenReturn(true);
         when(config.mapGap()).thenReturn(15);
         plugin.startUp();
+        // The plugin never opens the map in this version. Connect one to keep its code covered.
+        connect(new PinnedMapHost(plugin::openMap, true));
+    }
+
+    private void connect(PinnedMapHost host) throws Exception
+    {
+        Field pinned = OuterFramePlugin.class.getDeclaredField("pinned");
+        pinned.setAccessible(true);
+        pinned.set(plugin, host);
     }
 
     @After public void stop() throws Exception
@@ -185,7 +195,7 @@ public class MapModeTest
         when(config.invertMapSide()).thenReturn(true);
         when(config.dy()).thenReturn(-134);
         change("preset");
-        assertTrue(scene.game.top > 118);
+        assertEquals(118, scene.game.top);
         Rectangle docked = new Rectangle(441, scene.game.top, 765, 503);
         verify(window).syncFrame(docked, host.getSize(), Mode.CLASSIC);
         verify(client).setScalingFactor(17);
@@ -276,37 +286,35 @@ public class MapModeTest
         verifyNoMoreInteractions(window);
     }
 
-    @Test public void switchingPinAndScaleKeepsMapButReleasesTheAppropriateSpace() throws Exception
+    @Test public void savedMapSettingsNeverOpenTheMapOrMoveTheGame() throws Exception
     {
+        connect(null); // The plugin as it ships.
+        when(config.mapGap()).thenReturn(48);
+        when(config.globeExpands()).thenReturn(true);
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
-        when(config.invertMapSide()).thenReturn(true);
-        when(config.dy()).thenReturn(-134);
-        change("preset");
-        int shifted = scene.game.top;
-        assertTrue(shifted > 118);
-        assertEquals(765, scene.game.width);
-        verify(window).syncFrame(new Rectangle(441, shifted, 765, 503), new Dimension(1647, 1008), Mode.CLASSIC);
-        when(config.showMapPanel()).thenReturn(false);
-        change("pinMapStrip");
-        assertEquals(118, scene.game.top);
-        assertEquals(765, scene.game.width);
-        verify(window).syncFrame(new Rectangle(441, 118, 765, 503), new Dimension(1647, 1008), Mode.CLASSIC);
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.OFF);
-        change("preset");
-        assertEquals(1647, scene.game.width);
-        assertEquals(1008, scene.game.height);
-        assertEquals(0, scene.game.top);
-        when(config.showMapPanel()).thenReturn(true);
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
-        plugin.onProfileChanged(new ProfileChanged());
-        flush();
+        for (boolean vertical : new boolean[]{false, true})
+        {
+            for (boolean invert : new boolean[]{false, true})
+            {
+                when(config.verticalMap()).thenReturn(vertical);
+                when(config.invertMapSide()).thenReturn(invert);
+                change(OuterFrameConfig.MAP_OPT_IN);
+                plugin.onProfileChanged(new ProfileChanged());
+                render();
+                assertEquals(441, scene.game.left);
+                assertEquals(252, scene.game.top);
+            }
+        }
+        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
         render();
-        assertEquals(shifted, scene.game.top);
-        verify(window, times(2)).syncFrame(new Rectangle(441, shifted, 765, 503), new Dimension(1647, 1008), Mode.CLASSIC);
-        verify(window, never()).stop();
-        when(config.pinnedMap()).thenReturn(false);
-        change(OuterFrameConfig.MAP_OPT_IN);
-        verify(window).stop();
-        assertEquals(118, scene.game.top);
+        when(client.isResized()).thenReturn(false);
+        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL);
+        render();
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.OFF);
+        when(client.isResized()).thenReturn(true);
+        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_OSRS_STRETCH);
+        change("preset");
+        assertEquals(1, scene.game.wm);
+        verifyNoInteractions(window);
     }
 }

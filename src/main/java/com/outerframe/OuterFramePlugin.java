@@ -17,6 +17,7 @@ import net.runelite.api.events.BeforeRender;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.events.PostClientTick;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InterfaceID.Chatbox;
 import net.runelite.api.gameval.VarClientID;
@@ -39,11 +40,11 @@ import net.runelite.client.ui.overlay.OverlayManager;
 @PluginDescriptor(
     name = "Reframe",
     internalName = "reframe",
-    description = "Recreate the classic fixed view and place<br>RuneLite overlays outside the game screen.",
+    description = "Fixed mode with extra space for your overlays. Modern support is coming soon.",
     tags = {
         "fixed", "mode", "classic", "hybrid", "ui", "hud", "viewport", "view", "center", "centre",
         "margins", "overlay", "overlays", "infobox", "letterbox", "layout", "compact", "resize",
-        "resizable", "worldmap", "outerframe"
+        "resizable", "outerframe"
     }
 )
 public class OuterFramePlugin extends Plugin
@@ -73,7 +74,7 @@ public class OuterFramePlugin extends Plugin
     @Inject private MouseManager mouse;
 
     @Inject private ConfigManager configs;
-    private volatile PinnedMapHost pinned;
+    private volatile PinnedMapHost pinned; // Never opened. The map is turned off in this version.
     private volatile OuterFrameConfig.Snap snap = OuterFrameConfig.Snap.BOTTOM;
     private volatile int mapGap;
     private volatile boolean showPanel;
@@ -208,7 +209,6 @@ public class OuterFramePlugin extends Plugin
     protected void startUp()
     {
         refreshLayoutSettings();
-        pinned = new PinnedMapHost(this::openMap, config.pinnedMap());
         scaling = new NativeScale(client, mouse, configs.getConfig(StretchedModeConfig.class));
         tipTicks = 2;
         enabled = true;
@@ -423,6 +423,17 @@ public class OuterFramePlugin extends Plugin
                 event.consume();
             }
             return;
+        }
+    }
+
+    // Several input cycles can run before the next paint. Game scripts may have
+    // reset a parent during this cycle, clipping a still-visible bank item.
+    @Subscribe(priority = -10)
+    public void onPostClientTick(PostClientTick event)
+    {
+        if (enabled && !mapOnly && frame != null && layout != null)
+        {
+            frame = layout.repairAfterTick();
         }
     }
 

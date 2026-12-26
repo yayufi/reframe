@@ -8,14 +8,6 @@
 
 Use **Horizontal offset** and **Vertical offset** to move the game frame. Under **General Settings → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**.
 
-## Dock the world map
-
-Turn on **Map Options → Enable Reframe's Map**. The map docks below the game by default when there’s room.
-
-Under **Docked Map**, choose **Portrait mode** to dock on the left. **Switch sides** moves the map to the opposite edge.
-
-Click **−** to hide the dock and **+** to restore it. The game frame stays put.
-
 ## Quick tips
 
 <details>
@@ -40,56 +32,6 @@ Hold **Alt** and **right-click** the overlay, minimap, chatbox or inventory to r
 **Large bank** minimizes chat to show more rows. Click a chat tab to talk. Click the active tab again to get the extra rows back.
 
 Turn on **Minimizable chat** to restore your previous chat state when the bank closes.
-
-</details>
-
-<details>
-<summary>Adjust the map size and spacing</summary>
-
-- With **Panel padding** at its **0 px** default, the game and aligned dock share a thin frame. Increase the padding to leave a gap for overlays.
-- Set **Panel size** to **Resizable** and turn off **Lock position and size**. Drag the top grip to move the map or an edge to resize it.
-- If the dock is missing, check **Enable Docked Map** and make room by reducing **Classic scale** or enlarging RuneLite.
-
-</details>
-
-<details>
-<summary>Fold the controls or expand the map</summary>
-
-Click the compass divider to fold or reopen the controls. Click the **expand symbol** for a larger map. Use the red arrows to return.
-
-Click the globe beside the minimap or assign a **Map hotkey** under **Map Options**. Press **Esc** to return to the dock.
-
-</details>
-
-<details>
-<summary>Browse the world from home, a raid or the Gauntlet</summary>
-
-- Click **View Entrance** to see the way in, or **View Gielinor** when no entrance is known. Right-clicking the illustration does the same thing. The entrance icon turns gold when visible. Hover over it for the name.
-- **Expand Map** opens the surface. You can also search for a place directly. Use **Center Map** to return to the illustration.
-- In both Gauntlets, click the globe **beside the minimap** for the game's special map. Use **Ctrl+M** if enabled in OSRS. Reframe keeps your saved controls.
-
-</details>
-
-<details>
-<summary>Find a place or plan a route</summary>
-
-- Type in **Search places** or click the arrow to browse. Drag to pan, scroll to zoom, and click **Center Map** to return to your character.
-- The **Zoom** label stays flat at your default. Use **−**, **+** or the wheel to change it. Click anywhere on **Reset Zoom** to restore your default and keep your place.
-- Use **↓** and **↑** to change floors. When a gold return arrow appears on the left, click the floor number or arrow to return to your floor at the same zoom. **Center Map** resumes tracking.
-- Use **Map Icons** to filter markers. On narrow panels, look for four squares.
-- With [Shortest Path](https://github.com/Skretzo/shortest-path) enabled, **Shift-click** a destination to set a route. Click **Clear route** to remove it.
-
-</details>
-
-<details>
-<summary>Use the map in other layouts</summary>
-
-The classic frame and dock are exclusive to **Resizable - Classic Layout**. Use the OSRS globe or your map hotkey in either of these layouts.
-
-- **Fixed Mode** fills the game area with the map.
-- **Resizable - Modern Layout** remembers the floating map’s position and size.
-
-Switch back to Classic to use your saved frame and dock settings.
 
 </details>
 

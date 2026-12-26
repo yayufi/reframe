@@ -89,7 +89,7 @@ public class PinnedMapHostTest
     }
 
     @Test
-    public void onlySimpleMapSettingsAreExposed()
+    public void mapSettingsAreSavedButNotShown()
     {
         OuterFrameConfig defaults = new OuterFrameConfig() {};
         ConfigManager manager = mock(ConfigManager.class);
@@ -97,15 +97,10 @@ public class PinnedMapHostTest
         ConfigDescriptor desc = manager.getConfigDescriptor(defaults);
         assertEquals("outerframe", desc.getGroup().value());
         var sections = List.copyOf(desc.getSections());
-        assertEquals(3, sections.size());
+        assertEquals(1, sections.size());
         assertEquals("generalSettings", sections.get(0).getKey());
         assertEquals("General Settings", sections.get(0).getSection().name());
         assertFalse(sections.get(0).getSection().closedByDefault());
-        assertEquals("map", sections.get(1).getKey());
-        assertEquals("Map Options", sections.get(1).getSection().name());
-        assertEquals("mapPanelLayout", sections.get(2).getKey());
-        assertEquals("Docked Map", sections.get(2).getSection().name());
-        sections.stream().skip(1).forEach(s -> assertTrue(s.getSection().closedByDefault()));
         Set<String> keys = new HashSet<>();
         Map<String, List<String>> visible = new HashMap<>();
         for (var field : desc.getItems())
@@ -120,12 +115,13 @@ public class PinnedMapHostTest
         assertEquals(Map.of(
             "", List.of("setupNote"),
             "generalSettings", List.of("preset", "percent", "scaleSpacing", "dx", "dy", "background",
-                "bankSpacing", "largeBank", "allowChatMinimization"),
-            "map", List.of(OuterFrameConfig.MAP_OPT_IN, "mapHotkey", "globeExpands", "fullScreenDefault",
-                "zoomSpacing", "defaultZoom", "routeNote"),
-            "mapPanelLayout", List.of("pinMapStrip", "verticalMap", "invertMapSide", "mapGap", "mapSizing", "lockMapSize")),
+                "bankSpacing", "largeBank", "allowChatMinimization")),
             visible);
-        assertTrue(keys.contains("routeStyle"));
+        for (String key : List.of(OuterFrameConfig.MAP_OPT_IN, "mapHotkey", "globeExpands", "fullScreenDefault", "defaultZoom",
+            "pinMapStrip", "verticalMap", "invertMapSide", "mapGap", "mapSizing", "lockMapSize", "routeStyle"))
+        {
+            assertTrue(key, keys.contains(key));
+        }
         assertFalse(keys.contains("routeHeading"));
         assertTrue(keys.contains(OuterFrameConfig.BACKGROUND));
         assertFalse(keys.contains("guard"));

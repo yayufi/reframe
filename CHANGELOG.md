@@ -2,6 +2,15 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
+## 0.7.0
+
+- Fixed an issue where clicks on visible bank items could reach the game world during an interface refresh.
+- Reframe keeps working after a game update as long as the game's interface still matches.
+- Turned off Reframe's world map and its dock. Click the globe beside the minimap to open the OSRS world map. The unused map code will be removed in a later update.
+- Your saved scale, offsets, background, bank and chat settings carry over. If the dock had moved your game frame, it returns to its centered position.
+- **Classic scale → Off** restores the game's usual layout.
+- New icon and description.
+
 ## 0.6.36
 
 - Fixed a bug that could prevent Reframe’s settings cog from opening when a saved dropdown value was missing or invalid. Reframe checks each dropdown against its supported values and keeps valid selections.

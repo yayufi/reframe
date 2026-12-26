@@ -41,16 +41,12 @@ public interface OuterFrameConfig extends Config
         position = 0, closedByDefault = false)
     String generalSettings = "generalSettings";
 
-    @ConfigSection(name = "Map Options", description = "Set map shortcuts, fullscreen behavior and default zoom.",
-        position = 7, closedByDefault = true)
+    // The map is turned off in this version. Its settings stay hidden so saved profiles
+    // keep their values until a later update removes the unused map code.
     String mapDisplay = "map";
-
-    @ConfigSection(name = "Docked Map",
-        description = "Choose where the map docks and how much space it uses.",
-        position = 8, closedByDefault = true)
     String mapPanelLayout = "mapPanelLayout";
 
-    @ConfigItem(position = 0, keyName = MAP_OPT_IN, name = MAP_TITLE, section = mapDisplay,
+    @ConfigItem(position = 0, keyName = MAP_OPT_IN, name = MAP_TITLE, section = mapDisplay, hidden = true,
         description = "Uses bundled map pictures and game data on this client.<br>"
             + "Dock it in Resizable - Classic or open it on demand in any layout.")
     default boolean pinnedMap()
@@ -58,7 +54,7 @@ public interface OuterFrameConfig extends Config
         return false;
     }
 
-    @ConfigItem(position = 1, keyName = "mapHotkey", name = "Map hotkey", section = mapDisplay,
+    @ConfigItem(position = 1, keyName = "mapHotkey", name = "Map hotkey", section = mapDisplay, hidden = true,
         description = "Open the map in your default view or close either view.<br>Closing it restores the docked map when enabled.<br>"
             + "OSRS keeps Ctrl+M for special maps when enabled in game.")
     default Keybind mapHotkey()
@@ -66,7 +62,7 @@ public interface OuterFrameConfig extends Config
         return Keybind.NOT_SET;
     }
 
-    @ConfigItem(position = 2, keyName = "globeExpands", name = "Use OSRS globe", section = mapDisplay,
+    @ConfigItem(position = 2, keyName = "globeExpands", name = "Use OSRS globe", section = mapDisplay, hidden = true,
         description = "Left-click the OSRS globe to open Reframe's map.<br>"
             + "Right-click and choose Floating World Map or<br>"
             + "Fullscreen World Map to open that view in Reframe.<br>"
@@ -77,7 +73,7 @@ public interface OuterFrameConfig extends Config
         return true;
     }
 
-    @ConfigItem(position = 3, keyName = "fullScreenDefault", section = mapDisplay,
+    @ConfigItem(position = 3, keyName = "fullScreenDefault", section = mapDisplay, hidden = true,
         name = "Fullscreen spans entire client",
         description = "By default, open the map across the entire RuneLite window,<br>"
             + "including the margins. The RuneLite sidebar stays visible.<br>"
@@ -123,7 +119,7 @@ public interface OuterFrameConfig extends Config
         }
     }
 
-    @ConfigItem(position = 0, keyName = SHOW_MAP_PANEL, name = "Enable Docked Map", section = mapPanelLayout,
+    @ConfigItem(position = 0, keyName = SHOW_MAP_PANEL, name = "Enable Docked Map", section = mapPanelLayout, hidden = true,
         description = "Show the map in a margin beside the game.<br>Minimize hides the dock without moving the game.<br>"
             + "Requires Resizable - Classic, Reframe's map and an active Classic scale.")
     default boolean showMapPanel()
@@ -131,14 +127,14 @@ public interface OuterFrameConfig extends Config
         return true;
     }
 
-    @ConfigItem(position = 1, keyName = "verticalMap", name = "Portrait mode", section = mapPanelLayout,
+    @ConfigItem(position = 1, keyName = "verticalMap", name = "Portrait mode", section = mapPanelLayout, hidden = true,
         description = "Dock a tall map on the left with controls below it.<br>Turn off for a wide map below the game with controls on the right.")
     default boolean verticalMap()
     {
         return false;
     }
 
-    @ConfigItem(position = 2, keyName = "invertMapSide", name = "Switch sides", section = mapPanelLayout,
+    @ConfigItem(position = 2, keyName = "invertMapSide", name = "Switch sides", section = mapPanelLayout, hidden = true,
         description = "Move the map from bottom to top.<br>In Portrait mode, move it from left to right.<br>Saved Resizable positions take priority.")
     default boolean invertMapSide()
     {
@@ -147,7 +143,7 @@ public interface OuterFrameConfig extends Config
 
     @Range(min = 0, max = MapPlacement.MAX_GAP)
     @Units(Units.PIXELS)
-    @ConfigItem(position = 3, keyName = "mapGap", name = "Panel padding", section = mapPanelLayout,
+    @ConfigItem(position = 3, keyName = "mapGap", name = "Panel padding", section = mapPanelLayout, hidden = true,
         description = "Gap in pixels between the game and the map panel.<br>Try 48 for a row of infoboxes. The gap shrinks in tight spaces.")
     default int mapGap()
     {
@@ -170,14 +166,14 @@ public interface OuterFrameConfig extends Config
         }
     }
 
-    @ConfigItem(position = 4, keyName = "mapSizing", name = "Panel size", section = mapPanelLayout,
+    @ConfigItem(position = 4, keyName = "mapSizing", name = "Panel size", section = mapPanelLayout, hidden = true,
         description = "Compact aligns the panel with the game.<br>Fill to edge uses the remaining space.<br>Resizable lets you move and resize the panel.")
     default MapSizing mapSizing()
     {
         return MapSizing.FIT;
     }
 
-    @ConfigItem(position = 5, keyName = "lockMapSize", section = mapPanelLayout,
+    @ConfigItem(position = 5, keyName = "lockMapSize", section = mapPanelLayout, hidden = true,
         name = SUBSETTING + "Lock position and size",
         description = SUBSETTING_HELP + "Lock the position and size of a Resizable map panel.<br>You can still drag the map to pan.")
     default boolean lockMapSize()
@@ -205,21 +201,21 @@ public interface OuterFrameConfig extends Config
 
     // Blank label rows keep each control aligned with its own caption.
     // As with the setup note, Void and a null default leave profiles untouched.
-    @ConfigItem(position = 4, keyName = "zoomSpacing", section = mapDisplay, name = "\u00a0", description = "")
+    @ConfigItem(position = 4, keyName = "zoomSpacing", section = mapDisplay, hidden = true, name = "\u00a0", description = "")
     default Void zoomSpacing()
     {
         return null;
     }
 
     @Range(min = 1, max = 9)
-    @ConfigItem(position = 5, keyName = "defaultZoom", name = "Default zoom", section = mapDisplay,
+    @ConfigItem(position = 5, keyName = "defaultZoom", name = "Default zoom", section = mapDisplay, hidden = true,
         description = "Zoom used by Reset Zoom and Center Map. 1 is far out and 9 is close up.")
     default int defaultZoom()
     {
         return 6;
     }
 
-    @ConfigItem(position = 6, keyName = "routeNote", description = "", section = mapDisplay,
+    @ConfigItem(position = 6, keyName = "routeNote", description = "", section = mapDisplay, hidden = true,
         name = "<html>&nbsp;<br><font color='#FFFFFF'>If using "
             + "<font color='#FF981F'>Shortest Path Plugin</font>,<br>"
             + "Shift + left-click to set<br>or clear a route.</font></html>")
@@ -230,7 +226,7 @@ public interface OuterFrameConfig extends Config
 
     enum Preset
     {
-        OFF("Off (map only)", -2),
+        OFF("Off", -2),
         CLASSIC("100% (native)", 100),
         SMALL("110%", 110),
         PROPORTIONAL("118%", 118),
@@ -276,9 +272,9 @@ public interface OuterFrameConfig extends Config
     }
 
     @ConfigItem(position = 0, section = generalSettings, keyName = "preset", name = "Classic scale",
-        description = "100% (native) uses the original 765 x 503 game frame.<br>Off leaves the map available without changing the game layout.<br>"
+        description = "100% (native) uses the original 765 x 503 game frame.<br>Off restores the original game layout.<br>"
             + "Auto picks the largest preset that fits the window<br>"
-            + "with room for the margins and any visible map panel.")
+            + "with room for the margins.")
     default Preset preset()
     {
         return Preset.CLASSIC;
@@ -302,7 +298,7 @@ public interface OuterFrameConfig extends Config
 
     @Range(min = -7680, max = 7680)
     @ConfigItem(position = 3, section = generalSettings, keyName = "dx", name = "Horizontal offset",
-        description = "Positive moves right. Negative moves left.<br>Zero is the center adjusted to fit a docked map.")
+        description = "Positive moves right. Negative moves left.<br>Zero centers the game.")
     default int dx()
     {
         return 0;
@@ -310,7 +306,7 @@ public interface OuterFrameConfig extends Config
 
     @Range(min = -4320, max = 4320)
     @ConfigItem(position = 4, section = generalSettings, keyName = "dy", name = "Vertical offset",
-        description = "Positive moves down. Negative moves up.<br>Zero is the center adjusted to fit a docked map.")
+        description = "Positive moves down. Negative moves up.<br>Zero centers the game.")
     default int dy()
     {
         return 0;

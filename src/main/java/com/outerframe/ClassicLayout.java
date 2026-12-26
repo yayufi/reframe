@@ -1,9 +1,6 @@
 package com.outerframe;
 
-import com.outerframe.atlas.MapPlacement;
 import java.awt.Canvas;
-import java.awt.Dimension;
-import java.awt.Rectangle;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.gameval.InterfaceID;
@@ -19,7 +16,8 @@ final class ClassicLayout
 
     // OSRS revision 243. CONTROL's on-load script installs 904 as its resize handler.
     // The handler takes the CONTROL component ID and layout enum, then calls script 909.
-    // Review both the HUD and bank script contracts before adding another revision.
+    // Review both the HUD and bank script contracts before raising this. Newer revisions
+    // still run, but only while the interface matches everything this class checks.
     private static final int CHECKED_REVISION = 243;
     private static final int INIT_CLASSIC = 901;
     private static final int RESIZE_CLASSIC = 904;
@@ -33,6 +31,7 @@ final class ClassicLayout
     private int viewWidth, viewHeight;
     private boolean dirty = true;
     private boolean fault;
+    private boolean resizeFailed;
     private boolean largeBank;
     private boolean allowMinimization;
 
@@ -47,11 +46,31 @@ final class ClassicLayout
     {
         dirty = true;
         fault = false;
+        resizeFailed = false;
     }
 
     private boolean classic()
     {
         return client.isResized() && client.getTopLevelInterfaceId() == InterfaceID.TOPLEVEL_OSRS_STRETCH;
+    }
+
+    // Keep layout changes and initial placement in BeforeRender. Between paints,
+    // only repair bounds on the same live interface, after scripts have finished.
+    Frame repairAfterTick()
+    {
+        if (game == null || target == null || dirty || fault || client.getGameState() != GameState.LOGGED_IN
+            || !classic() || client.getCanvasWidth() != target.canvasWidth
+            || client.getCanvasHeight() != target.canvasHeight
+            || game.widget != client.getWidget(ToplevelOsrsStretch.GAMEFRAME)
+            || control.widget != client.getWidget(ToplevelOsrsStretch.CONTROL))
+        {
+            return target;
+        }
+        if (!game.matches(target) || !control.matches(target) || panels.needsRepair())
+        {
+            return update();
+        }
+        return target;
     }
 
     Frame update()
@@ -80,10 +99,11 @@ final class ClassicLayout
             return null;
         }
 
+        // Never guess about older interfaces. A newer one runs if it passes the checks below.
         int revision = client.getRevision();
-        if (revision != CHECKED_REVISION)
+        if (revision < CHECKED_REVISION)
         {
-            LOG.warn("Reframe paused on OSRS revision {}. This version supports revision {}.", revision, CHECKED_REVISION);
+            LOG.warn("Reframe paused on OSRS revision {}. This version needs {} or later.", revision, CHECKED_REVISION);
             fault = true;
             release();
             return null;
@@ -109,20 +129,9 @@ final class ClassicLayout
         if (dirty || target == null || cw != target.canvasWidth || ch != target.canvasHeight
             || vw != viewWidth || vh != viewHeight)
         {
-            boolean docked = config.pinnedMap() && OuterFrameConfig.panelEnabled(config);
-            target = docked ? Frame.fit(cw, ch, 0, 0) : Frame.fit(cw, ch, config.dx(), config.dy());
+            target = Frame.fit(cw, ch, config.dx(), config.dy());
             viewWidth = vw;
             viewHeight = vh;
-            if (target != null && docked)
-            {
-                Rectangle aligned = new Rectangle(target.x, target.y, target.width, target.height);
-                MapPlacement.alignGame(aligned, new Dimension(cw, ch), new Dimension(vw, vh),
-                    OuterFrameConfig.Snap.from(config), config.mapGap(), config.dx(), config.dy());
-                if (aligned.x != target.x || aligned.y != target.y)
-                {
-                    target = Frame.fit(cw, ch, aligned.x - target.x, aligned.y - target.y);
-                }
-            }
             largeBank = config.largeBank();
             allowMinimization = config.allowChatMinimization();
             dirty = false;
@@ -186,7 +195,10 @@ final class ClassicLayout
 
     private void resizeHud()
     {
+        // Stays set if the script throws, so release() won't run it again.
+        resizeFailed = true;
         client.runScript(RESIZE_CLASSIC, ToplevelOsrsStretch.CONTROL, CLASSIC_LAYOUT_ENUM);
+        resizeFailed = false;
     }
 
     void release()
@@ -221,8 +233,8 @@ final class ClassicLayout
             {
                 prevControl.restore(controlLive);
             }
-            if (frameLive && controlLive && client.getGameState() == GameState.LOGGED_IN
-                && client.getRevision() == CHECKED_REVISION)
+            if (!resizeFailed && frameLive && controlLive && client.getGameState() == GameState.LOGGED_IN
+                && client.getRevision() >= CHECKED_REVISION)
             {
                 resizeHud();
             }

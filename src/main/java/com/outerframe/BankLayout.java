@@ -34,6 +34,11 @@ final class BankLayout
         this.client = client;
     }
 
+    boolean needsRepair()
+    {
+        return current != null && (modal.needsRepair(client) || layer.needsRepair(client));
+    }
+
     boolean expanded()
     {
         return current != null;

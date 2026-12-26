@@ -177,16 +177,13 @@ public class LayoutTest
     }
 
     @Test
-    public void offsetsMoveImmediatelyFromTheFittedDockPosition()
+    public void offsetsMoveImmediatelyFromTheCenteredFrame()
     {
         Scene scene = new Scene();
         OuterFrameConfig cfg = mock(OuterFrameConfig.class);
-        when(cfg.pinnedMap()).thenReturn(true);
-        when(cfg.showMapPanel()).thenReturn(true);
-        when(cfg.mapGap()).thenReturn(18);
         ClassicLayout layout = new ClassicLayout(scene.client, cfg);
         Frame fitted = layout.update();
-        assertEquals(154, fitted.y); // game 503 + padding 18 + map 325 + edge 8
+        assertEquals(252, fitted.y);
         for (int offset : new int[]{-1, -2, -3, 0, 1, 2, 3, 0})
         {
             when(cfg.dy()).thenReturn(offset);
@@ -200,7 +197,7 @@ public class LayoutTest
     }
 
     @Test
-    public void choosingASnapMakesRoomAndDisablingItRestoresStoredOffsets()
+    public void offsetsUseTheLogicalCanvasWhenStretched()
     {
         Scene scene = new Scene();
         Canvas display = new Canvas();
@@ -209,49 +206,82 @@ public class LayoutTest
         when(scene.client.getCanvasWidth()).thenReturn(1497);
         when(scene.client.getCanvasHeight()).thenReturn(916);
         OuterFrameConfig cfg = mock(OuterFrameConfig.class);
-        when(cfg.pinnedMap()).thenReturn(true);
-        when(cfg.showMapPanel()).thenReturn(true);
-        when(cfg.invertMapSide()).thenReturn(false);
-        when(cfg.mapGap()).thenReturn(7);
-        when(cfg.dx()).thenReturn(0);
-        // Here the fitted dock puts zero at y=74 instead of the undocked y=206.
         when(cfg.dy()).thenReturn(-2);
         ClassicLayout layout = new ClassicLayout(scene.client, cfg);
         Frame original = layout.update();
         assertEquals(366, original.x);
-        assertEquals(72, original.y);
+        assertEquals(204, original.y);
         assertSame(original, layout.update());
-        when(cfg.invertMapSide()).thenReturn(true);
-        layout.invalidate();
-        Frame top = layout.update();
-        assertEquals(original.x, top.x);
-        assertTrue(top.y >= 335);
-        assertSame(top, layout.update());
-        when(cfg.mapGap()).thenReturn(64);
-        layout.invalidate();
-        Frame padded = layout.update();
-        assertEquals(original.x, padded.x);
-        assertTrue(padded.y > top.y);
-        assertSame(padded, layout.update());
-        when(cfg.showMapPanel()).thenReturn(false);
-        layout.invalidate();
-        assertEquals(204, layout.update().y);
-        when(cfg.showMapPanel()).thenReturn(true);
-        when(cfg.pinnedMap()).thenReturn(false);
-        layout.invalidate();
-        assertEquals(original.x, layout.update().x);
-        assertEquals(204, layout.update().y);
-        when(cfg.pinnedMap()).thenReturn(true);
-        when(cfg.invertMapSide()).thenReturn(false);
-        when(cfg.mapGap()).thenReturn(7);
-        layout.invalidate();
-        assertEquals(original.y, layout.update().y);
     }
 
     @Test
-    public void unknownRevisionLeavesWidgetsAlone()
+    public void repairRestoresBothRootsOnceBeforeTheNextPaint()
     {
-        for (int revision : new int[]{0, 242, 244})
+        Scene s = new Scene();
+        assertNull(s.layout.repairAfterTick());
+        Frame f = s.layout.update();
+        assertNotNull(f);
+        clearInvocations(s.client);
+        s.game.width = f.canvasWidth;
+        s.control.height = f.canvasHeight;
+        assertSame(f, s.layout.repairAfterTick());
+        assertEquals(f.width, s.game.width);
+        assertEquals(f.height, s.control.height);
+        assertSame(f, s.layout.repairAfterTick());
+        verify(s.client).runScript(904, ToplevelOsrsStretch.CONTROL, 1130);
+        s.layout.release();
+        assertNull(s.layout.repairAfterTick());
+        assertEquals(1, s.game.wm);
+    }
+
+    @Test
+    public void leaveTransitionalBoundsForTheNextPaint()
+    {
+        Scene s = new Scene();
+        Frame f = s.layout.update();
+        clearInvocations(s.client);
+        s.game.width = f.canvasWidth;
+        when(s.client.getGameState()).thenReturn(GameState.LOADING);
+        assertSame(f, s.layout.repairAfterTick());
+        when(s.client.getGameState()).thenReturn(GameState.LOGGED_IN);
+        when(s.client.getCanvasHeight()).thenReturn(800);
+        assertSame(f, s.layout.repairAfterTick());
+        when(s.client.getCanvasHeight()).thenReturn(f.canvasHeight);
+        when(s.client.isResized()).thenReturn(false);
+        assertSame(f, s.layout.repairAfterTick());
+        when(s.client.isResized()).thenReturn(true);
+        Widget other = mock(Widget.class);
+        when(s.client.getWidget(ToplevelOsrsStretch.CONTROL)).thenReturn(other);
+        assertSame(f, s.layout.repairAfterTick());
+        when(s.client.getWidget(ToplevelOsrsStretch.CONTROL)).thenReturn(s.control.widget);
+        s.layout.invalidate();
+        assertSame(f, s.layout.repairAfterTick());
+        verify(s.client, never()).runScript(any(Object[].class));
+        assertEquals(f.canvasWidth, s.game.width);
+        assertEquals(f.width, s.layout.update().width);
+        assertEquals(f.width, s.game.width);
+    }
+
+    @Test
+    public void failedEarlyResizeUsesNormalUpdateProtectionAndDoesNotRetry()
+    {
+        Scene s = new Scene();
+        when(s.client.getRevision()).thenReturn(251);
+        assertNotNull(s.layout.update());
+        clearInvocations(s.client);
+        doThrow(new IllegalStateException("changed")).when(s.client).runScript(any(Object[].class));
+        s.game.width = 1647;
+        assertNull(s.layout.repairAfterTick());
+        assertNull(s.layout.repairAfterTick());
+        assertNull(s.layout.update());
+        verify(s.client).runScript(any(Object[].class));
+        assertEquals(1, s.game.wm);
+    }
+
+    @Test
+    public void olderRevisionLeavesWidgetsAlone()
+    {
+        for (int revision : new int[]{0, 200, 242})
         {
             Scene s = new Scene();
             when(s.client.getRevision()).thenReturn(revision);
@@ -265,12 +295,64 @@ public class LayoutTest
     }
 
     @Test
+    public void newerRevisionRunsWhileTheInterfaceStillMatches()
+    {
+        Scene s = new Scene();
+        when(s.client.getRevision()).thenReturn(251);
+        Frame f = s.layout.update();
+        assertNotNull(f);
+        assertSame(f, s.layout.update());
+        verify(s.client, times(1)).runScript(904, ToplevelOsrsStretch.CONTROL, 1130);
+        // Turning it off must still hand the native layout back.
+        s.layout.release();
+        assertEquals(1, s.game.wm);
+        assertEquals(1, s.control.hm);
+        verify(s.client, times(2)).runScript(904, ToplevelOsrsStretch.CONTROL, 1130);
+    }
+
+    @Test
+    public void newerRevisionWithAChangedInterfacePausesWithoutTouchingIt()
+    {
+        Scene s = new Scene();
+        when(s.client.getRevision()).thenReturn(251);
+        when(s.control.widget.getOnLoadListener()).thenReturn(new Object[]{901, -2147483645, 1130, 7});
+        assertNull(s.layout.update());
+        assertNull(s.layout.update());
+        verify(s.game.widget, never()).revalidate();
+        verify(s.client, never()).runScript(any(Object[].class));
+        // The same failure on the checked revision isn't a game update.
+        when(s.client.getRevision()).thenReturn(243);
+    }
+
+    @Test
+    public void newerRevisionWithAFailingScriptRestoresTheBounds()
+    {
+        Scene s = new Scene();
+        when(s.client.getRevision()).thenReturn(251);
+        doThrow(new IllegalStateException("changed")).when(s.client).runScript(any(Object[].class));
+        assertNull(s.layout.update());
+        assertEquals(1, s.game.wm);
+        assertEquals(1, s.control.hm);
+        // Recovery restores the bounds without running the failed script again.
+        verify(s.client, times(1)).runScript(any(Object[].class));
+        clearInvocations(s.client);
+        assertNull(s.layout.update());
+        verify(s.client, never()).runScript(any(Object[].class));
+        // A retry that works must hand the native layout back as usual.
+        doNothing().when(s.client).runScript(any(Object[].class));
+        s.layout.invalidate();
+        assertNotNull(s.layout.update());
+        s.layout.release();
+        verify(s.client, times(2)).runScript(904, ToplevelOsrsStretch.CONTROL, 1130);
+    }
+
+    @Test
     public void changingRevisionRestoresBoundsWithoutCallingUnknownScripts()
     {
         Scene s = new Scene();
         assertNotNull(s.layout.update());
         clearInvocations(s.client);
-        when(s.client.getRevision()).thenReturn(244);
+        when(s.client.getRevision()).thenReturn(242);
         assertNull(s.layout.update());
         assertEquals(1, s.game.wm);
         assertEquals(1, s.control.hm);

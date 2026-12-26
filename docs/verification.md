@@ -1,5 +1,13 @@
 # Reframe verification notes
 
+## 0.7.0 verification notes
+
+The clean build passed 389 tests against RuneLite 1.13.10. The new checks simulate an interface refresh that shrinks the bank's parents between rendered frames. A visible bank item is back inside its parents before the next input cycle. They also cover chat position and quantity prompts.
+
+The world map is turned off. Profiles that had it on are checked in every layout: the map doesn't open, the game stays centered and the hidden settings keep their saved values.
+
+The layout was checked with OSRS revision 243. On a later revision it runs only while the interface matches everything the layout checks.
+
 ## 0.6.36 verification notes
 
 The clean build passed 382 tests across 59 suites against RuneLite 1.13.10. Dock checks cover all four edges, the 45 × 45 restore target, hover and press states, trim, shadows, narrow gaps and resized panels.
