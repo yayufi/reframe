@@ -30,7 +30,7 @@ Reframe supports both **Resizable Classic** and **Resizable Modern**. Leave your
 
 <img src="docs/Framed-layout.webp" alt="A stone header spans the game and both side panels in Lumbridge, with Quest Helper on the left and boosts on the right" width="760">
 
-*The health and XP overlays shown above the game are from an earlier version of Reframe.*
+*The health and XP overlays shown above the game are coming to a separate RuneLite plugin.*
 
 ## Clear View
 
