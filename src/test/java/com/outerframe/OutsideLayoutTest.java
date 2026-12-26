@@ -10,7 +10,9 @@ import java.awt.Graphics2D;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import net.runelite.api.Client;
+import net.runelite.api.ScriptID;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.InterfaceID.Bankmain;
 import net.runelite.api.gameval.InterfaceID.Chatbox;
 import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.gameval.VarbitID;
@@ -224,6 +226,38 @@ public class OutsideLayoutTest
         verify(client.getWidget(Chatbox.CHATAREA), never()).setHidden(anyBoolean());
     }
 
+    @Test public void modernBankRepairsEachClippingParentWithoutResizingTheGame()
+    {
+        outside = false;
+        Root world = modern();
+        minimize();
+        root(ToplevelPreEoc.VIEWPORT_TRACKER_FRONT);
+        Root hud = root(ToplevelPreEoc.HUD_CONTAINER_FRONT);
+        Root modal = root(ToplevelPreEoc.MAINMODAL);
+        Root layer = root(Bankmain.INFINITE);
+        Root bank = root(Bankmain.UNIVERSE);
+        when(bank.widget.getParentId()).thenReturn(Bankmain.INFINITE);
+        when(bank.widget.getOnLoadListener()).thenReturn(new Object[]{ScriptID.BANKMAIN_INIT});
+        root(Bankmain.ITEMS);
+        root(Bankmain.SCROLLBAR);
+        Frame f = layout.update();
+        assertTrue(layout.expanded());
+        clearInvocations(client);
+        for (Root reset : new Root[]{hud, modal, layer})
+        {
+            reset.height = 169;
+            assertSame(f, layout.repairAfterTick());
+            size(reset, 516, 501);
+            size(world, 516, 527);
+            assertTrue(layout.expanded());
+            assertSame(f, layout.repairAfterTick());
+        }
+        verify(client, never()).runScript(904, ToplevelPreEoc.CONTROL, 1131);
+        verify(client, times(2)).runScript(839, Bankmain.UNIVERSE, Bankmain.INFINITE,
+            Integer.MIN_VALUE, Integer.MIN_VALUE, Bankmain.SCROLLBAR, Bankmain.ITEMS);
+        verify(client.getWidget(Chatbox.CONTROLS), never()).revalidate();
+    }
+
     @Test public void promptsDialogueAndIncompleteChatKeepTheStandardArea()
     {
         outside = false;
@@ -271,6 +305,8 @@ public class OutsideLayoutTest
         {
             when(client.getVarbitValue(VarbitID.TRANSPARENT_CHATBOX_BLOCKCLICK)).thenReturn(clicks);
             assertSame(f, layout.update());
+            front.height = 169;
+            assertSame(f, layout.repairAfterTick());
             size(world, 563, 527);
             size(back, 563, 527);
             size(front, 563, 359);

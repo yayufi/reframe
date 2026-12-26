@@ -46,6 +46,11 @@ final class BankLayout
         chat = new PanelSlot(chatId);
     }
 
+    boolean needsRepair()
+    {
+        return chat.needsRepair(client) || current != null && (modal.needsRepair(client) || layer.needsRepair(client));
+    }
+
     boolean expanded()
     {
         return current != null;

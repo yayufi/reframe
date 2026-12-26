@@ -219,6 +219,78 @@ public class LayoutTest
     }
 
     @Test
+    public void repairUsesOnlyTheActiveClassicFrame()
+    {
+        for (OuterFrameConfig.FrameStyle style : OuterFrameConfig.FrameStyle.values())
+        {
+            if (style == OuterFrameConfig.FrameStyle.OFF) continue;
+            Scene s = new Scene();
+            ClassicLayout layout = new ClassicLayout(s.client, new OuterFrameConfig() {
+                @Override public FrameStyle frameStyle() { return style; }
+            });
+            assertNull(layout.repairAfterTick());
+            Frame f = layout.update();
+            assertNotNull(f);
+            clearInvocations(s.client);
+            s.game.width = f.canvasWidth;
+            s.control.height = f.canvasHeight;
+            assertSame(f, layout.repairAfterTick());
+            assertEquals(f.width, s.game.width);
+            assertEquals(f.height, s.control.height);
+            assertSame(f, layout.repairAfterTick());
+            verify(s.client).runScript(904, ToplevelOsrsStretch.CONTROL, 1130);
+            layout.release();
+            assertNull(layout.repairAfterTick());
+            assertEquals(1, s.game.wm);
+        }
+    }
+
+    @Test
+    public void leaveTransitionalBoundsForTheNextPaint()
+    {
+        Scene s = new Scene();
+        Frame f = s.layout.update();
+        clearInvocations(s.client);
+        s.game.width = f.canvasWidth;
+        when(s.client.getGameState()).thenReturn(GameState.LOADING);
+        assertSame(f, s.layout.repairAfterTick());
+        when(s.client.getGameState()).thenReturn(GameState.LOGGED_IN);
+        when(s.client.getCanvasHeight()).thenReturn(800);
+        assertSame(f, s.layout.repairAfterTick());
+        when(s.client.getCanvasHeight()).thenReturn(f.canvasHeight);
+        when(s.client.isResized()).thenReturn(false);
+        assertSame(f, s.layout.repairAfterTick());
+        when(s.client.isResized()).thenReturn(true);
+        Widget other = mock(Widget.class);
+        when(s.client.getWidget(ToplevelOsrsStretch.CONTROL)).thenReturn(other);
+        assertSame(f, s.layout.repairAfterTick());
+        when(s.client.getWidget(ToplevelOsrsStretch.CONTROL)).thenReturn(s.control.widget);
+        s.layout.invalidate();
+        assertSame(f, s.layout.repairAfterTick());
+        verify(s.client, never()).runScript(any(Object[].class));
+        assertEquals(f.canvasWidth, s.game.width);
+        assertEquals(f.width, s.layout.update().width);
+        assertEquals(f.width, s.game.width);
+    }
+
+    @Test
+    public void failedEarlyResizeUsesNormalUpdateProtectionAndDoesNotRetry()
+    {
+        Scene s = new Scene();
+        when(s.client.getRevision()).thenReturn(251);
+        assertNotNull(s.layout.update());
+        clearInvocations(s.client);
+        doThrow(new IllegalStateException("changed")).when(s.client).runScript(any(Object[].class));
+        s.game.width = 1647;
+        assertNull(s.layout.repairAfterTick());
+        assertTrue(s.layout.pausedByUpdate());
+        assertNull(s.layout.repairAfterTick());
+        assertNull(s.layout.update());
+        verify(s.client).runScript(any(Object[].class));
+        assertEquals(1, s.game.wm);
+    }
+
+    @Test
     public void olderRevisionLeavesWidgetsAlone()
     {
         for (int revision : new int[]{0, 200, 242})

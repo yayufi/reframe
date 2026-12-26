@@ -85,6 +85,29 @@ public class ModernLayoutTest
         verify(client, times(2)).runScript(904, ToplevelPreEoc.CONTROL, 1131);
     }
 
+    @Test public void everyModernStyleRepairsEitherRootBeforeTheNextRender()
+    {
+        for (OuterFrameConfig.FrameStyle next : OuterFrameConfig.FrameStyle.values())
+        {
+            if (next == OuterFrameConfig.FrameStyle.OFF) continue;
+            style = next;
+            layout.invalidate();
+            Frame f = layout.update();
+            assertNotNull(f);
+            clearInvocations(client);
+            for (Root reset : new Root[]{game, control})
+            {
+                reset.width = f.canvasWidth;
+                reset.height = f.canvasHeight;
+                assertSame(f, layout.repairAfterTick());
+                fitted(f, game);
+                fitted(f, control);
+                assertSame(f, layout.repairAfterTick());
+            }
+            verify(client, times(2)).runScript(904, ToplevelPreEoc.CONTROL, 1131);
+        }
+    }
+
     @Test public void switchingAtConstantCanvasSizeRestoresTheOldRootsWithoutRunningDetachedScripts()
     {
         Frame first = layout.update();

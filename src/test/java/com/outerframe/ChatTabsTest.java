@@ -9,6 +9,7 @@ import net.runelite.api.MenuEntry;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.BeforeRender;
 import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.events.PostClientTick;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InterfaceID.Bankmain;
 import net.runelite.api.gameval.InterfaceID.Chatbox;
@@ -33,7 +34,8 @@ import static org.mockito.Mockito.*;
 
 public class ChatTabsTest
 {
-    private final Client client = new Scene().client;
+    private final Scene scene = new Scene();
+    private final Client client = scene.client;
     private final EventBus bus = new EventBus(e -> { throw new AssertionError(e); });
     private final OuterFramePlugin plugin = new OuterFramePlugin();
     private final Root chat = new Root(false);
@@ -42,6 +44,8 @@ public class ChatTabsTest
     private OuterFrameConfig.FrameStyle style = OuterFrameConfig.FrameStyle.FIXED_STYLE;
     private boolean largeBank = true;
     private final Root modal = new Root(false);
+    private final Root front = new Root(false);
+    private final Root hud = new Root(false);
 
     private void add(int id, Widget widget)
     {
@@ -198,10 +202,79 @@ public class ChatTabsTest
         modal.wm = modal.hm = 0;
         modal.widget.revalidate();
         add(ToplevelOsrsStretch.MAINMODAL, modal.widget);
-        add(ToplevelOsrsStretch.VIEWPORT_TRACKER_FRONT, new Root(false).widget);
-        add(ToplevelOsrsStretch.HUD_CONTAINER_FRONT, new Root(false).widget);
+        add(ToplevelOsrsStretch.VIEWPORT_TRACKER_FRONT, front.widget);
+        add(ToplevelOsrsStretch.HUD_CONTAINER_FRONT, hud.widget);
         render(false);
         assertEquals(476, modal.height);
+    }
+
+    @Test public void bankStaysReachableAcrossInputCyclesWithoutAnotherPaint()
+    {
+        when(client.getCanvasHeight()).thenReturn(1009);
+        openBank();
+        assertEquals(441, scene.game.left);
+        assertEquals(253, scene.game.top);
+        clearInvocations(client);
+        // Reproduce the observed reset. The item grid itself hasn't moved.
+        scene.game.width = 1647;
+        scene.game.height = 1009;
+        front.height = 334;
+        hud.width = 262;
+        hud.height = modal.height = 169;
+        chat.height = 165;
+        int x = 768 - scene.game.left - front.left;
+        int y = 491 - scene.game.top - front.top;
+        assertTrue(x >= hud.width && y >= modal.height);
+        bus.post(new PostClientTick());
+        assertEquals(765, scene.game.width);
+        assertEquals(503, scene.game.height);
+        for (Root parent : new Root[]{front, hud, modal})
+        {
+            assertEquals(512, parent.width);
+            assertEquals(476, parent.height);
+            assertTrue(x < parent.width && y < parent.height);
+        }
+        assertEquals(23, chat.height);
+        // Ordinary ticks and the eventual render must not repeat either resize.
+        bus.post(new PostClientTick());
+        bus.post(new BeforeRender());
+        verify(client).runScript(904, ToplevelOsrsStretch.CONTROL, 1130);
+        verify(client).runScript(839, Bankmain.UNIVERSE, Bankmain.INFINITE,
+            Integer.MIN_VALUE, Integer.MIN_VALUE, Bankmain.SCROLLBAR, Bankmain.ITEMS);
+        assertFalse(blocked(Bankmain.ITEMS, 1, MenuAction.CC_OP));
+        assertFalse(blocked(0, 1, MenuAction.GAME_OBJECT_FIRST_OPTION));
+        assertFalse(blocked(0, 0, MenuAction.WALK));
+    }
+
+    @Test public void repairsSmallBankWithoutChangingChatOrResizingItems()
+    {
+        openBank();
+        largeBank = false;
+        settingsChanged("largeBank");
+        clearInvocations(client);
+        hud.height = 169;
+        bus.post(new PostClientTick());
+        assertEquals(334, hud.height);
+        assertEquals(334, modal.height);
+        assertEquals(165, chat.height);
+        verify(client, never()).runScript(any(Object[].class));
+    }
+
+    @Test public void earlyRepairRespectsChatDragAndOpenQuantityPrompt()
+    {
+        openBank();
+        chat.left += 35;
+        clearInvocations(client);
+        bus.post(new PostClientTick());
+        verify(client, never()).getWidget(Bankmain.UNIVERSE);
+        assertEquals(35, chat.left);
+        when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(1);
+        modal.height = 169;
+        bus.post(new PostClientTick());
+        assertEquals(334, modal.height);
+        assertEquals(165, chat.height);
+        assertEquals(334, front.height);
+        verify(client, never()).setVarcIntValue(anyInt(), anyInt());
     }
 
     private Root modernBank()

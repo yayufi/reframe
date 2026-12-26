@@ -10,7 +10,8 @@ final class PanelSlot
 {
     private final int id;
     private final boolean movable;
-    private final int x, y, w, h, sprite;
+    private final int sprite;
+    private int x, y, w, h;
     private RootBounds saved;
     private int oldSprite;
 
@@ -38,12 +39,28 @@ final class PanelSlot
         this.sprite = sprite;
     }
 
-    void apply(Client client)
+    // Remember the last requested rectangle, including temporary bank and chat sizes.
+    boolean needsRepair(Client client)
     {
-        fit(client, x, y, w, h);
+        return saved != null && saved.widget == client.getWidget(id) && !matches();
+    }
+
+    private boolean matches()
+    {
+        // RuneLite owns the resolved position of draggable parents.
+        return movable ? saved.matchesLayout(x, y, w, h) : saved.matches(x, y, w, h);
     }
 
     boolean fit(Client client, int left, int top, int width, int height)
+    {
+        x = left;
+        y = top;
+        w = width;
+        h = height;
+        return apply(client);
+    }
+
+    boolean apply(Client client)
     {
         Widget widget = client.getWidget(id);
         if (saved != null && saved.widget != widget)
@@ -66,14 +83,11 @@ final class PanelSlot
         {
             widget.setSpriteId(sprite);
         }
-        // For draggable parents we supply the default layout. RuneLite owns the
-        // resolved position, which can legitimately differ after a drag or snap.
-        if (movable ? saved.matchesLayout(left, top, width, height)
-            : saved.matches(left, top, width, height))
+        if (matches())
         {
             return false;
         }
-        saved.apply(left, top, width, height);
+        saved.apply(x, y, w, h);
         return true;
     }
 

@@ -6,11 +6,15 @@
 
 Run `./gradlew -PruneLiteVersion=1.13.10 clean build` with JDK 17 or 21. On Windows, use `Test-Reframe.cmd`.
 
-The clean build used JDK 21, Gradle 8.10 and RuneLite 1.13.10. All 193 tests in 26 suites passed from source and again with the packaged plugin JAR on the test classpath in place of the main classes and resources.
+The clean build used JDK 21, Gradle 8.10 and RuneLite 1.13.10. All 201 tests in 26 suites passed from source and again with the packaged plugin JAR on the test classpath in place of the main classes and resources.
 
 The settings checks cover the grouped panel controls, the blank line and the order of both color menus. A profile with the retired **Default** panel setting opens with **Walnut**. Saved colors and Stone carry over.
 
 The tests cover profile preferences, Stretched Mode, overlay movement, panel artwork and caching, banking, chat and the game update warning. The native globe click and the parent widgets that contain the OSRS map are checked in simulated client state. OSRS runs the map scripts in game.
+
+## Bank layout
+
+The regression tests simulate an interface refresh that shrinks a parent widget between rendered frames. They check that a visible bank item is back inside the parent's bounds before the next input cycle, without waiting for another render. They also cover chat position, quantity prompts and layout changes. The tests use simulated widgets and do not send clicks to the game.
 
 ## Game size
 

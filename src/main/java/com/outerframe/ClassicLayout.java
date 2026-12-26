@@ -118,6 +118,26 @@ final class ClassicLayout
         return id == InterfaceID.TOPLEVEL_PRE_EOC ? Hud.MODERN : null;
     }
 
+    // Keep layout changes and initial placement in BeforeRender. Between paints,
+    // only repair bounds on the same live interface, after scripts have finished.
+    Frame repairAfterTick()
+    {
+        if (game == null || target == null || dirty || fault || client.getGameState() != GameState.LOGGED_IN
+            || hud != currentHud() || client.getCanvasWidth() != target.canvasWidth
+            || client.getCanvasHeight() != target.canvasHeight
+            || game.widget != client.getWidget(hud.game) || control.widget != client.getWidget(hud.control)
+            || outside != null && outside.viewport != client.getWidget(hud.viewport))
+        {
+            return target;
+        }
+        if (!game.matches(target) || !control.matches(target)
+            || (outside != null ? outside.needsRepair(client) : fixedClassic() && panels.needsRepair()))
+        {
+            return update();
+        }
+        return target;
+    }
+
     Frame update()
     {
         try

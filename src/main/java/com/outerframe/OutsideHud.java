@@ -26,6 +26,12 @@ final class OutsideHud
         frontHud = new PanelSlot(modern ? ToplevelPreEoc.HUD_CONTAINER_FRONT : ToplevelOsrsStretch.HUD_CONTAINER_FRONT);
     }
 
+    boolean needsRepair(Client client)
+    {
+        return front.needsRepair(client) || frontHud.needsRepair(client)
+            || scene.needsRepair(client) || bank != null && bank.needsRepair();
+    }
+
     void apply(Client client, Frame frame, boolean largeBank)
     {
         // Sample once so the scene, HUD and painted edge move together on the same frame.

@@ -4,6 +4,7 @@
 
 ## 1.1.0
 
+- Fixed an issue where clicks on visible bank items could reach the game world during an interface refresh.
 - Set **Game size** in pixels for Native and Clear View. Turn on **Keep classic ratio** to calculate height from width without overwriting your saved height.
 - Choose **Interface scale** under **Fixed-style Options** to scale the entire frame. Your existing percentage sets the initial size and scale.
 

@@ -120,6 +120,12 @@ final class FixedPanels
         return restored ? ChatMode.MINIMIZED : ChatMode.TRANSPARENT;
     }
 
+    boolean needsRepair()
+    {
+        return front.needsRepair(client) || frontHud.needsRepair(client)
+            || scene.needsRepair(client) || bank.needsRepair();
+    }
+
     void apply(boolean largeBank, boolean allowMinimization)
     {
         // Let the client center projection and input on the real scene widget.

@@ -17,6 +17,7 @@ import net.runelite.api.events.BeforeRender;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.MenuOptionClicked;
+import net.runelite.api.events.PostClientTick;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InterfaceID.Chatbox;
 import net.runelite.api.gameval.VarClientID;
@@ -403,6 +404,17 @@ public class OuterFramePlugin extends Plugin
                 event.consume();
             }
             return;
+        }
+    }
+
+    // Several input cycles can run before the next paint. Game scripts may have
+    // reset a parent during this cycle, clipping a still-visible bank item.
+    @Subscribe(priority = -10)
+    public void onPostClientTick(PostClientTick event)
+    {
+        if (enabled && !frameOff && frame != null && layout != null)
+        {
+            frame = layout.repairAfterTick();
         }
     }
 
