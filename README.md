@@ -4,15 +4,15 @@
 
 Reframe preserves the gold-standard **765 × 503** proportions Old School RuneScape was designed around, making precise clicks, gear swaps and prayer flicks feel second nature.
 
-<img src="docs/Native.webp" alt="Eldric the Ice King and an Ice elemental with HP and XP above the game, Quest Helper on the left and a red thrall reminder on the right" width="760">
+<img src="docs/Native.webp" alt="Eldric the Ice King and an Ice elemental with Quest Helper on the left and a red thrall reminder on the right" width="760">
 
 Special thanks to RuneLite community member **[RuneNexusGroup](https://www.youtube.com/@RuneNexusGroup/shorts)** for their help and guidance.
 
 > **Tip from the Reframe devs**
 >
-> Shift + right-click an overlay and select **Overlay Origin → Minimap**.
+> Shift + right-click an overlay and select **Overlay Origin**. Choose whichever is closest to your overlay — **Minimap**, **Sidepanel** or **Chatbox**.
 >
-> Repeat for each overlay you want to follow the game frame. RuneLite saves your layout per profile.
+> This keeps your overlays in position as you resize the game. RuneLite saves your layout per profile.
 >
 > To skip the green anchor boxes, release **Alt** before the mouse button, then set the origin.
 
@@ -20,47 +20,29 @@ Special thanks to RuneLite community member **[RuneNexusGroup](https://www.youtu
 
 We'd like to thank everyone who has helped with testing and feedback so far.
 
-## Modern mode now supported
+## Flexible layouts
+
+Reframe supports both **Resizable Classic** and **Resizable Modern**. Leave your overlays floating or give them a panel of their own.
 
 <img src="docs/Modern.png" alt="Brutus in Resizable Modern on Sand, with cryptic clue solutions to the left of the game frame and boosts to the right" width="760">
 
-<img src="docs/Modern-Clear-View.png" alt="Fighting a Crystalline Wolf in the Gauntlet with Clear View on Espresso. Chat and supplies float below the game, with the minimap and inventory on the right." width="760">
+<img src="docs/Vertical-map.webp" alt="Reframe 1.0.1 on Black with a portrait map on the left, Quest Helper on the right and floating overlays below the game" width="760">
+
+<img src="docs/Framed-layout.webp" alt="A stone header spans the game and both side panels in Lumbridge, with Quest Helper on the left and boosts on the right" width="760">
+
+*The health and XP overlays shown above the game are from an earlier version of Reframe.*
+
+## Clear View
 
 Enable **Clear View** to move the native UI outside the game.
 
-## Flexible layouts
-
-Leave your overlays floating or give them a panel of their own.
-
-<img src="docs/Vertical-map.webp" alt="Black background with the map on the left, Quest Helper on the right and floating overlays below the game" width="760">
-
-<img src="docs/Framed-layout.webp" alt="Two Goblins and a Giant spider in the framed Combat and XP bar, with both side panels and a docked map on Sand" width="760">
-
-## Combat & XP bar
-
-Enable the **Combat & XP bar** to move health and XP information off your screen.
-
-<img src="docs/Combat-bar.svg" alt="Eldric the Ice King at 367/600 HP alongside an Ice elemental at 0/40 HP, with Strength and Hitpoints XP on the right" width="760">
+<img src="docs/Modern-Clear-View.png" alt="Fighting a Crystalline Wolf in the Gauntlet with Clear View on Espresso. Chat and supplies float below the game, with the minimap and inventory on the right." width="760">
 
 ## Large bank
 
 The **Large bank** option automatically minimizes chat for fixed-style enjoyers.
 
-<img src="docs/Large-bank.webp" alt="Large bank with chat minimized, extra rows visible and Total XP above the minimap" width="760">
-
-## Dockable world map
-
-Dock a map on any side of the game frame. Compatible with [Shortest Path](https://github.com/Skretzo/shortest-path).
-
-<details>
-<summary>Map credits and notices</summary>
-
-- The renderer and map catalogue adapt [World Map Plus](https://github.com/KingKj52/world-map-plus/tree/76908ed45f5e619fd5f1dd44f00c7f0c69404cb6) by KingKj52 ([license](src/main/resources/META-INF/LICENSE-World-Map-Plus.txt), [credits and data sources](src/main/resources/META-INF/NOTICE-World-Map-Plus.txt)). The [map tools](tools/maps/README.md) document the bundled snapshot.
-- Reframe adapts [Reimagined World Map](https://github.com/Maiz19/reimagined-world-map/tree/17ef7b27a812875a75614397d653dafba6990b11) by maiz ([license](src/main/resources/META-INF/LICENSE-Reimagined-World-Map.txt)) with changes to the controls, layout and integration with the game frame.
-- Game imagery belongs to Jagex Limited. The [Old School RuneScape Wiki](https://maps.runescape.wiki/osrs/) provided the original map imagery. See the [data notice](src/main/resources/com/outerframe/atlas/plus/DATA-LICENCE.txt) and [Jagex Fan Content Policy](https://legal.jagex.com/docs/policies/fan-content-policy).
-- [Third-party notices](src/main/resources/META-INF/map-notices.md) cover RuneLite, [Shortest Path](src/main/resources/META-INF/LICENSE-shortest-path), Jagex and OSRS Wiki materials.
-
-</details>
+<img src="docs/Large-bank.webp" alt="Large bank with chat minimized and extra rows visible" width="760">
 
 ## Plugin compatibility
 
@@ -71,7 +53,7 @@ Have feedback or want Reframe to support your plugin? Message `yayufi` on Discor
 <details>
 <summary>Build and run locally</summary>
 
-Use JDK 17. Clone the repository or extract the complete source ZIP before launching. The first run downloads Gradle and RuneLite dependencies. This release was checked with OSRS revision 243. It keeps running on newer revisions while its interface checks pass.
+Use JDK 17 or 21. Clone the repository or extract the complete source ZIP before launching. The first run downloads Gradle and RuneLite dependencies. Reframe checks the game interface after updates. If the layout has to pause, a message appears in chat.
 
 On Windows, run `Launch-Reframe.cmd` to open the development client or `Test-Reframe.cmd` to build and test without logging in.
 
@@ -96,12 +78,12 @@ See the [verification notes](docs/verification.md) for build details and known l
 
 ## Credits and licensing
 
-Reframe’s source code is licensed under the [BSD 2-Clause license](LICENSE). Game artwork and third-party data have [separate terms](src/main/resources/META-INF/map-notices.md).
+Reframe’s source code is licensed under the [BSD 2-Clause license](LICENSE).
 
 > Created using intellectual property belonging to Jagex Limited under the terms of Jagex's Fan Content Policy. This content is not endorsed by or affiliated with Jagex.
 
 <details>
-<summary>Contributors, data sources and license notices</summary>
+<summary>Contributors and license notices</summary>
 
 - The layout draws on [Fixed Resizable Hybrid](https://github.com/Lapask/fixed-resizable-hybrid/tree/f5cff9f1174d8d41a094a8d26d4c009eaee7af25) by Lapask ([notice](src/main/resources/META-INF/LICENSE-Fixed-Resizable-Hybrid.txt)) and [Letterbox](https://github.com/randall-hash/letterbox/tree/e257c644ab63cd3759efa5b6893ba08942d1cb65) by Randall Fiorentino ([notice](src/main/resources/META-INF/LICENSE-Letterbox.txt)).
 - The wrapper is distributed under the [Gradle license](gradle/GRADLE-LICENSE.txt) and [notice](gradle/GRADLE-NOTICE.txt).
