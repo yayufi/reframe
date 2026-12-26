@@ -2,9 +2,9 @@
 
 **Adds space for overlays outside the game frame.** Keep them in sight and out of the way.
 
-Reframe preserves the gold-standard **765 × 503** proportions Old School RuneScape was designed around, making precise clicks, gear swaps and prayer flicks feel second nature.
+Reframe preserves the gold-standard **765 × 503** proportions Old School RuneScape was designed around, so the game feels familiar and clicks feel precise.
 
-<img src="docs/Native.webp" alt="Eldric the Ice King and an Ice elemental with Quest Helper on the left and a red thrall reminder on the right" width="760">
+<img src="docs/Native.webp" alt="Resizable Classic on a dark background, with XP Globes above the game frame, Quest Helper to the left and fishing and woodcutting counters to the right" width="760">
 
 Special thanks to RuneLite community member **[RuneNexusGroup](https://www.youtube.com/@RuneNexusGroup/shorts)** for their help and guidance.
 
@@ -24,19 +24,17 @@ We'd like to thank everyone who has helped with testing and feedback so far.
 
 Reframe supports both **Resizable Classic** and **Resizable Modern**. Leave your overlays floating or give them a panel of their own.
 
-<img src="docs/Modern.png" alt="Brutus in Resizable Modern on Sand, with cryptic clue solutions to the left of the game frame and boosts to the right" width="760">
+<img src="docs/Modern.png" alt="Resizable Modern on a Sand background, with XP Globes above the game frame, clue notes to the left and boosts to the right" width="760">
 
-<img src="docs/Vertical-map.webp" alt="Reframe 1.0.1 on Black with a portrait map on the left, Quest Helper on the right and floating overlays below the game" width="760">
+<img src="docs/Vertical-map.webp" alt="A portrait map to the left of the game frame, XP Globes above, Quest Helper to the right and floating overlays below, on a Black background" width="760">
 
-<img src="docs/Framed-layout.webp" alt="A stone header spans the game and both side panels in Lumbridge, with Quest Helper on the left and boosts on the right" width="760">
-
-*The health and XP overlays shown above the game are coming to a separate RuneLite plugin.*
+<img src="docs/Framed-layout.webp" alt="A stone header across the top of the game and both side panels, with Quest Helper in the left panel and XP Globes and boosts in the right" width="760">
 
 ## Clear View
 
 Enable **Clear View** to move the native UI outside the game.
 
-<img src="docs/Modern-Clear-View.png" alt="Fighting a Crystalline Wolf in the Gauntlet with Clear View on Espresso. Chat and supplies float below the game, with the minimap and inventory on the right." width="760">
+<img src="docs/Modern-Clear-View.png" alt="Clear View on an Espresso background, with chat and XP Globes below the game view, Quest Helper to the left and the minimap and inventory to the right" width="760">
 
 ## Large bank
 
