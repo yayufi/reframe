@@ -30,7 +30,7 @@ final class MarginOverlay extends Overlay
 
     private volatile Background style = Background.ESPRESSO;
     private static final ConcurrentHashMap<PanelBackground, Paint> GRAIN = new ConcurrentHashMap<>();
-    private volatile Paint panel = finish(PanelBackground.DEFAULT);
+    private volatile Paint panel = finish(PanelBackground.WALNUT);
 
     /** Free the stored artwork while there is no frame. Client thread only. */
     void release()
@@ -45,11 +45,12 @@ final class MarginOverlay extends Overlay
 
     void setPanels(PanelBackground selected)
     {
-        panel = finish(selected == null ? PanelBackground.DEFAULT : selected);
+        panel = finish(selected == null ? PanelBackground.WALNUT : selected);
     }
 
     static Paint finish(PanelBackground base)
     {
+        if (base == PanelBackground.STONE) return PanelSkin.HEADER_STONE;
         return base == PanelBackground.BLACK ? base.color : GRAIN.computeIfAbsent(base, MarginOverlay::stone);
     }
 
@@ -120,7 +121,7 @@ final class MarginOverlay extends Overlay
     private static void paintStatic(Graphics2D g, Frame f, int height, Color base, Paint fill)
     {
         PanelLayout panels = f.panels;
-        SceneClip.paintMargins(g, f, null, height, base, fill);
+        SceneClip.paintMargins(g, f, null, height, base);
         if (panels == null) return;
         int headerHeight = panels.header == null ? 0 : panels.header.height;
         PanelSkin.paint(g, panels.left, headerHeight, fill);

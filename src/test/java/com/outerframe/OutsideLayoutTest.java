@@ -1,5 +1,7 @@
 package com.outerframe;
 
+import java.awt.Dimension;
+
 import com.outerframe.LayoutTest.Root;
 import com.outerframe.LayoutTest.Scene;
 import com.outerframe.Frame.Mode;
@@ -26,6 +28,8 @@ public class OutsideLayoutTest
     private final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig() {
         @Override public FrameStyle frameStyle() { return outside ? FrameStyle.CLEAR_VIEW : FrameStyle.FIXED_STYLE; }
         @Override public Preset preset() { return Preset.MEDIUM; }
+        @Override public Dimension gameSize() { return GameSize.fromPercent(ScalePlan.request(this)); }
+        @Override public boolean keepClassicRatio() { return true; }
     });
 
     private Root root(int id)

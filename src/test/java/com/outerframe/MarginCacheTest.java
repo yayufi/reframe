@@ -42,10 +42,12 @@ public class MarginCacheTest
     @Test public void storedFramesMatchFreshPaintingInEveryLayout()
     {
         int compared = 0;
+        PanelBackground[] finishes = PanelBackground.values();
         Dimension[] canvases = {new Dimension(1330, 1010), new Dimension(1003, 761)};
         for (Dimension size : canvases) for (FrameStyle style : FrameStyle.values()) for (Mode mode : new Mode[]{Mode.CLASSIC, Mode.FRAMED_MODERN})
             for (int bits = 0; bits < 32; bits++)
         {
+            if (style == FrameStyle.OFF) continue;
             int b = bits;
             OuterFrameConfig cfg = mock(OuterFrameConfig.class, CALLS_REAL_METHODS);
             doReturn(style).when(cfg).frameStyle();
@@ -61,7 +63,7 @@ public class MarginCacheTest
             boolean tall = f.outsideHud && (b & 16) != 0;
             MarginOverlay overlay = new MarginOverlay(() -> f, () -> null, () -> false, () -> tall);
             overlay.setBackground(Background.values()[b % 4]);
-            overlay.setPanels(PanelBackground.values()[b % 5]);
+            overlay.setPanels(finishes[b % finishes.length]);
             int[] fresh = render(overlay, f, b);
             // The second pass stores the strips, the third only copies them.
             assertArrayEquals(style + " " + mode + " " + b, fresh, render(overlay, f, b));

@@ -4,17 +4,21 @@
 
 ## Layout
 
-**Switching layouts.** Classic and Modern share the frame size and offsets. New profiles start in **Native** at 100%. Profiles with a saved **Classic scale** start in **Fixed-style**. Saved **Auto** becomes 100%.
+**Switching layouts.** Classic and Modern share the game size and offsets. New profiles start in **Native** at 765 × 503. Profiles with a saved **Classic scale** start in **Fixed-style**. Saved **Auto** becomes 100%.
 
 **Frame style.** Native keeps the usual layout. **Clear View** moves the minimap, inventory and chat outside the 3D view. RuneLite’s Stretched Mode controls interface scaling in both styles. **Fixed-style** scales the whole frame. Modern keeps its native controls.
 
-Choose **Frame size → Off** to restore the original game layout without resetting your other settings.
+**Game size** sets the width and height in Native and Clear View. Clear View adds the minimap, inventory and chat outside this area. The game fits the available space and returns to your saved size when there’s room. Stretched Mode can increase the minimum size.
+
+**Keep classic ratio** starts off. Enter a width and height, then press Enter or Tab. Turn it on to calculate the game height from the width at the classic 765 × 503 ratio. The height box keeps your custom value. Uncheck the option to use that height again. With the lock off, side and bottom panels appear when there’s room around your game.
+
+Choose **Frame style → Off** to restore the original game layout without resetting your other settings.
 
 **Compact game.** Choose **Fixed-style** in Reframe and **Resizable - Classic Layout** in game. For the classic appearance, turn off **Transparent Chatbox** and **Transparent Side Panel**. Open a chat tab if you previously minimized chat. Disable Letterbox, Fixed Resizable Hybrid and other plugins that move the same widgets. Start with Stretched Mode off.
 
 **Panel positions.** In Clear View and Fixed-style the minimap sits above the inventory and chat sits below the scene. RuneLite handles your saved positions and Alt-dragging within the game frame. **Alt + right-click** a moved widget to reset it. Green snap targets are shared between overlays and can appear outside the frame.
 
-The Classic Fixed-style frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. To enter a scale from 100% to 400%, choose **Custom** under **Frame size** and enter the percentage below. Choosing a preset keeps your custom value. All scales keep the same proportions, with up to a pixel of rounding. The game stays at or above 100%. In Fixed-style, Reframe temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
+The Classic Fixed-style frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. Choose **Fixed-style Options → Interface scale** to scale the entire frame from 100% to 400%. Changing the percentage leaves your Native and Clear View dimensions intact. In Fixed-style, Reframe temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
 
 **Background.** Under **General Settings**, choose **Black**, **Espresso**, **Walnut** or **Sand**. **Espresso** is the default. Choose **Black** for the original appearance. Changing the background keeps the frame in place.
 
@@ -29,10 +33,10 @@ The Classic Fixed-style frame is 765 × 503 logical pixels, including a 512 × 3
 
 ## Overlay panels
 
-**Left panel** and **Right panel** run down the sides of the frame. **Bottom panel** matches the width of the game. Each appears when there’s room.
-
 **Header** adds a stone strip across the top of the game and any side panels. It starts off. Hold **Alt** to drag an overlay onto it.
 
-**Panel background** offers **Default**, **Black**, **Espresso**, **Walnut** and **Sand**. All except Black have a fine stone grain.
+**Clear View backdrop** uses the same stone as the Header behind the minimap, inventory and chat in Clear View and Modern Fixed-style. Turn it off for floating controls without a border or shadow.
 
-In Clear View and Modern Fixed-style, turn off **Clear View Panel** to float the controls without a backdrop, border or shadow.
+**Left panel** and **Right panel** run down the sides of the frame. **Bottom panel** matches the width of the game. Each appears when there’s room.
+
+**Panel background** applies to the left, right and bottom panels. Choose **Black**, **Espresso**, **Walnut** (default), **Sand** or **Stone**. Stone matches the Header and Clear View backdrop. All except Black have a fine stone grain.

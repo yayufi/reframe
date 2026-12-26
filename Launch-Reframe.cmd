@@ -23,17 +23,19 @@ echo Reframe 1.1.0 - development client
 echo Run Test-Reframe.cmd to check the plugin without logging in.
 echo Reframe checks the game interface before applying the layout.
 echo Use Resizable - Classic or Modern in game.
-echo Try General Settings - Frame style with Frame size at 150%%.
+echo Reframe - Game size is width x height. Type a number and press Enter or Tab.
+echo Keep classic ratio uses width to set the height. Uncheck to use the height you entered.
+echo Use Fixed-style Options - Interface scale for Fixed-style. Frame style - Off restores OSRS.
 echo Native keeps the standard game controls. Clear View moves them outside the scene.
 echo Both let Stretched Mode scale your interface.
-echo Turn off Overlay Panels - Clear View Panel for floating controls without a border or shadow.
+echo Turn off Overlay Panels - Clear View backdrop for floating controls without a border or shadow.
 echo Fixed-style scales the entire frame in both layouts.
 echo Modern keeps its native minimap, tabs, inventory and chat.
 echo In Modern Fixed-style, transparent or minimized chat extends the scene behind the tabs.
 echo Switch to Resizable Classic for the full fixed layout.
 echo Disable Letterbox and Fixed Resizable Hybrid.
 echo General Settings - Background offers Black, Espresso (default), Walnut and Sand.
-echo The margins stay solid. Panel background includes fine stone grain except Black.
+echo Panel background - Stone matches the Header and Clear View backdrop.
 echo Alt-drag your overlays into the margins or onto the left, right and bottom panels.
 echo Large bank is on by default in Fixed-style on Classic and Modern.
 echo In Fixed-style on Classic, wide chat is automatic.

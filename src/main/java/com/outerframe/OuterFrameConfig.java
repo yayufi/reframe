@@ -1,6 +1,7 @@
 package com.outerframe;
 
 import java.awt.Color;
+import java.awt.Dimension;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
@@ -16,55 +17,27 @@ import net.runelite.client.config.Units;
 public interface OuterFrameConfig extends Config
 {
     String GROUP = "outerframe";
+    String GAME_SIZE = "gameSize";
+    String KEEP_RATIO = "keepClassicRatio";
+    String INTERFACE_SCALE = "interfaceScale";
     String BACKGROUND = "background";
     String PANEL_BACKGROUND = "panelBackground";
     String ALLOW_CHAT_MINIMIZATION = "allowChatMinimization";
 
-    // Swing shrinks the empty cell as the scrollbar takes space. RuneLite appends
-    // a colon and a line break to the name in tooltips, so close the table at
-    // the start of the description to keep the colon beside the label.
-    String SUBSETTING = "<html><body><table cellpadding=0 cellspacing=0><tr><td width=100></td>"
-        + "<td nowrap style='padding-right:7px'>";
-    String SUBSETTING_HELP = "</td></tr></table>";
-
-    @ConfigSection(name = "General Settings", description = "Choose the frame size, style, position and background.",
+    @ConfigSection(name = "General Settings", description = "Choose the game size, frame style, position and background.",
         position = 0, closedByDefault = false)
     String generalSettings = "generalSettings";
 
-    @ConfigSection(name = "Fixed-style Options", description = "Customize the bank and chat in Fixed-style.",
-        position = 1, closedByDefault = true)
+    @ConfigSection(name = "Fixed-style Options", description = "Choose the scale, bank and chat options for Fixed-style.",
+        position = 1, closedByDefault = false)
     String fixedStyleOptions = "fixedStyleOptions";
 
     @ConfigSection(name = "Overlay Panels",
         description = "Alt-drag overlays into panels around the game.",
-        position = 2, closedByDefault = true)
+        position = 2, closedByDefault = false)
     String extraPanels = "extraPanels";
 
-    @ConfigItem(position = 0, keyName = "leftPanel", name = "Left panel", section = extraPanels,
-        description = "Alt-drag overlays into a panel to the left of the game.<br>"
-            + "Extends to the bottom corner.")
-    default boolean leftPanel()
-    {
-        return false;
-    }
-
-    @ConfigItem(position = 1, keyName = "rightPanel", name = "Right panel", section = extraPanels,
-        description = "Alt-drag overlays into a panel to the right of the game.<br>"
-            + "Extends to the bottom corner.")
-    default boolean rightPanel()
-    {
-        return false;
-    }
-
-    @ConfigItem(position = 2, keyName = "bottomPanel", name = "Bottom panel", section = extraPanels,
-        description = "Alt-drag overlays into a panel below the game.<br>"
-            + "Matches the width of the game.")
-    default boolean bottomPanel()
-    {
-        return false;
-    }
-
-    @ConfigItem(position = 3, keyName = "header", name = "Header", section = extraPanels,
+    @ConfigItem(position = 0, keyName = "header", name = "Header", section = extraPanels,
         description = "Add a stone header above the game and any side panels.<br>"
             + "Alt-drag overlays onto it.")
     default boolean header()
@@ -72,20 +45,53 @@ public interface OuterFrameConfig extends Config
         return false;
     }
 
-    @ConfigItem(position = 4, keyName = "clearViewPanel", name = "Clear View Panel", section = extraPanels,
-        description = "Turn off for floating, borderless controls without a backdrop or shadow.<br>"
-            + "Applies to Clear View and to Fixed-style in Modern.")
+    @ConfigItem(position = 1, keyName = "clearViewPanel", name = "Clear View backdrop", section = extraPanels,
+        description = "Add stone behind the minimap, inventory and chat<br>"
+            + "in Clear View and Modern Fixed-style.<br>"
+            + "Matches the Header even when it's off.<br>"
+            + "Turn off for floating, borderless controls without shadows.")
     default boolean clearViewPanel()
     {
         return true;
     }
 
-    @ConfigItem(position = 5, keyName = PANEL_BACKGROUND, name = "Panel background", section = extraPanels,
-        description = "Choose a color for overlay panels.<br>"
-            + "Default keeps the original dark brown.<br>All colors have a fine stone grain except Black.")
+    @ConfigItem(position = 2, section = extraPanels, keyName = "panelSpacing", name = "\u00a0", description = "")
+    default Void panelSpacing()
+    {
+        return null;
+    }
+
+    @ConfigItem(position = 3, keyName = "leftPanel", name = "Left panel", section = extraPanels,
+        description = "Alt-drag overlays into a panel to the left of the game.<br>"
+            + "Extends to the bottom corner.")
+    default boolean leftPanel()
+    {
+        return false;
+    }
+
+    @ConfigItem(position = 4, keyName = "rightPanel", name = "Right panel", section = extraPanels,
+        description = "Alt-drag overlays into a panel to the right of the game.<br>"
+            + "Extends to the bottom corner.")
+    default boolean rightPanel()
+    {
+        return false;
+    }
+
+    @ConfigItem(position = 5, keyName = "bottomPanel", name = "Bottom panel", section = extraPanels,
+        description = "Alt-drag overlays into a panel below the game.<br>"
+            + "Matches the width of the game.")
+    default boolean bottomPanel()
+    {
+        return false;
+    }
+
+    @ConfigItem(position = 6, keyName = PANEL_BACKGROUND, name = "Panel background", section = extraPanels,
+        description = "Choose a background for the left, right and bottom panels only.<br>"
+            + "Walnut is the default.<br>"
+            + "Stone matches the Header and Clear View backdrop.")
     default PanelBackground panelBackground()
     {
-        return PanelBackground.DEFAULT;
+        return PanelBackground.WALNUT;
     }
 
     enum Preset
@@ -119,26 +125,40 @@ public interface OuterFrameConfig extends Config
         }
     }
 
-    @ConfigItem(position = 0, section = generalSettings, keyName = "preset", name = "Frame size",
-        description = "Resize the game frame. Fixed-style also scales the interface.<br>Off restores the game layout.")
+    // Retain the original keys for older clients. They only seed the new settings once.
+    @ConfigItem(keyName = "preset", name = "Previous preset", description = "", hidden = true)
     default Preset preset()
     {
         return Preset.CLASSIC;
     }
 
-    @Range(min = 100, max = 400)
-    @Units(Units.PERCENT)
-    @ConfigItem(position = 1, section = generalSettings, keyName = "percent",
-        name = SUBSETTING + "Custom size",
-        description = SUBSETTING_HELP + "Choose Custom under Frame size.<br>Enter a value from 100% to 400%.")
+    @ConfigItem(keyName = "percent", name = "Previous custom scale", description = "", hidden = true)
     default int percent()
     {
         return 118;
     }
 
+    @ConfigItem(position = 0, section = generalSettings, keyName = GAME_SIZE, name = "Game size",
+        description = "Set the width and height of your game in Native or Clear View.<br>"
+            + "Clear View adds the controls outside this area.<br>"
+            + "Your size returns when the window has room.<br>"
+            + "For Fixed-style, use Interface scale.")
+    default Dimension gameSize()
+    {
+        return new Dimension(765, 503);
+    }
+
+    @ConfigItem(position = 1, section = generalSettings, keyName = KEEP_RATIO, name = "Keep classic ratio",
+        description = "Ignores height to preserve the classic 765 × 503 ratio.<br>"
+            + "Adjust width above to your comfort.")
+    default boolean keepClassicRatio()
+    {
+        return false;
+    }
+
     enum FrameStyle
     {
-        NATIVE("Native"), CLEAR_VIEW("Clear View"), FIXED_STYLE("Fixed-style");
+        NATIVE("Native"), CLEAR_VIEW("Clear View"), FIXED_STYLE("Fixed-style"), OFF("Off");
 
         private final String label;
         FrameStyle(String label) { this.label = label; }
@@ -151,7 +171,7 @@ public interface OuterFrameConfig extends Config
             + "Use Stretched Mode to scale the interface in either style.<br><br>"
             + "Fixed-style scales the entire frame. In Modern, transparent<br>"
             + "or minimized chat extends the view behind the tabs.<br>"
-            + "Choose Resizable Classic in game for the full fixed layout.")
+            + "Choose Resizable Classic in game for the full fixed layout.<br>Off restores the game layout.")
     default FrameStyle frameStyle()
     {
         return FrameStyle.NATIVE;
@@ -204,16 +224,22 @@ public interface OuterFrameConfig extends Config
 
     enum PanelBackground
     {
-        DEFAULT(null), BLACK(Background.BLACK), ESPRESSO(Background.ESPRESSO),
-        WALNUT(Background.WALNUT), SAND(Background.SAND);
+        BLACK(Background.BLACK), ESPRESSO(Background.ESPRESSO),
+        WALNUT(Background.WALNUT), SAND(Background.SAND),
+        STONE("Stone", new Color(PanelSkin.HEADER_RGB));
 
         final Color color;
         private final String label;
 
         PanelBackground(Background base)
         {
-            color = base == null ? new Color(0x281f1b) : base.color;
-            label = base == null ? "Default" : base.toString();
+            this(base.toString(), base.color);
+        }
+
+        PanelBackground(String label, Color color)
+        {
+            this.label = label;
+            this.color = color;
         }
 
         @Override public String toString() { return label; }
@@ -226,7 +252,17 @@ public interface OuterFrameConfig extends Config
         return Background.ESPRESSO;
     }
 
-    @ConfigItem(position = 0, section = fixedStyleOptions, keyName = "largeBank", name = "Large bank",
+    @Range(min = 100, max = 400)
+    @Units(Units.PERCENT)
+    @ConfigItem(position = 0, section = fixedStyleOptions, keyName = INTERFACE_SCALE, name = "Interface scale",
+        description = "Scale the entire game and interface in Fixed-style.<br>"
+            + "Choose 100% to 400%. Your scale returns when there’s room.")
+    default int interfaceScale()
+    {
+        return 100;
+    }
+
+    @ConfigItem(position = 1, section = fixedStyleOptions, keyName = "largeBank", name = "Large bank",
         description = "Use the chat area for extra bank rows.<br>Click a chat tab to show messages.<br>"
             + "Click the active tab again to expand the bank.")
     default boolean largeBank()
@@ -234,7 +270,7 @@ public interface OuterFrameConfig extends Config
         return true;
     }
 
-    @ConfigItem(position = 1, section = fixedStyleOptions, keyName = ALLOW_CHAT_MINIMIZATION, name = "Minimizable chat",
+    @ConfigItem(position = 2, section = fixedStyleOptions, keyName = ALLOW_CHAT_MINIMIZATION, name = "Minimizable chat",
         description = "In Resizable Classic, click the active tab to hide chat and enlarge the view.<br>"
             + "Click a tab to reopen chat. With this on, closing the bank<br>"
             + "restores your previous chat visibility.")

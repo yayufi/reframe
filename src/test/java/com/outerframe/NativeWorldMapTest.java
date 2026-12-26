@@ -17,12 +17,12 @@ public class NativeWorldMapTest
 {
     @Test public void classicKeepsTheGlobeAndMapInsideTheGame()
     {
-        for (FrameStyle style : FrameStyle.values()) checkParents(style, false);
+        for (FrameStyle style : FrameStyle.values()) if (style != FrameStyle.OFF) checkParents(style, false);
     }
 
     @Test public void modernKeepsTheGlobeAndMapInsideTheGame()
     {
-        for (FrameStyle style : FrameStyle.values()) checkParents(style, true);
+        for (FrameStyle style : FrameStyle.values()) if (style != FrameStyle.OFF) checkParents(style, true);
     }
 
     private static void checkParents(FrameStyle style, boolean modern)

@@ -71,16 +71,25 @@ final class PanelLayout
                               Frame.Mode mode, boolean outsideHud)
     {
         int cw = canvas.width, ch = canvas.height;
-        int requested = ScalePlan.request(config);
-        if (requested < 0 || cw < W || ch < H || view.width <= 0 || view.height <= 0) return null;
+        if (cw < W || ch < H || view.width <= 0 || view.height <= 0
+            || config.frameStyle() == OuterFrameConfig.FrameStyle.OFF) return null;
 
-        // Presets describe the displayed game area. Undo RuneLite's actual stretch
+        // Game size describes the displayed game area. Undo RuneLite's actual stretch
         // once per axis, including canvas rounding. The native UI needs at least W x H.
         double sx = (double) view.width / cw, sy = (double) view.height / ch;
         int above = headerHeight(config, ch - H);
         int maxW = cw, maxH = ch - above;
         int sidebar = outsideHud ? Frame.sideWidth(mode) : 0;
         int chat = outsideHud ? Frame.CHAT : 0;
+        Dimension size = config.gameSize();
+        if (size != null && !config.keepClassicRatio())
+        {
+            // Give each axis its requested space. Add panels only in the remaining
+            // margins so an extra pixel of window width cannot shrink the game.
+            int w = (int) Math.round(Math.min(maxW - sidebar, Math.max(W, size.width) / sx));
+            int h = (int) Math.round(Math.min(maxH - chat, Math.max(H, size.height) / sy));
+            return fit(canvas, config, Math.max(W, sidebar + w), Math.max(H, chat + h), mode, sidebar, above);
+        }
         if (outsideHud)
         {
             if (config.rightPanel() && maxW >= W + COLUMN) maxW -= COLUMN;
@@ -88,10 +97,24 @@ final class PanelLayout
             if (config.bottomPanel() && maxH >= H + ROW) maxH -= ROW;
         }
         // Clear View sizes the world first, then adds the native UI in logical pixels.
-        double factor = Math.min(requested / 100.0, Math.min((maxW - sidebar) * sx / W, (maxH - chat) * sy / H));
+        double factor = classicScale(config, size, maxW - sidebar, maxH - chat, sx, sy);
+        if (factor < 0) return null;
         int w = Math.max(W, sidebar + (int) Math.round(W * factor / sx));
         int h = Math.max(H, chat + (int) Math.round(H * factor / sy));
         return fit(canvas, config, w, h, mode, sidebar, above);
+    }
+
+    private static double classicScale(OuterFrameConfig config, Dimension size, int width, int height,
+                                       double sx, double sy)
+    {
+        double limit = Math.min(width * sx / W, height * sy / H);
+        if (size == null) return Math.min(limit, ScalePlan.request(config) / 100.0);
+
+        // Only width drives the lock. The saved height is used again when unlocked.
+        double wanted = (double) Math.max(W, size.width) / W;
+        // If the rounded height already fits, don't let its fraction cost a pixel in width.
+        if (Math.round(W * wanted / sx) <= width && Math.round(H * wanted / sy) <= height) return wanted;
+        return Math.min(limit, wanted);
     }
 
     private static int headerHeight(OuterFrameConfig config, int spare)

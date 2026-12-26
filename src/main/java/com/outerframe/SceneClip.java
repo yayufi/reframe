@@ -1,6 +1,5 @@
 package com.outerframe;
 
-import com.outerframe.OuterFrameConfig.PanelBackground;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Paint;
@@ -36,11 +35,6 @@ final class SceneClip
 
     static void paintMargins(Graphics2D g, Frame f, Client client, int height, Color background)
     {
-        paintMargins(g, f, client, height, background, MarginOverlay.finish(PanelBackground.DEFAULT));
-    }
-
-    static void paintMargins(Graphics2D g, Frame f, Client client, int height, Color background, Paint panel)
-    {
         Paint saved = g.getPaint();
         Color color = g.getColor();
         try
@@ -50,7 +44,7 @@ final class SceneClip
             surround(g, background, 0, 0, f.canvasWidth, f.canvasHeight, f.x, f.y, f.width, f.height);
             if (f.outsideHud)
             {
-                Paint fill = f.panels != null && f.panels.clearViewPanel ? panel : background;
+                Paint fill = f.panels != null && f.panels.clearViewPanel ? PanelSkin.HEADER_STONE : background;
                 surround(g, fill, f.x, f.y, f.width, f.height, f.x, f.y, width, sceneHeight);
                 // Continue the frame's trim around the exposed corner, outside the playable area.
                 for (int i = 0; i < EDGE; i++)

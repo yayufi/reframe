@@ -23,9 +23,12 @@ public class OutsidePanelsTest
 
     private static final class Options implements OuterFrameConfig
     {
-        boolean right, bottom, left, fill;
+        boolean right, bottom, left, fill, header;
         Preset size = Preset.MEDIUM;
         @Override public Preset preset() { return size; }
+        @Override public Dimension gameSize() { return GameSize.fromPercent(ScalePlan.request(this)); }
+        @Override public boolean keepClassicRatio() { return true; }
+        @Override public boolean header() { return header; }
         @Override public boolean rightPanel() { return right; }
         @Override public boolean bottomPanel() { return bottom; }
         @Override public boolean leftPanel() { return left; }
@@ -152,7 +155,38 @@ public class OutsidePanelsTest
         return image;
     }
 
-    @Test public void sameFinishAcrossPanelsWithIndependentUnchangedMarginsAndTrim()
+    private static int headerStone(int x, int y)
+    {
+        BufferedImage tile = PanelSkin.HEADER_STONE.getImage();
+        return tile.getRGB(x % tile.getWidth(), y % tile.getHeight());
+    }
+
+    @Test public void backdropUsesHeaderStoneWithOrWithoutTheHeader()
+    {
+        config.size = Preset.CLASSIC;
+        config.fill = true;
+        for (boolean header : new boolean[]{false, true})
+        {
+            config.header = header;
+            for (Frame f : new Frame[]{PanelLayout.fitOutside(VIEW, VIEW, config, Mode.NATIVE_CLASSIC),
+                PanelLayout.fitOutside(VIEW, VIEW, config, Mode.FRAMED_MODERN),
+                PanelLayout.fitFixed(VIEW, config, Mode.FRAMED_MODERN, 20)})
+            {
+                MarginOverlay overlay = new MarginOverlay(() -> f);
+                overlay.setPanels(PanelBackground.BLACK);
+                BufferedImage image = paint(f, overlay);
+                for (int x = 40; x < 104; x++)
+                {
+                    int right = f.x + f.width - x, bottom = f.y + f.height - 60;
+                    assertEquals(headerStone(right, f.y + 16), image.getRGB(right, f.y + 16));
+                    assertEquals(headerStone(f.x + x, bottom), image.getRGB(f.x + x, bottom));
+                    if (header) assertEquals(headerStone(x, 16), image.getRGB(f.x + x, f.panels.header.y + 16));
+                }
+            }
+        }
+    }
+
+    @Test public void panelColorsLeaveTheBackdropMarginsAndTrimUnchanged()
     {
         config.size = Preset.CLASSIC;
         config.left = config.right = config.bottom = config.fill = true;
@@ -170,8 +204,9 @@ public class OutsidePanelsTest
             assertEquals(Color.MAGENTA.getRGB(), image.getRGB(f.x + 1, f.y + 1));
             assertEquals(0xff141210, image.getRGB(x0 - 1, f.y + 1));
             assertEquals(0xff141210, image.getRGB(f.x + 1, y0 - 1));
-            for (Rectangle r : new Rectangle[]{p.left, p.right, p.bottom,
-                new Rectangle(x0, f.y, 262, f.height), new Rectangle(f.x, y0, f.width, 165)})
+            assertEquals(headerStone(x0, f.y), image.getRGB(x0, f.y));
+            assertEquals(headerStone(f.x, y0), image.getRGB(f.x, y0));
+            for (Rectangle r : new Rectangle[]{p.left, p.right, p.bottom})
             {
                 assertEquals(original.getRGB(r.x - 1, r.y - 1), image.getRGB(r.x - 1, r.y - 1));
                 int variations = 0;
@@ -179,12 +214,39 @@ public class OutsidePanelsTest
                 for (int x = r.x + 16; x < r.x + 44; x++)
                 {
                     int diff = image.getRGB(x, y) - color.color.getRGB();
-                    assertEquals(0, diff % 0x010101);
-                    assertTrue(Math.abs(diff / 0x010101) <= (color == PanelBackground.ESPRESSO ? 3 : 4));
+                    if (color == PanelBackground.STONE)
+                        assertEquals(headerStone(x, y), image.getRGB(x, y));
+                    else
+                    {
+                        assertEquals(0, diff % 0x010101);
+                        assertTrue(Math.abs(diff / 0x010101) <= (color == PanelBackground.ESPRESSO ? 3 : 4));
+                    }
                     if (diff != 0) variations++;
                 }
                 if (color != PanelBackground.BLACK) assertTrue(variations > 300);
                 else assertEquals(0, variations);
+            }
+        }
+    }
+
+    @Test public void stoneReusesHeaderTextureAndSwitchesWithCachedPanels()
+    {
+        assertSame(PanelSkin.HEADER_STONE, MarginOverlay.finish(PanelBackground.STONE));
+        config.left = config.right = config.bottom = config.header = true;
+        Frame f = PanelLayout.fit(VIEW, config);
+        MarginOverlay overlay = new MarginOverlay(() -> f);
+        for (PanelBackground finish : new PanelBackground[]{PanelBackground.BLACK, PanelBackground.STONE, PanelBackground.BLACK})
+        {
+            overlay.setPanels(finish);
+            for (int pass = 0; pass < 3; pass++)
+            {
+                BufferedImage image = paint(f, overlay);
+                for (Rectangle r : new Rectangle[]{f.panels.left, f.panels.right, f.panels.bottom})
+                {
+                    int x = r.x + r.width / 2, y = r.y + r.height / 2;
+                    assertEquals(finish == PanelBackground.STONE ? headerStone(x, y) : Color.BLACK.getRGB(),
+                        image.getRGB(x, y));
+                }
             }
         }
     }
@@ -280,9 +342,7 @@ public class OutsidePanelsTest
                     int d = Math.max(x - seam, y - row);
                     if (d >= 3 && config.fill)
                     {
-                        int delta = image.getRGB(x, y) - PanelBackground.DEFAULT.color.getRGB();
-                        assertEquals(0, delta % 0x010101);
-                        assertTrue(Math.abs(delta / 0x010101) <= 4);
+                        assertEquals(headerStone(x, y), image.getRGB(x, y));
                         continue;
                     }
                     int color = d < 0 ? Color.MAGENTA.getRGB() : d < 3 ? trim[d] : expected;
@@ -314,7 +374,7 @@ public class OutsidePanelsTest
                 if (edge < 0) assertEquals(Color.MAGENTA.getRGB(), pixel);
                 else if (edge < 3) assertEquals(trim[edge], pixel);
                 else if (!fill) assertEquals(Background.WALNUT.color.getRGB(), pixel);
-                else assertTrue(Math.abs(pixel - PanelBackground.DEFAULT.color.getRGB()) <= 0x040404);
+                else assertEquals(headerStone(f.x + x, f.y + y), pixel);
             }
         }
         verify(client, never()).getWidgetSpriteOverrides();

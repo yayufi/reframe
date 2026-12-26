@@ -52,6 +52,7 @@ public class HeaderTest
         Dimension size = new Dimension(1650, 990);
         for (FrameStyle style : FrameStyle.values()) for (boolean modern : new boolean[]{false, true})
         {
+            if (style == FrameStyle.OFF) continue;
             OuterFrameConfig cfg = new OuterFrameConfig()
             {
                 @Override public FrameStyle frameStyle() { return style; }

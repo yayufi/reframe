@@ -183,6 +183,21 @@ public class FrameModesTest
         return sample.getRGB(0, 0);
     }
 
+    @Test public void offStyleReleasesFrameWithoutLosingTheFixedScale() throws Exception
+    {
+        when(config.interfaceScale()).thenReturn(125);
+        change("interfaceScale");
+        assertEquals(765, scene.game.width);
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.OFF);
+        change("frameStyle");
+        assertEquals(1647, scene.game.width);
+        assertEquals(1008, scene.game.height);
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
+        change("frameStyle");
+        assertEquals(765, scene.game.width);
+        assertEquals(125, config.interfaceScale());
+    }
+
     @Test public void offLeavesAllLayoutsAndScalingUntouched() throws Exception
     {
         render();

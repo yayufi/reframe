@@ -6,6 +6,7 @@ import com.outerframe.OuterFrameConfig.FrameStyle;
 import com.outerframe.OuterFrameConfig.PanelBackground;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -25,6 +26,8 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JSpinner;
+import javax.swing.SpinnerNumberModel;
 import net.runelite.api.Client;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigItem;
@@ -42,7 +45,7 @@ import static org.mockito.Mockito.*;
 
 /**
  * Exercise the actual RuneLite button, list and ConfigPanel on the Swing thread.
- * Only this test accesses package-private RuneLite UI classes. The plugin uses public APIs.
+ * Tests can access package-private RuneLite UI classes. The plugin uses public APIs.
  */
 public class SettingsCogTest
 {
@@ -98,30 +101,30 @@ public class SettingsCogTest
         return label;
     }
 
-    private static List<JButton> openSections(Component settings)
+    private static void checkSections(Component settings, Container general, Container fixed, Container extras)
     {
-        List<JButton> sections = controls(settings, JButton.class)
-            .filter(b -> "Expand".equals(b.getToolTipText())).collect(Collectors.toList());
-        assertEquals(2, sections.size());
-        List<String> titles = List.of("Fixed-style Options", "Overlay Panels");
-        List<Container> groups = List.of(
-            checkbox(settings, "Large bank").getParent().getParent(),
-            checkbox(settings, "Left panel").getParent().getParent());
+        List<String> titles = List.of("General Settings", "Fixed-style Options", "Overlay Panels");
+        List<Container> groups = List.of(general, fixed, extras);
+        List<JLabel> sections = controls(settings, JLabel.class)
+            .filter(l -> l.getText() != null && titles.contains(l.getText())).collect(Collectors.toList());
+        assertEquals(titles.size(), sections.size());
         for (int i = 0; i < sections.size(); i++)
         {
             String title = titles.get(i);
-            JButton toggle = sections.get(i);
-            assertTrue(controls(toggle.getParent(), JLabel.class).anyMatch(l -> title.equals(l.getText())));
+            JLabel section = sections.get(i);
+            assertEquals(title, section.getText());
+            JButton toggle = controls(section.getParent(), JButton.class).findFirst().orElseThrow();
             // The headless cog has no enclosing window. Check visibility on the groups themselves.
+            assertTrue(title, groups.get(i).isVisible());
             toggle.doClick(0);
+            assertEquals("Expand", toggle.getToolTipText());
             for (int j = 0; j < groups.size(); j++)
             {
-                assertEquals(title, i == j, groups.get(j).isVisible());
+                assertEquals(title, i != j, groups.get(j).isVisible());
             }
             toggle.doClick(0);
+            assertTrue(title, groups.get(i).isVisible());
         }
-        sections.get(0).doClick(0);
-        return sections;
     }
 
     private static void assertTooltip(JLabel label, String... expected)
@@ -168,9 +171,9 @@ public class SettingsCogTest
         assertNull(key, manager.getConfiguration(GROUP, key));
     }
 
-    private void checkPanel(ConfigManager manager, OuterFrameConfig config) throws Exception
+    static MultiplexingPluginPanel pluginList(OuterFramePlugin plugin, ConfigManager manager, EventBus bus)
+        throws Exception
     {
-        OuterFramePlugin plugin = new OuterFramePlugin();
         assertEquals("Reframe",
             OuterFramePlugin.class.getAnnotation(net.runelite.client.plugins.PluginDescriptor.class).name());
         PluginManager plugins = mock(PluginManager.class);
@@ -202,46 +205,65 @@ public class SettingsCogTest
         JLabel pluginName = controls(list[0], JLabel.class)
             .filter(label -> "Reframe".equals(label.getText())).findFirst().orElseThrow();
         assertTooltip(pluginName, "Adds space for overlays", "outside the game frame");
-        OuterFrameConfig.Preset initialPreset = config.preset();
-        FrameStyle initialStyle = config.frameStyle();
-        JButton cog = controls(list[0], JButton.class)
+        return muxer;
+    }
+
+    static Component openCog(MultiplexingPluginPanel muxer)
+    {
+        JButton cog = controls(muxer.getComponent(0), JButton.class)
             .filter(b -> "Edit plugin configuration".equals(b.getToolTipText())).findFirst().orElseThrow();
+        cog.doClick(0);
+        assertEquals(2, muxer.getComponentCount());
+        Component settings = muxer.getComponent(1);
+        assertEquals("net.runelite.client.plugins.config.ConfigPanel", settings.getClass().getName());
+        return settings;
+    }
+
+    private static void typeNumber(JSpinner spinner, int value) throws java.text.ParseException
+    {
+        JSpinner.DefaultEditor editor = (JSpinner.DefaultEditor) spinner.getEditor();
+        editor.getTextField().setText(Integer.toString(value));
+        spinner.commitEdit();
+        assertEquals(value, spinner.getValue());
+    }
+
+    private void checkPanel(ConfigManager manager, OuterFrameConfig config) throws Exception
+    {
+        MultiplexingPluginPanel muxer = pluginList(new OuterFramePlugin(), manager, bus);
+        FrameStyle initialStyle = config.frameStyle();
+        Dimension initialSize = config.gameSize();
+        int initialScale = config.interfaceScale();
         for (int n = 0; n < 2; n++)
         {
-            cog.doClick(0);
-            assertEquals(2, muxer.getComponentCount());
-            Component settings = muxer.getComponent(1);
-            assertTrue(panelClass.isInstance(settings));
+            Component settings = openCog(muxer);
             List<String> selected = controls(settings, JComboBox.class)
                 .map(b -> ((Enum<?>) b.getSelectedItem()).name()).collect(Collectors.toList());
-            assertEquals(4, selected.size());
+            assertEquals(3, selected.size());
             assertTrue(selected.contains(config.background().name()));
             assertTrue(selected.contains(config.panelBackground().name()));
-            assertTrue(selected.contains(config.preset().name()));
             assertTrue(selected.contains(config.frameStyle().name()));
-            JComboBox<?> scale = controls(settings, JComboBox.class)
-                .filter(box -> box.getSelectedItem() instanceof OuterFrameConfig.Preset).findFirst().orElseThrow();
-            String scaleTitle = OuterFrameConfig.class.getMethod("preset").getAnnotation(ConfigItem.class).name();
-            JLabel scaleLabel = controls(scale.getParent(), JLabel.class)
-                .filter(label -> scaleTitle.equals(label.getText())).findFirst().orElseThrow();
-            Container rows = scale.getParent().getParent();
-            assertSame(scale.getParent(), rows.getComponent(0));
-            assertFalse(controls(settings, JLabel.class).anyMatch(l -> l.getText().contains("In-game instructions")));
+            assertFalse(controls(settings, JLabel.class).anyMatch(l -> l.getText().contains("Custom size")
+                || l.getText().contains("In-game instructions")));
+            JCheckBox ratio = checkbox(settings, "Keep classic ratio");
+            Container rows = ratio.getParent().getParent();
             Container fixed = checkbox(settings, "Large bank").getParent().getParent();
+            Container extras = checkbox(settings, "Left panel").getParent().getParent();
+            checkSections(settings, rows, fixed, extras);
             assertNotSame(rows, fixed);
-            assertFalse(fixed.isVisible());
-            assertEquals(2, fixed.getComponentCount());
-            assertSame(fixed.getComponent(0), checkbox(fixed, "Large bank").getParent());
-            assertSame(fixed.getComponent(1), checkbox(fixed, "Minimizable chat").getParent());
-            JLabel general = controls(settings, JLabel.class)
-                .filter(l -> "General Settings".equals(l.getText())).findFirst().orElseThrow();
-            JButton button = controls(general.getParent(), JButton.class).findFirst().orElseThrow();
-            assertTrue(rows.isVisible());
-            button.doClick(0);
-            assertFalse(rows.isVisible());
-            assertFalse(fixed.isVisible());
-            button.doClick(0);
-            assertTrue(rows.isVisible());
+            assertEquals(3, fixed.getComponentCount());
+            assertSame(fixed.getComponent(1), checkbox(fixed, "Large bank").getParent());
+            assertSame(fixed.getComponent(2), checkbox(fixed, "Minimizable chat").getParent());
+            Component scaleRow = fixed.getComponent(0);
+            JLabel scaleLabel = controls(scaleRow, JLabel.class)
+                .filter(l -> "Interface scale".equals(l.getText())).findFirst().orElseThrow();
+            assertTooltip(scaleLabel, "Fixed-style");
+            JSpinner scale = controls(scaleRow, JSpinner.class).findFirst().orElseThrow();
+            SpinnerNumberModel range = (SpinnerNumberModel) scale.getModel();
+            assertEquals(100, range.getMinimum());
+            assertEquals(400, range.getMaximum());
+            assertEquals(n == 0 ? initialScale : 125, scale.getValue());
+            scale.setValue(n == 0 ? 125 : initialScale);
+            assertEquals(n == 0 ? 125 : initialScale, config.interfaceScale());
             assertEquals(7, rows.getComponentCount());
             JComboBox<?> background = controls(rows.getComponent(6), JComboBox.class).findFirst().orElseThrow();
             assertEquals(List.of("Black", "Espresso", "Walnut", "Sand"),
@@ -261,7 +283,7 @@ public class SettingsCogTest
             assertTooltip(styleLabel, "Stretched Mode", "Modern", "Clear View", "Resizable Classic");
             JComboBox<?> style = controls(styleRow, JComboBox.class).findFirst().orElseThrow();
             assertEquals(n == 0 ? initialStyle : FrameStyle.CLEAR_VIEW, style.getSelectedItem());
-            List<String> styles = List.of("Native", "Clear View", "Fixed-style");
+            List<String> styles = List.of("Native", "Clear View", "Fixed-style", "Off");
             assertEquals(styles.size(), style.getItemCount());
             boolean bank = config.largeBank();
             for (int i = 0; i < styles.size(); i++)
@@ -276,65 +298,64 @@ public class SettingsCogTest
             style.setSelectedItem(n == 0 ? FrameStyle.CLEAR_VIEW : initialStyle);
             checkSpacing(rows, 3, manager, "scaleSpacing");
             assertTrue(controls(rows.getComponent(6), JLabel.class).anyMatch(l -> "Background".equals(l.getText())));
-            JLabel custom = controls(rows.getComponent(1), JLabel.class)
-                .filter(l -> l.getText().endsWith(">Custom size")).findFirst().orElseThrow();
-            assertTooltip(custom, "Custom under Frame size", "100% to 400%");
             assertNull(manager.getConfiguration(GROUP, "setupNote"));
-            assertEquals("Frame size", scaleTitle);
-            assertTooltip(scaleLabel, "game frame", "Fixed-style", "Off");
-            String scaleTip = scaleLabel.getToolTipText().toLowerCase(Locale.ROOT);
-            assertFalse(scaleTip.contains("auto") || scaleTip.contains("largest preset"));
-            assertFalse(scaleTip.contains("resizable") || scaleTip.contains("chatbox") || scaleTip.contains("click-through") || scaleTip.contains("setup"));
-            int last = scale.getItemCount() - 1;
-            assertEquals(OuterFrameConfig.Preset.CUSTOM, scale.getItemAt(last));
-            assertEquals(List.of("Off", "100% (native)", "110%", "118%", "125%", "150%", "175%", "200%", "250%", "300%", "400%", "Custom"),
-                Arrays.stream(OuterFrameConfig.Preset.values()).map(Object::toString).collect(Collectors.toList()));
+            Component sizeRow = rows.getComponent(0);
+            JLabel sizeLabel = controls(sizeRow, JLabel.class)
+                .filter(l -> "Game size".equals(l.getText())).findFirst().orElseThrow();
+            assertTooltip(sizeLabel, "Native", "Clear View", "Fixed-style");
+            assertSame(rows.getComponent(1), ratio.getParent());
+            assertTooltip(controls(ratio.getParent(), JLabel.class).findFirst().orElseThrow(),
+                "Ignores height to preserve the classic 765 × 503 ratio.", "Adjust width above to your comfort.");
+            List<JSpinner> pair = controls(sizeRow, JSpinner.class).collect(Collectors.toList());
+            assertEquals(2, pair.size());
+            Dimension saved = n == 0 ? initialSize : new Dimension(1100, 700);
+            assertEquals(saved.width, pair.get(0).getValue());
+            assertEquals(saved.height, pair.get(1).getValue());
+            assertEquals(saved, config.gameSize());
+            assertEquals(n == 1, ratio.isSelected());
             if (n == 0)
             {
-                assertEquals(initialPreset, scale.getSelectedItem());
+                assertFalse(config.keepClassicRatio());
+                typeNumber(pair.get(0), 1100);
+                assertEquals(new Dimension(1100, initialSize.height), config.gameSize());
+                typeNumber(pair.get(1), 700);
+                assertEquals("1100x700", manager.getConfiguration(GROUP, "gameSize"));
+                assertEquals(125, config.interfaceScale());
+                ratio.doClick(0);
+                assertTrue(config.keepClassicRatio());
             }
             else
             {
-                // Reopening the settings panel restores the saved enum key.
-                assertEquals("CUSTOM", manager.getConfiguration(GROUP, "preset"));
-                assertEquals(OuterFrameConfig.Preset.CUSTOM, scale.getSelectedItem());
-                assertEquals(OuterFrameConfig.Preset.CUSTOM, config.preset());
-                scale.setSelectedItem(initialPreset);
-                assertEquals(initialPreset, config.preset());
-                assertEquals(initialPreset.name(), manager.getConfiguration(GROUP, "preset"));
+                // The saved pair stays visible even while the lock uses only width.
+                assertTrue(config.keepClassicRatio());
+                typeNumber(pair.get(0), initialSize.width);
+                typeNumber(pair.get(1), initialSize.height);
+                ratio.doClick(0);
+                assertFalse(config.keepClassicRatio());
+                assertEquals(initialSize, config.gameSize());
             }
-            List<JButton> sections = openSections(settings);
-            assertTrue(fixed.isVisible());
-            if (n == 0)
-            {
-                OuterFrameConfig.Preset original = config.preset();
-                scale.setSelectedItem(OuterFrameConfig.Preset.OFF);
-                assertEquals(OuterFrameConfig.Preset.OFF, config.preset());
-                assertEquals("Off", scale.getSelectedItem().toString());
-                scale.setSelectedItem(original);
-                assertEquals(original, config.preset());
-            }
-            sections.get(1).doClick(0);
-            Container extras = checkbox(settings, "Left panel").getParent().getParent();
-            assertTrue(extras.isVisible());
-            assertEquals(6, extras.getComponentCount());
-            togglePanelOption(extras, 0, "Left panel", n == 1, "Alt-drag overlays", "left of the game");
+            assertEquals(7, extras.getComponentCount());
+            togglePanelOption(extras, 0, "Header", n == 1, "above the game", "side panels", "Alt-drag overlays");
+            assertEquals(n == 0, config.header());
+            togglePanelOption(extras, 1, "Clear View backdrop", n == 0, "stone", "minimap, inventory and chat",
+                "Clear View", "Modern Fixed-style", "Header", "floating, borderless");
+            assertEquals(n == 1, config.clearViewPanel());
+            checkSpacing(extras, 2, manager, "panelSpacing");
+            togglePanelOption(extras, 3, "Left panel", n == 1, "Alt-drag overlays", "left of the game");
             assertEquals(n == 0, config.leftPanel());
             assertEquals(n == 1, config.rightPanel());
-            togglePanelOption(extras, 1, "Right panel", n == 1, "Alt-drag overlays", "right of the game");
+            togglePanelOption(extras, 4, "Right panel", n == 1, "Alt-drag overlays", "right of the game");
             assertEquals(n == 0, config.rightPanel());
             assertEquals(n == 1, config.bottomPanel());
-            togglePanelOption(extras, 2, "Bottom panel", n == 1, "Alt-drag overlays", "below the game");
+            togglePanelOption(extras, 5, "Bottom panel", n == 1, "Alt-drag overlays", "below the game");
             assertEquals(n == 0, config.bottomPanel());
-            togglePanelOption(extras, 3, "Header", n == 1, "above the game", "side panels", "Alt-drag overlays");
-            assertEquals(n == 0, config.header());
-            togglePanelOption(extras, 4, "Clear View Panel", n == 0, "borderless", "Clear View", "Fixed-style in Modern");
-            assertEquals(n == 1, config.clearViewPanel());
-            Component panelRow = extras.getComponent(5);
-            assertTrue(controls(panelRow, JLabel.class).anyMatch(l -> "Panel background".equals(l.getText())));
+            Component panelRow = extras.getComponent(6);
+            JLabel panelLabel = controls(panelRow, JLabel.class)
+                .filter(l -> "Panel background".equals(l.getText())).findFirst().orElseThrow();
+            assertTooltip(panelLabel, "left, right and bottom panels only", "Walnut is the default", "Stone matches the Header");
             JComboBox<?> palette = controls(panelRow, JComboBox.class).findFirst().orElseThrow();
-            assertEquals(n == 0 ? PanelBackground.DEFAULT : PanelBackground.WALNUT, palette.getSelectedItem());
-            List<String> shades = List.of("Default", "Black", "Espresso", "Walnut", "Sand");
+            assertEquals(n == 0 ? PanelBackground.WALNUT : PanelBackground.STONE, palette.getSelectedItem());
+            List<String> shades = List.of("Black", "Espresso", "Walnut", "Sand", "Stone");
             assertEquals(shades.size(), palette.getItemCount());
             for (int i = 0; i < shades.size(); i++)
             {
@@ -343,19 +364,12 @@ public class SettingsCogTest
                 assertEquals(PanelBackground.values()[i], config.panelBackground());
                 assertEquals(OuterFrameConfig.Background.SAND, config.background());
             }
-            palette.setSelectedItem(PanelBackground.WALNUT);
+            assertEquals("STONE", manager.getConfiguration(GROUP, "panelBackground"));
             assertEquals(n == 1, config.clearViewPanel());
             JCheckBox minimize = checkbox(fixed, "Minimizable chat");
             assertEquals(n == 1, minimize.isSelected());
             minimize.doClick(0);
             assertEquals(n == 0, config.allowChatMinimization());
-            if (n == 0)
-            {
-                scale.setSelectedIndex(last);
-                assertEquals(OuterFrameConfig.Preset.CUSTOM, config.preset());
-                assertEquals("CUSTOM", manager.getConfiguration(GROUP, "preset"));
-            }
-            sections.forEach(b -> b.doClick(0));
             muxer.popState();
         }
     }
@@ -430,7 +444,7 @@ public class SettingsCogTest
             {
                 continue;
             }
-            if ("scaleSpacing".equals(item.keyName()))
+            if ("scaleSpacing".equals(item.keyName()) || "panelSpacing".equals(item.keyName()))
             {
                 assertEquals(Void.class, method.getReturnType());
                 assertNull(method.invoke(defaults));
@@ -483,6 +497,27 @@ public class SettingsCogTest
         assertEquals(OuterFrameConfig.Background.ESPRESSO, config.background());
     }
 
+    @Test
+    public void retiredPanelDefaultBecomesWalnutAndNamedFinishesSurvive() throws Exception
+    {
+        OuterFramePlugin plugin = new OuterFramePlugin();
+        for (String saved : List.of("DEFAULT", "BLACK", "ESPRESSO", "WALNUT", "SAND", "STONE"))
+        {
+            ConfigManager manager = newProfile();
+            manager.setConfiguration(GROUP, "background", "SAND");
+            manager.setConfiguration(GROUP, "panelBackground", saved);
+            OuterFrameConfig config = plugin.provideConfig(manager);
+            manager.setDefaultConfiguration(config, false);
+            String expected = "DEFAULT".equals(saved) ? "WALNUT" : saved;
+            assertEquals(expected, manager.getConfiguration(GROUP, "panelBackground"));
+            assertEquals(expected, config.panelBackground().name());
+            assertEquals(OuterFrameConfig.Background.SAND, config.background());
+            manager.setDefaultConfiguration(config, true);
+            assertEquals(PanelBackground.WALNUT, config.panelBackground());
+            assertEquals(OuterFrameConfig.Background.ESPRESSO, config.background());
+        }
+    }
+
     @Test public void cogOpensOnFreshProfile() throws Exception { open(false); }
     @Test public void cogOpensAfterProvisioningRepairsRetiredAutoToNative() throws Exception { openProfile(true, true); }
     @Test public void cogPreservesExistingPreferencesAndRepairsMissingDefaults() throws Exception { open(true); }
@@ -515,9 +550,9 @@ public class SettingsCogTest
             manager.setConfiguration(GROUP, "frameStyle", "UNKNOWN_STYLE");
             assertEquals("NATIVE", manager.getConfiguration(GROUP, "frameStyle"));
             manager.unsetConfiguration(GROUP, "panelBackground");
-            assertEquals("DEFAULT", manager.getConfiguration(GROUP, "panelBackground"));
+            assertEquals("WALNUT", manager.getConfiguration(GROUP, "panelBackground"));
             manager.setConfiguration(GROUP, "panelBackground", "UNKNOWN_PANEL");
-            assertEquals("DEFAULT", manager.getConfiguration(GROUP, "panelBackground"));
+            assertEquals("WALNUT", manager.getConfiguration(GROUP, "panelBackground"));
             assertEquals(OuterFrameConfig.Background.WALNUT, config.background());
             manager.unsetConfiguration(GROUP, "background");
             assertEquals("ESPRESSO", manager.getConfiguration(GROUP, "background"));
@@ -540,6 +575,8 @@ public class SettingsCogTest
         ConfigManager fresh = newProfile();
         assertEquals(FrameStyle.NATIVE, plugin.provideConfig(fresh).frameStyle());
         assertEquals("NATIVE", fresh.getConfiguration(GROUP, "frameStyle"));
+        assertEquals(new Dimension(765, 503), plugin.provideConfig(fresh).gameSize());
+        assertFalse(plugin.provideConfig(fresh).keepClassicRatio());
         assertEquals(FrameStyle.NATIVE, plugin.provideConfig(fresh).frameStyle());
 
         ConfigManager old = newProfile();
@@ -611,7 +648,7 @@ public class SettingsCogTest
         manager.setConfiguration(GROUP, "allowChatMinimization", "true");
         OuterFrameConfig config = new OuterFramePlugin().provideConfig(manager);
         manager.setDefaultConfiguration(config, false);
-        assertEquals(FrameStyle.FIXED_STYLE, config.frameStyle());
+        assertEquals(FrameStyle.OFF, config.frameStyle());
         assertEquals(OuterFrameConfig.Preset.OFF, config.preset());
         assertEquals(-83, config.dx());
         assertEquals(45, config.dy());

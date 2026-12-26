@@ -21,6 +21,8 @@ public class ModernFrameTest
         boolean panels;
         int x, y;
         @Override public Preset preset() { return size; }
+        @Override public Dimension gameSize() { return GameSize.fromPercent(ScalePlan.request(this)); }
+        @Override public boolean keepClassicRatio() { return true; }
         @Override public boolean leftPanel() { return panels; }
         @Override public boolean rightPanel() { return panels; }
         @Override public boolean bottomPanel() { return panels; }

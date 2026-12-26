@@ -125,7 +125,7 @@ public class PanelLayoutTest
             assertTrue(f.outside(r.x, r.y));
             int x = r.x + r.width / 2, y = r.y + r.height / 2;
             int shade = (grain.getRGB(x % grain.getWidth(), y % grain.getHeight()) & 255) - 128;
-            assertEquals(0xff281f1b + shade * 0x010101, image.getRGB(x, y));
+            assertEquals(0xff49382d + shade * 0x010101, image.getRGB(x, y));
         }
     }
 }

@@ -13,6 +13,8 @@ import java.util.Random;
 final class PanelSkin
 {
     private static final TexturePaint FRAME = stone(0x322c26, 9);
+    static final int HEADER_RGB = 0x493e33;
+    static final TexturePaint HEADER_STONE = stone(HEADER_RGB, 4);
     static final Color FRAME_EDGE = new Color(0x171410);
 
     private PanelSkin() {}
@@ -24,7 +26,7 @@ final class PanelSkin
         Graphics2D g = (Graphics2D) source.create();
         try
         {
-            // Keep grain aligned with Clear View across all panel joins.
+            // Align the grain across the three overlay panels.
             g.setPaint(fill);
             g.fillRect(area.x, y, area.width, height);
             g.translate(area.x, y);

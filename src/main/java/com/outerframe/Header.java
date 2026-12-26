@@ -14,7 +14,6 @@ final class Header
     /** Room inside the strip for the exposed iron end and its contact shadow. */
     private static final int INSET = PLATE - TRIM + 2;
     private static final Color SHADOW = new Color(0x45180f08, true);
-    private static final TexturePaint STONE = PanelSkin.stone(0x493e33, 4);
     private static final TexturePaint IRON = PanelSkin.stone(0x393734, 6);
     private static final BufferedImage FLUSH = plate(PanelLayout.HEADER_HEIGHT + TRIM);
     private static final BufferedImage OVERLAP = plate(PanelLayout.HEADER_HEIGHT + 2 * TRIM);
@@ -31,7 +30,7 @@ final class Header
         try
         {
             g.translate(top.x - start, top.y);
-            g.setPaint(STONE);
+            g.setPaint(PanelSkin.HEADER_STONE);
             g.fillRect(0, 0, w, top.height);
             g.setColor(PanelSkin.FRAME_EDGE);
             g.fillRect(0, top.height - 1, w, 1);

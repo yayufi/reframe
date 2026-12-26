@@ -106,7 +106,9 @@ public class OuterFramePlugin extends Plugin
             manager.setConfiguration(OuterFrameConfig.GROUP, OuterFrameConfig.ALLOW_CHAT_MINIMIZATION, "true");
         }
         ensureDropdownDefaults(manager);
-        return manager.getConfig(OuterFrameConfig.class);
+        OuterFrameConfig profile = manager.getConfig(OuterFrameConfig.class);
+        GameSize.migrate(manager, profile);
+        return profile;
     }
 
     // RuneLite passes the stored names straight to Enum.valueOf when building the
@@ -147,9 +149,10 @@ public class OuterFramePlugin extends Plugin
     {
         background.setBackground(config.background());
         background.setPanels(config.panelBackground());
-        requested = ScalePlan.request(config);
+        int scale = config.interfaceScale();
+        requested = scale == 0 ? ScalePlan.request(config) : Math.max(100, Math.min(400, scale));
         header = config.header();
-        frameOff = config.preset() == OuterFrameConfig.Preset.OFF;
+        frameOff = config.frameStyle() == FrameStyle.OFF || requested < 0;
     }
 
     private void refreshBarWidth()
@@ -238,6 +241,7 @@ public class OuterFramePlugin extends Plugin
         clientThread.invokeLater(this::refreshBarWidth);
         tipTicks = 2;
         ensureDropdownDefaults(configs);
+        GameSize.migrate(configs, config);
         refreshLayoutSettings();
         invalidateLayout();
     }
@@ -274,9 +278,10 @@ public class OuterFramePlugin extends Plugin
                 background.setBackground(config.background());
                 return;
             }
+            boolean dimensions = OuterFrameConfig.GAME_SIZE.equals(key) || OuterFrameConfig.KEEP_RATIO.equals(key);
             boolean placement = "leftPanel".equals(key) || "rightPanel".equals(key)
                 || "bottomPanel".equals(key) || "header".equals(key) || "clearViewPanel".equals(key);
-            if (!placement
+            if (!placement && !dimensions && !OuterFrameConfig.INTERFACE_SCALE.equals(key)
                 && !"preset".equals(key) && !"percent".equals(key) && !"frameStyle".equals(key)
                 && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key)
                 && !OuterFrameConfig.ALLOW_CHAT_MINIMIZATION.equals(key))
