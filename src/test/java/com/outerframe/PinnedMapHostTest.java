@@ -97,10 +97,13 @@ public class PinnedMapHostTest
         ConfigDescriptor desc = manager.getConfigDescriptor(defaults);
         assertEquals("outerframe", desc.getGroup().value());
         var sections = List.copyOf(desc.getSections());
-        assertEquals(1, sections.size());
+        assertEquals(3, sections.size());
+        for (var section : sections)
+        {
+            assertFalse(section.getKey(), section.getSection().closedByDefault());
+        }
         assertEquals("generalSettings", sections.get(0).getKey());
         assertEquals("General Settings", sections.get(0).getSection().name());
-        assertFalse(sections.get(0).getSection().closedByDefault());
         Set<String> keys = new HashSet<>();
         Map<String, List<String>> visible = new HashMap<>();
         for (var field : desc.getItems())
@@ -113,9 +116,9 @@ public class PinnedMapHostTest
             }
         }
         assertEquals(Map.of(
-            "", List.of("setupNote"),
-            "generalSettings", List.of("preset", "percent", "scaleSpacing", "dx", "dy", "background",
-                "bankSpacing", "largeBank", "allowChatMinimization")),
+            "generalSettings", List.of("frameStyle", "dx", "dy", "scaleSpacing", "background", "clearViewPanel"),
+            "gameSizeOptions", List.of("gameSize", "keepClassicRatio"),
+            "fixedStyleOptions", List.of("preset", "percent", "bankSpacing", "largeBank", "allowChatMinimization")),
             visible);
         for (String key : List.of(OuterFrameConfig.MAP_OPT_IN, "mapHotkey", "globeExpands", "fullScreenDefault", "defaultZoom",
             "pinMapStrip", "verticalMap", "invertMapSide", "mapGap", "mapSizing", "lockMapSize", "routeStyle"))

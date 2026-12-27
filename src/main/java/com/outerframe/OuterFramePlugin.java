@@ -1,6 +1,7 @@
 package com.outerframe;
 
 import com.google.inject.Provides;
+import com.outerframe.OuterFrameConfig.FrameStyle;
 import com.outerframe.PinnedMapHost.Mode;
 import com.outerframe.atlas.AtlasService;
 import java.awt.Canvas;
@@ -40,9 +41,9 @@ import net.runelite.client.ui.overlay.OverlayManager;
 @PluginDescriptor(
     name = "Reframe",
     internalName = "reframe",
-    description = "Fixed mode with extra space for your overlays. Modern support is coming soon.",
+    description = "Extra space for overlays in Classic and Modern.",
     tags = {
-        "fixed", "mode", "classic", "hybrid", "ui", "hud", "viewport", "view", "center", "centre",
+        "fixed", "mode", "classic", "modern", "hybrid", "ui", "hud", "viewport", "view", "center", "centre",
         "margins", "overlay", "overlays", "infobox", "letterbox", "layout", "compact", "resize",
         "resizable", "outerframe"
     }
@@ -72,7 +73,6 @@ public class OuterFramePlugin extends Plugin
     @Inject private OuterFrameConfig config;
     @Inject private OverlayManager overlays;
     @Inject private MouseManager mouse;
-
     @Inject private ConfigManager configs;
     private volatile PinnedMapHost pinned; // Never opened. The map is turned off in this version.
     private volatile OuterFrameConfig.Snap snap = OuterFrameConfig.Snap.BOTTOM;
@@ -111,6 +111,10 @@ public class OuterFramePlugin extends Plugin
     private static void ensureDropdownDefaults(ConfigManager manager)
     {
         OuterFrameConfig defaults = new OuterFrameConfig() {};
+        // Read this before populating a new profile's first preset. Earlier versions only had Fixed-style.
+        FrameStyle style = manager.getConfiguration(OuterFrameConfig.GROUP, "preset") == null
+            ? defaults.frameStyle() : FrameStyle.FIXED_STYLE;
+        ensureDropdown(manager, OuterFrameConfig.FRAME_STYLE, style, FrameStyle.values());
         ensureDropdown(manager, "preset", defaults.preset(), OuterFrameConfig.Preset.values());
         ensureDropdown(manager, OuterFrameConfig.BACKGROUND, defaults.background(), OuterFrameConfig.Background.values());
         ensureDropdown(manager, "mapSizing", defaults.mapSizing(), OuterFrameConfig.MapSizing.values());
@@ -176,7 +180,7 @@ public class OuterFramePlugin extends Plugin
         mapGap = config.mapGap();
         snap = OuterFrameConfig.Snap.from(config);
         showPanel = OuterFrameConfig.panelEnabled(config);
-        mapOnly = config.preset() == OuterFrameConfig.Preset.OFF;
+        mapOnly = config.frameStyle() == FrameStyle.FIXED_STYLE && config.preset() == OuterFrameConfig.Preset.OFF;
     }
 
     private void invalidateLayout()
@@ -295,7 +299,8 @@ public class OuterFramePlugin extends Plugin
             String key = event.getKey();
             // An imported profile can replace or lose a key after the list has cached its proxy.
             if ((event.getNewValue() != null || event.getOldValue() != null)
-                && (OuterFrameConfig.BACKGROUND.equals(key) || "preset".equals(key) || "mapSizing".equals(key)))
+                && (OuterFrameConfig.BACKGROUND.equals(key) || "preset".equals(key) || "mapSizing".equals(key)
+                    || OuterFrameConfig.FRAME_STYLE.equals(key)))
             {
                 ensureDropdownDefaults(configs);
             }
@@ -311,7 +316,9 @@ public class OuterFramePlugin extends Plugin
             {
                 refreshMap();
             }
-            if (!placement && !visibility
+            boolean framing = OuterFrameConfig.FRAME_STYLE.equals(key) || "gameSize".equals(key)
+                || "keepClassicRatio".equals(key) || "clearViewPanel".equals(key);
+            if (!placement && !visibility && !framing
                 && !"preset".equals(key) && !"percent".equals(key)
                 && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key)
                 && !OuterFrameConfig.ALLOW_CHAT_MINIMIZATION.equals(key))
@@ -392,13 +399,16 @@ public class OuterFramePlugin extends Plugin
     {
         // Only the native Switch tab action on a chat button can fold chat.
         // All filter actions, other tabs and RuneLite menu entries pass through.
-        if (!enabled || frame == null || event.isConsumed() || event.getMenuAction() != MenuAction.CC_OP
+        Frame active = frame;
+        if (!enabled || active == null || layout == null || !layout.fixedStyle()
+            || event.isConsumed() || event.getMenuAction() != MenuAction.CC_OP
             || event.getId() != 1 || (event.getParam1() >>> 16) != InterfaceID.CHATBOX)
         {
             return;
         }
-        if (!client.isResized()
-            || client.getTopLevelInterfaceId() != InterfaceID.TOPLEVEL_OSRS_STRETCH)
+        boolean modern = active.mode == Mode.MODERN;
+        if (!client.isResized() || client.getTopLevelInterfaceId()
+            != (modern ? InterfaceID.TOPLEVEL_PRE_EOC : InterfaceID.TOPLEVEL_OSRS_STRETCH))
         {
             return;
         }
@@ -417,8 +427,9 @@ public class OuterFramePlugin extends Plugin
             boolean reselected = tab == view && area != null && !area.isHidden();
             // The game still selects other channels and reopens natively minimized chat.
             // For a bank fold, change only the available space, never the native selection.
-            boolean handled = layout != null && layout.chatTab(reselected);
-            if (handled || (reselected && !config.allowChatMinimization()))
+            // Transparent chat already shows the game behind it, so it can always be minimized.
+            if (layout.chatTab(reselected) || (!modern && reselected && !config.allowChatMinimization()
+                && !FixedPanels.transparentChat(client)))
             {
                 event.consume();
             }
@@ -490,7 +501,7 @@ public class OuterFramePlugin extends Plugin
             NativeScale current = scaling;
             if (current != null && state != GameState.LOADING)
             {
-                if (frame == null)
+                if (frame == null || !layout.fixedStyle())
                 {
                     current.request(0);
                     return;

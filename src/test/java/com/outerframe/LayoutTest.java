@@ -158,7 +158,9 @@ public class LayoutTest
         final Root control = new Root(true);
         final Root world = new Root(false);
         final Widget vp = world.widget;
-        final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig() {});
+        final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig() {
+            @Override public FrameStyle frameStyle() { return FrameStyle.FIXED_STYLE; }
+        });
 
         Scene()
         {
@@ -181,6 +183,7 @@ public class LayoutTest
     {
         Scene scene = new Scene();
         OuterFrameConfig cfg = mock(OuterFrameConfig.class);
+        when(cfg.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
         ClassicLayout layout = new ClassicLayout(scene.client, cfg);
         Frame fitted = layout.update();
         assertEquals(252, fitted.y);
@@ -206,6 +209,7 @@ public class LayoutTest
         when(scene.client.getCanvasWidth()).thenReturn(1497);
         when(scene.client.getCanvasHeight()).thenReturn(916);
         OuterFrameConfig cfg = mock(OuterFrameConfig.class);
+        when(cfg.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
         when(cfg.dy()).thenReturn(-2);
         ClassicLayout layout = new ClassicLayout(scene.client, cfg);
         Frame original = layout.update();
@@ -432,6 +436,7 @@ public class LayoutTest
     {
         Scene s = new Scene();
         OuterFrameConfig cfg = mock(OuterFrameConfig.class);
+        when(cfg.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
         when(cfg.preset()).thenReturn(OuterFrameConfig.Preset.ROOMY);
         ClassicLayout custom = new ClassicLayout(s.client, cfg);
         assertEquals(765, custom.update().width);

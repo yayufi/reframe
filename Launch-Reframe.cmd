@@ -19,18 +19,17 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Reframe 0.7.0 - development client
+echo Reframe 0.8.0 - development client
 echo Run Test-Reframe.cmd to check the plugin without logging in.
 echo Reframe checks the game interface before applying the layout.
-echo Select Resizable - Classic Layout in game. For the classic look, turn off
-echo Transparent Chatbox and Transparent Side Panel. With transparent chat on,
-echo the game view extends behind messages.
+echo Select Resizable - Classic Layout or Resizable - Modern Layout in game.
+echo Frame style offers Native, Clear View and Fixed-style in both layouts.
 echo Disable Letterbox and Fixed Resizable Hybrid.
-echo Classic scale - Off restores the original game layout.
+echo Fixed-style with Game scale - Off restores the original game layout.
 echo General Settings - Background offers Black, Espresso (default), Walnut and Sand.
 echo Wide chat is automatic. Large bank is on by default.
 echo Click a chat tab while banking to show chat. Click the same tab to expand the bank again.
-echo Minimizable chat is off by default.
+echo Minimizable chat is off by default. Transparent chat can always be minimized.
 echo A JDK 17 or 21 is required. The first run downloads Gradle and RuneLite.
 call "%~dp0gradlew.bat" --no-daemon --console=plain -PruneLiteVersion=1.13.10 run
 if errorlevel 1 (

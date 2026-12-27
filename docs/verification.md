@@ -1,5 +1,13 @@
 # Reframe verification notes
 
+## 0.8.0 verification notes
+
+The clean build passed 448 tests against RuneLite 1.13.10. They cover all three frame styles in Resizable Classic and Resizable Modern.
+
+In simulation, Classic Fixed-style matches 0.7.0 with random banking, resizing, chat and settings changes. The only difference is that transparent chat can be minimized. Modern Fixed-style keeps the same outer frame and gives the game more room. A second run of 48,000 frames switched between every style and both layouts on game revisions 243 and 250, and every reset was repaired before the next input cycle.
+
+Saved profiles were checked with every scale, including Custom, Auto and Off. They open in Fixed-style with the scale unchanged. These checks do not test a live game session.
+
 ## 0.7.0 verification notes
 
 The clean build passed 389 tests against RuneLite 1.13.10. The new checks simulate an interface refresh that shrinks the bank's parents between rendered frames. A visible bank item is back inside its parents before the next input cycle. They also cover chat position and quantity prompts.

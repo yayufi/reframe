@@ -16,7 +16,7 @@ public final class PinnedMapHost
 {
     // A 765 x 503 canvas can be a native Fixed game, a small resizable
     // window or a Classic frame. The dimensions cannot identify the mode.
-    public enum Mode { CLASSIC, MODERN, FIXED }
+    public enum Mode { CLASSIC, MODERN, FIXED, NATIVE_CLASSIC }
 
     public interface Window
     {

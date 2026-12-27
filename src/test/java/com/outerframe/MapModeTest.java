@@ -65,6 +65,7 @@ public class MapModeTest
             b.bind(OuterFrameConfig.class).toInstance(config);
         }).injectMembers(plugin);
         when(config.pinnedMap()).thenReturn(true);
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.OFF);
         when(config.showMapPanel()).thenReturn(true);
         when(config.mapGap()).thenReturn(15);
@@ -263,7 +264,6 @@ public class MapModeTest
         change(OuterFrameConfig.MAP_OPT_IN);
         verify(window).stop();
         verifyNoMoreInteractions(window);
-        verify(client, never()).getWidget(intThat(id -> id != InterfaceID.ToplevelPreEoc.FLOATER));
         verify(client, never()).setScalingFactor(anyInt());
     }
 

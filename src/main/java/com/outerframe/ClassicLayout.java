@@ -1,10 +1,13 @@
 package com.outerframe;
 
+import com.outerframe.OuterFrameConfig.FrameStyle;
 import java.awt.Canvas;
+import java.awt.Dimension;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch;
+import net.runelite.api.gameval.InterfaceID.ToplevelPreEoc;
 import net.runelite.api.widgets.Widget;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,13 +22,31 @@ final class ClassicLayout
     // Review both the HUD and bank script contracts before raising this. Newer revisions
     // still run, but only while the interface matches everything this class checks.
     private static final int CHECKED_REVISION = 243;
-    private static final int INIT_CLASSIC = 901;
-    private static final int RESIZE_CLASSIC = 904;
-    private static final int CLASSIC_LAYOUT_ENUM = 1130;
+    private static final int INIT_HUD = 901;
+    private static final int RESIZE_HUD = 904;
+
+    private enum Hud
+    {
+        CLASSIC(ToplevelOsrsStretch.GAMEFRAME, ToplevelOsrsStretch.CONTROL, ToplevelOsrsStretch.VIEWPORT, 1130),
+        MODERN(ToplevelPreEoc.GAMEFRAME, ToplevelPreEoc.CONTROL, ToplevelPreEoc.VIEWPORT, 1131);
+
+        final int game, control, viewport, layout;
+
+        Hud(int game, int control, int viewport, int layout)
+        {
+            this.game = game;
+            this.control = control;
+            this.viewport = viewport;
+            this.layout = layout;
+        }
+    }
 
     private final Client client;
     private final OuterFrameConfig config;
     private final FixedPanels panels;
+    private OutsideHud outside;
+    private Hud hud;
+    private FrameStyle style;
     private RootBounds control, game;
     private Frame target;
     private int viewWidth, viewHeight;
@@ -49,9 +70,12 @@ final class ClassicLayout
         resizeFailed = false;
     }
 
-    private boolean classic()
+    private Hud currentHud()
     {
-        return client.isResized() && client.getTopLevelInterfaceId() == InterfaceID.TOPLEVEL_OSRS_STRETCH;
+        if (!client.isResized()) return null;
+        int id = client.getTopLevelInterfaceId();
+        if (id == InterfaceID.TOPLEVEL_OSRS_STRETCH) return Hud.CLASSIC;
+        return id == InterfaceID.TOPLEVEL_PRE_EOC ? Hud.MODERN : null;
     }
 
     // Keep layout changes and initial placement in BeforeRender. Between paints,
@@ -59,14 +83,15 @@ final class ClassicLayout
     Frame repairAfterTick()
     {
         if (game == null || target == null || dirty || fault || client.getGameState() != GameState.LOGGED_IN
-            || !classic() || client.getCanvasWidth() != target.canvasWidth
+            || hud != currentHud() || client.getCanvasWidth() != target.canvasWidth
             || client.getCanvasHeight() != target.canvasHeight
-            || game.widget != client.getWidget(ToplevelOsrsStretch.GAMEFRAME)
-            || control.widget != client.getWidget(ToplevelOsrsStretch.CONTROL))
+            || game.widget != client.getWidget(hud.game) || control.widget != client.getWidget(hud.control)
+            || outside != null && outside.viewport != client.getWidget(hud.viewport))
         {
             return target;
         }
-        if (!game.matches(target) || !control.matches(target) || panels.needsRepair())
+        if (!game.matches(target) || !control.matches(target)
+            || (outside != null ? outside.needsRepair(client) : fixedClassic() && panels.needsRepair()))
         {
             return update();
         }
@@ -90,9 +115,17 @@ final class ClassicLayout
 
     private Frame layout()
     {
-        if (fault || client.getGameState() != GameState.LOGGED_IN || !classic())
+        Hud current = currentHud();
+        if (current != hud)
         {
-            if (game != null && (client.getGameState() != GameState.LOADING || !classic()))
+            // Discard the previous dimensions even if its roots never finished loading.
+            release();
+            hud = current;
+            invalidate();
+        }
+        if (fault || hud == null || client.getGameState() != GameState.LOGGED_IN)
+        {
+            if (game != null && client.getGameState() != GameState.LOADING)
             {
                 release();
             }
@@ -109,9 +142,10 @@ final class ClassicLayout
             return null;
         }
 
-        Widget root = client.getWidget(ToplevelOsrsStretch.GAMEFRAME);
-        Widget ctl = client.getWidget(ToplevelOsrsStretch.CONTROL);
-        if (game != null && (game.widget != root || control.widget != ctl))
+        Widget root = client.getWidget(hud.game);
+        Widget ctl = client.getWidget(hud.control);
+        if (game != null && (game.widget != root || control.widget != ctl
+            || outside != null && outside.viewport != client.getWidget(hud.viewport)))
         {
             release();
         }
@@ -129,11 +163,18 @@ final class ClassicLayout
         if (dirty || target == null || cw != target.canvasWidth || ch != target.canvasHeight
             || vw != viewWidth || vh != viewHeight)
         {
-            target = Frame.fit(cw, ch, config.dx(), config.dy());
+            FrameStyle next = config.frameStyle();
+            // Restore the old style's widgets before reusing even identical root bounds.
+            if (game != null && style != next) release();
+            style = next;
+            target = FrameFit.fit(new Dimension(cw, ch), new Dimension(vw, vh), config, hud == Hud.MODERN);
             viewWidth = vw;
             viewHeight = vh;
-            largeBank = config.largeBank();
-            allowMinimization = config.allowChatMinimization();
+            if (fixedStyle())
+            {
+                largeBank = config.largeBank();
+                allowMinimization = fixedClassic() && config.allowChatMinimization();
+            }
             dirty = false;
         }
         if (target == null)
@@ -143,22 +184,25 @@ final class ClassicLayout
         }
         if (game == null)
         {
-            Widget vp = client.getWidget(ToplevelOsrsStretch.VIEWPORT);
+            Widget vp = client.getWidget(hud.viewport);
             Object[] init = ctl.getOnLoadListener();
             if (vp == null || init == null)
             {
                 return null; // The interface may still be loading.
             }
-            if (vp.getParentId() != ToplevelOsrsStretch.GAMEFRAME
-                || init.length != 3 || !Integer.valueOf(INIT_CLASSIC).equals(init[0])
-                || !Integer.valueOf(CLASSIC_LAYOUT_ENUM).equals(init[2]))
+            if (vp.getParentId() != hud.game || init.length != 3
+                || !Integer.valueOf(INIT_HUD).equals(init[0]) || !Integer.valueOf(hud.layout).equals(init[2]))
             {
-                LOG.warn("Reframe: unrecognized Resizable Classic interface. No widget changes made.");
+                LOG.warn("Reframe: unrecognized Resizable {} interface. No widget changes made.", hud);
                 fault = true;
                 return null;
             }
             control = new RootBounds(ctl);
             game = new RootBounds(root);
+            if (target.outsideHud)
+            {
+                outside = new OutsideHud(vp, hud == Hud.MODERN, fixedStyle() ? new BankLayout(client, true) : null);
+            }
         }
         // Clientscripts set some HUD trackers to absolute sizes. Re-run the game's own
         // resize handler after changing both roots, never from a script callback.
@@ -166,6 +210,8 @@ final class ClassicLayout
         {
             LOG.debug("Reframe: canvas {}x{}, game {}x{} at ({}, {})", cw, ch,
                 target.width, target.height, target.x, target.y);
+            // The resize script measures the native viewport when it arranges the controls.
+            if (outside != null) outside.release(client, true);
             game.apply(target);
             control.apply(target);
             resizeHud();
@@ -174,55 +220,80 @@ final class ClassicLayout
                 throw new IllegalStateException("Another layout or the client overrode the game bounds");
             }
         }
-        panels.apply(largeBank, allowMinimization);
+        if (outside != null) outside.apply(client, target, largeBank);
+        else if (fixedClassic()) panels.apply(largeBank, allowMinimization);
         return target;
+    }
+
+    boolean fixedStyle()
+    {
+        return style == FrameStyle.FIXED_STYLE;
+    }
+
+    private boolean fixedClassic()
+    {
+        return hud == Hud.CLASSIC && fixedStyle();
+    }
+
+    private BankLayout bank()
+    {
+        return fixedClassic() ? panels.bank : outside == null ? null : outside.bank;
     }
 
     boolean chatTab(boolean reselected)
     {
-        return panels.chatTab(reselected);
+        BankLayout bank = bank();
+        return bank != null && bank.chatTab(reselected);
     }
 
     boolean expanded()
     {
-        return panels.expanded();
+        BankLayout bank = bank();
+        return bank != null && bank.expanded();
     }
 
     boolean tallScene()
     {
-        return panels.tallScene();
+        return outside != null ? outside.tall : fixedClassic() && panels.tallScene();
     }
 
     private void resizeHud()
     {
         // Stays set if the script throws, so release() won't run it again.
         resizeFailed = true;
-        client.runScript(RESIZE_CLASSIC, ToplevelOsrsStretch.CONTROL, CLASSIC_LAYOUT_ENUM);
+        client.runScript(RESIZE_HUD, hud.control, hud.layout);
         resizeFailed = false;
     }
 
     void release()
     {
+        target = null;
+        dirty = true;
         if (game == null)
         {
             return;
         }
         RootBounds prevGame = game;
         RootBounds prevControl = control;
+        OutsideHud prevOutside = outside;
+        outside = null;
         game = null;
         control = null;
-        target = null;
-        dirty = true;
         try
         {
-            boolean attached = classic();
-            boolean frameLive = attached && prevGame.widget == client.getWidget(ToplevelOsrsStretch.GAMEFRAME);
-            boolean controlLive = attached && prevControl.widget == client.getWidget(ToplevelOsrsStretch.CONTROL);
+            boolean attached = hud == currentHud();
+            boolean frameLive = attached && prevGame.widget == client.getWidget(hud.game);
+            boolean controlLive = attached && prevControl.widget == client.getWidget(hud.control);
             try
             {
                 try
                 {
-                    panels.release(frameLive);
+                    if (prevOutside != null)
+                    {
+                        if (prevOutside.bank != null) prevOutside.bank.release(frameLive);
+                        prevOutside.release(client, frameLive);
+                    }
+                    else if (fixedClassic()) panels.release(frameLive);
                 }
                 finally
                 {

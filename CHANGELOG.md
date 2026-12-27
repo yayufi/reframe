@@ -2,6 +2,18 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
+## 0.8.0
+
+- Reframe now works in **Resizable Modern** as well as Resizable Classic.
+- Choose a **Frame style** in either layout. **Native** keeps the usual layout, **Clear View** pushes the minimap, inventory and chat out of your game, and **Fixed-style** looks like Fixed Mode.
+- Set the width and height of your game with **Game size** in Native and Clear View.
+- Transparent chat in Classic Fixed-style can now always be minimized. Click the active tab.
+- Turn on **Stone backdrop** to put stone behind the minimap, inventory and chat in Clear View and Modern Fixed-style.
+- Settings are grouped into **General Settings**, **Native and Clear View Options** and **Fixed-style Options**.
+- **Classic scale** is now called **Game scale**, and **Custom** is now **Custom scale**. Your scale, offsets, background, bank and chat settings carry over, and Classic looks the same as before.
+- If you switch to Modern, Reframe now applies Fixed-style there too. **Game scale → Off** still turns it off.
+- Tile markers and resource icons no longer spill over the edges of the game.
+
 ## 0.7.0
 
 - Fixed an issue where clicks on visible bank items could reach the game world during an interface refresh.
