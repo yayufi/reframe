@@ -285,7 +285,7 @@ public interface OuterFrameConfig extends Config
     @ConfigItem(position = 0, section = frameSettings, keyName = FRAME_STYLE, name = "Frame style",
         description = "In game, select a Resizable layout, Classic or Modern. Fixed mode isn't supported.<br><br>"
             + "Native keeps the usual game layout.<br>"
-            + "Fixed-style uses Resizable - Classic layout to look like Fixed mode.")
+            + "Fixed-style uses Resizable layouts to look like Fixed mode.")
     default FrameStyle frameStyle()
     {
         return FrameStyle.NATIVE;
