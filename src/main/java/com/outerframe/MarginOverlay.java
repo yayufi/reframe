@@ -63,10 +63,10 @@ final class MarginOverlay extends Overlay
         {
             Client active = client.get();
             boolean tall = tallScene.getAsBoolean();
-            int height = f.sceneHeight(tall);
+            int height = tall ? FixedPanels.LARGE_HEIGHT : FixedPanels.SCENE_HEIGHT;
             PinnedMapHost map = dock.get();
             SceneClip.paintMargins(g, f, active, height, style.color, map == null ? null : map.dockBounds());
-            if (active != null && !f.outsideHud && f.mode == PinnedMapHost.Mode.CLASSIC)
+            if (active != null && f.mode == PinnedMapHost.Mode.CLASSIC)
             {
                 trim.draw(g, active, f, height, tall || expanded.getAsBoolean());
             }

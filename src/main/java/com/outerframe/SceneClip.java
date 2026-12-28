@@ -4,7 +4,6 @@ import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Paint;
 import java.awt.Rectangle;
-import java.awt.Shape;
 import net.runelite.api.Client;
 import net.runelite.client.ui.overlay.Overlay;
 
@@ -16,7 +15,6 @@ import net.runelite.client.ui.overlay.Overlay;
 public final class SceneClip
 {
     private static final Color[] TRIM = {new Color(0x211B16), new Color(0x5B5040), new Color(0x141210)};
-    static final int EDGE = TRIM.length;
 
     private SceneClip() {}
 
@@ -30,7 +28,7 @@ public final class SceneClip
 
     static void paintMargins(Graphics2D g, Frame f, Client client)
     {
-        paintMargins(g, f, client, f.sceneHeight(false), OuterFrameConfig.Background.ESPRESSO.color, null);
+        paintMargins(g, f, client, FixedPanels.SCENE_HEIGHT, OuterFrameConfig.Background.ESPRESSO.color, null);
     }
 
     static void paintMargins(Graphics2D g, Frame f, Client client, int height, Color background, Rectangle dock)
@@ -40,15 +38,8 @@ public final class SceneClip
         try
         {
             surround(g, background, 0, 0, f.canvasWidth, f.canvasHeight, f.x, f.y, f.width, f.height);
-            if (f.outsideHud)
-            {
-                outsideHud(g, f, background, height);
-            }
-            else
-            {
-                border(g, f, background, dock);
-            }
-            if (client != null && (f.outsideHud || f.mode == PinnedMapHost.Mode.CLASSIC))
+            border(g, f, background, dock);
+            if (client != null && f.mode == PinnedMapHost.Mode.CLASSIC)
             {
                 cameraBars(g, f, client, height);
             }
@@ -58,32 +49,6 @@ public final class SceneClip
             g.setColor(color);
             g.setPaint(saved);
         }
-    }
-
-    // The minimap, inventory and chat sit beside the scene, on stone or directly on the margin.
-    private static void outsideHud(Graphics2D g, Frame f, Color background, int height)
-    {
-        int w = f.sceneWidth;
-        surround(g, f.backdrop ? PanelSkin.STONE : background, f.x, f.y, f.width, f.height, f.x, f.y, w, height);
-        // Continue the frame's trim around the exposed corner, outside the playable area.
-        for (int i = 0; i < EDGE; i++)
-        {
-            g.setColor(TRIM[i]);
-            g.fillRect(f.x + w + i, f.y, 1, Math.min(f.height, height + i));
-            if (height < f.height)
-            {
-                g.fillRect(f.x, f.y + height + i, w + i + 1, 1);
-            }
-        }
-        Shape clip = g.getClip();
-        if (!f.backdrop)
-        {
-            // Floating controls have no outer rim. Frame only the scene's own edges.
-            int r = FrameShadow.R;
-            g.clipRect(f.x - r, f.y - r, w + EDGE + r, height + (height < f.height ? EDGE + r : 2 * r));
-        }
-        framed(g, f.x, f.y, f.width, f.height, background, false);
-        g.setClip(clip);
     }
 
     // Work in the visible dock's logical coordinates, including fallback sides and custom sizes.
@@ -176,15 +141,15 @@ public final class SceneClip
 
     private static void cameraBars(Graphics2D g, Frame f, Client client, int height)
     {
-        // If OSRS letterboxes the camera inside the scene, cover just those bars.
+        // FrameTrim fills everything else around the current scene. If OSRS
+        // additionally letterboxes the camera inside it, cover just those bars.
         int w = client.getViewportWidth();
         int h = client.getViewportHeight();
-        int width = f.outsideHud ? f.sceneWidth : FixedPanels.SCENE_WIDTH;
-        int edge = f.outsideHud ? 0 : 4;
+        int width = FixedPanels.SCENE_WIDTH;
         if (w > 0 && h > 0 && w <= width && h <= height && (w < width || h < height))
         {
-            int x = f.x + edge;
-            int y = f.y + edge;
+            int x = f.x + 4;
+            int y = f.y + 4;
             int left = client.getViewportXOffset();
             int top = client.getViewportYOffset();
             // Ignore stale viewport data during a mode change or canvas resize.
@@ -195,12 +160,12 @@ public final class SceneClip
         }
     }
 
-    private static void surround(Graphics2D g, Paint paint, int x, int y, int width, int height,
+    private static void surround(Graphics2D g, Color color, int x, int y, int width, int height,
         int left, int top, int w, int h)
     {
         int bottom = top + h;
         int right = left + w;
-        g.setPaint(paint);
+        g.setColor(color);
         g.fillRect(x, y, width, top - y);
         g.fillRect(x, bottom, width, y + height - bottom);
         g.fillRect(x, top, left - x, h);

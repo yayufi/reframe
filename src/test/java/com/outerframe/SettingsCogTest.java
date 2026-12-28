@@ -209,9 +209,10 @@ public class SettingsCogTest
                 controls(options.getComponent(2), JLabel.class).findFirst().orElseThrow().getText());
             assertEquals("<html><b>Fixed-style</b></html>",
                 controls(options.getComponent(6), JLabel.class).findFirst().orElseThrow().getText());
-            Container appearance = checkbox(settings, "Stone backdrop").getParent().getParent();
-            assertEquals(5, appearance.getComponentCount());
-            assertSame(appearance.getComponent(4), checkbox(appearance, "Stone backdrop").getParent());
+            Container appearance = controls(settings, JComboBox.class)
+                .filter(box -> box.getSelectedItem() instanceof OuterFrameConfig.Background).findFirst().orElseThrow()
+                .getParent().getParent();
+            assertEquals(4, appearance.getComponentCount());
             assertTrue(options.isVisible() && appearance.isVisible());
             assertEquals(List.of("Frame Settings", "Position & Appearance"),
                 controls(settings, JLabel.class).map(JLabel::getText)
@@ -245,7 +246,7 @@ public class SettingsCogTest
             JLabel custom = controls(options.getComponent(8), JLabel.class)
                 .filter(l -> l.getText().endsWith(">Custom scale")).findFirst().orElseThrow();
             assertTooltip(custom, "Custom under Game scale", "100% to 400%");
-            assertTooltip(scaleLabel, "select a Resizable layout", "instead of Fixed mode");
+            assertTooltip(scaleLabel, "size of Fixed-style", "select Resizable - Classic layout");
             String scaleTip = scaleLabel.getToolTipText().toLowerCase(Locale.ROOT);
             assertFalse(scaleTip.contains("chatbox") || scaleTip.contains("click-through") || scaleTip.contains("setup"));
             int last = scale.getItemCount() - 1;
@@ -395,7 +396,6 @@ public class SettingsCogTest
                 OuterFrameConfig config = plugin.provideConfig(manager);
                 manager.setDefaultConfiguration(config, false);
                 assertEquals(OuterFrameConfig.FrameStyle.FIXED_STYLE, config.frameStyle());
-                assertFalse(config.stoneBackdrop());
                 assertEquals(saved, config.preset());
                 assertEquals(137, config.percent());
             }
@@ -418,7 +418,6 @@ public class SettingsCogTest
             off.setDefaultConfiguration(config, false);
             assertEquals(OuterFrameConfig.FrameStyle.NATIVE, config.frameStyle());
             assertEquals(OuterFrameConfig.Preset.CLASSIC, config.preset());
-            assertFalse(config.stoneBackdrop());
         }
         ConfigManager fresh = newProfile();
         for (int start = 0; start < 2; start++)
@@ -428,8 +427,6 @@ public class SettingsCogTest
             assertEquals(OuterFrameConfig.FrameStyle.NATIVE, config.frameStyle());
             assertEquals(OuterFrameConfig.Preset.CLASSIC, config.preset());
             assertEquals(new java.awt.Dimension(1024, 673), config.gameSize());
-            assertEquals(start == 0, config.stoneBackdrop());
-            fresh.setConfiguration(GROUP, OuterFrameConfig.STONE_BACKDROP, "false");
         }
     }
 

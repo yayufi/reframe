@@ -128,7 +128,7 @@ public class FrameModesTest
         return sample.getRGB(0, 0);
     }
 
-    @Test public void fixedPreviewScalesModernAndHandsStretchBackWithoutALayoutChange() throws Exception
+    @Test public void fixedStyleActsAsNativeInModernAndScalesOnlyClassic() throws Exception
     {
         Canvas canvas = new Canvas();
         Container host = new Container();
@@ -157,106 +157,30 @@ public class FrameModesTest
         assertEquals(918, game.width);
         verify(viewport, never()).revalidate();
         verify(client, never()).setScalingFactor(anyInt());
+        int left = game.left, top = game.top, height = game.height;
         when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
         change("frameStyle");
-        assertEquals(765, game.width);
-        verify(client).setScalingFactor(50);
-        when(client.getCanvasWidth()).thenReturn(1280);
-        when(client.getCanvasHeight()).thenReturn(720);
-        render();
-        assertEquals(765, game.width);
-        assertEquals(515, game.height);
-        assertEquals(558, world.width);
-        assertEquals(347, world.height);
-        verify(config, atLeastOnce()).largeBank();
-        verify(config, never()).allowChatMinimization();
-        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.NATIVE);
-        change("frameStyle");
-        verify(client).setScalingFactor(25);
-        assertEquals(1, world.wm);
-        assertEquals(1, world.hm);
-        verify(client, times(2)).setScalingFactor(anyInt());
-        verify(client, never()).setStretchedEnabled(anyBoolean());
-    }
-
-    @Test public void switchingLayoutsInAShortWindowRescalesForTheTallerModernFrame() throws Exception
-    {
-        Canvas canvas = new Canvas();
-        Container host = new Container();
-        host.setSize(1920, 1010);
-        canvas.setSize(host.getSize());
-        host.add(canvas);
-        when(client.getCanvas()).thenReturn(canvas);
-        when(client.isStretchedEnabled()).thenReturn(true);
-        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CUSTOM);
-        when(config.percent()).thenReturn(200);
-        when(client.getCanvasWidth()).thenReturn(960);
-        when(client.getCanvasHeight()).thenReturn(505);
-        change("preset");
-        assertEquals(503, scene.game.height);
-        verify(client).setScalingFactor(100);
-        LayoutTest.Root game = new LayoutTest.Root(false), control = new LayoutTest.Root(true);
-        LayoutTest.Root viewport = new LayoutTest.Root(false);
-        when(client.getWidget(InterfaceID.ToplevelPreEoc.GAMEFRAME)).thenReturn(game.widget);
-        when(client.getWidget(InterfaceID.ToplevelPreEoc.CONTROL)).thenReturn(control.widget);
-        when(client.getWidget(InterfaceID.ToplevelPreEoc.VIEWPORT)).thenReturn(viewport.widget);
-        when(viewport.widget.getParentId()).thenReturn(InterfaceID.ToplevelPreEoc.GAMEFRAME);
-        when(control.widget.getOnLoadListener()).thenReturn(new Object[]{901, -2147483645, 1131});
-        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
-        // Classic's canvas is still up for one render, so the frame uses the height it has.
-        render();
-        assertEquals(505, game.height);
-        verify(client).setScalingFactor(96);
-        when(client.getCanvasWidth()).thenReturn(979);
-        when(client.getCanvasHeight()).thenReturn(515);
-        render();
-        assertEquals(515, game.height);
+        assertEquals(918, game.width);
+        assertEquals(height, game.height);
+        assertEquals(left, game.left);
+        assertEquals(top, game.top);
+        verify(viewport, never()).revalidate();
+        verify(client, never()).setScalingFactor(anyInt());
+        // The saved style applies again as soon as the game is back in Classic.
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_OSRS_STRETCH);
         render();
+        assertEquals(765, scene.game.width);
         assertEquals(503, scene.game.height);
-        verify(client, times(2)).setScalingFactor(100);
-        verify(client, times(3)).setScalingFactor(anyInt());
-    }
-
-    @Test public void stoneBackdropTogglePreservesThePlayableAreaInBothLayouts() throws Exception
-    {
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
-        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
-        when(config.stoneBackdrop()).thenReturn(true);
-        for (boolean modern : new boolean[]{false, true})
-        {
-            LayoutTest.Root game = scene.game;
-            if (modern)
-            {
-                when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
-                game = new LayoutTest.Root(false);
-                var control = new LayoutTest.Root(true);
-                var viewport = new LayoutTest.Root(false);
-                when(client.getWidget(InterfaceID.ToplevelPreEoc.GAMEFRAME)).thenReturn(game.widget);
-                when(client.getWidget(InterfaceID.ToplevelPreEoc.CONTROL)).thenReturn(control.widget);
-                when(client.getWidget(InterfaceID.ToplevelPreEoc.VIEWPORT)).thenReturn(viewport.widget);
-                when(viewport.widget.getParentId()).thenReturn(InterfaceID.ToplevelPreEoc.GAMEFRAME);
-                when(control.widget.getOnLoadListener()).thenReturn(new Object[]{901, -2147483645, 1131});
-            }
-            change("frameStyle");
-            render();
-            render();
-            int width = 765, height = modern ? 515 : 503;
-            int left = (1647 - width) / 2, top = (1008 - height) / 2;
-            assertEquals(left, game.left);
-            assertEquals(top, game.top);
-            assertEquals(width, game.width);
-            assertEquals(height, game.height);
-            // Switching off the backdrop never changes the playable area.
-            when(config.stoneBackdrop()).thenReturn(false);
-            change(OuterFrameConfig.STONE_BACKDROP);
-            assertEquals(left, game.left);
-            assertEquals(top, game.top);
-            assertEquals(width, game.width);
-            assertEquals(height, game.height);
-            when(config.stoneBackdrop()).thenReturn(true);
-        }
+        assertEquals(512, scene.world.width);
+        assertEquals(1, game.wm);
+        verify(client).setScalingFactor(50);
+        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
+        render();
+        assertEquals(918, game.width);
+        assertEquals(1, scene.world.wm);
+        verify(client).setScalingFactor(25);
+        verify(client, times(2)).setScalingFactor(anyInt());
+        verify(client, never()).setStretchedEnabled(anyBoolean());
     }
 
     @Test public void modernReturnsStretchToRuneLiteAndUsesTheNativeInterface() throws Exception
@@ -278,7 +202,6 @@ public class FrameModesTest
         when(config.allowChatMinimization()).thenReturn(true);
         change("preset");
         verify(client).setScalingFactor(50);
-        clearInvocations(config);
         when(config.gameSize()).thenReturn(new Dimension(1148, 755));
         when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.NATIVE);
         LayoutTest.Root game = new LayoutTest.Root(false), control = new LayoutTest.Root(true);
@@ -291,8 +214,6 @@ public class FrameModesTest
         when(control.widget.getOnLoadListener()).thenReturn(new Object[]{901, -2147483645, 1131});
         render();
         render();
-        verify(config, never()).largeBank();
-        verify(config, never()).allowChatMinimization();
         verify(client).setScalingFactor(25);
         verify(client).setStretchedIntegerScaling(true);
         verify(client, never()).setStretchedEnabled(anyBoolean());
@@ -311,8 +232,6 @@ public class FrameModesTest
         render();
         assertEquals(1, game.wm);
         verify(client).setScalingFactor(25);
-        verify(config).largeBank();
-        verify(config).allowChatMinimization();
     }
 
     @Test public void switchingLayoutsRestoresClassicOffsetsAndScaleWithoutProfileWrites() throws Exception

@@ -22,8 +22,6 @@ public interface OuterFrameConfig extends Config
     String GROUP = "outerframe";
     String FRAME_STYLE = "frameStyle";
     String BACKGROUND = "background";
-    // Stable profile key used by earlier test builds, independent of the label.
-    String STONE_BACKDROP = "clearViewPanel";
     String ALLOW_CHAT_MINIMIZATION = "allowChatMinimization";
     Color DEFAULT_WALK_COLOR = new Color(255, 233, 28);
     Color DEFAULT_JUMP_COLOR = new Color(190, 120, 255);
@@ -285,7 +283,8 @@ public interface OuterFrameConfig extends Config
     @ConfigItem(position = 0, section = frameSettings, keyName = FRAME_STYLE, name = "Frame style",
         description = "In game, select a Resizable layout, Classic or Modern. Fixed mode isn't supported.<br><br>"
             + "Native keeps the usual game layout.<br>"
-            + "Fixed-style uses Resizable layouts to look like Fixed mode.")
+            + "Fixed-style uses Resizable - Classic layout to look like Fixed mode.<br>"
+            + "Resizable - Modern layout always uses Native.")
     default FrameStyle frameStyle()
     {
         return FrameStyle.NATIVE;
@@ -306,6 +305,7 @@ public interface OuterFrameConfig extends Config
 
     @ConfigItem(position = 3, section = frameSettings, keyName = "gameSize", name = "Game size",
         description = "Set the width and height of your game in Native.<br>"
+            + "Resizable - Modern layout always uses this size.<br>"
             + "Your size returns when the window has room.<br>"
             + "For Fixed-style, use Game scale.")
     default Dimension gameSize()
@@ -319,14 +319,6 @@ public interface OuterFrameConfig extends Config
     default boolean keepClassicRatio()
     {
         return false;
-    }
-
-    @ConfigItem(position = 4, section = appearance, keyName = STONE_BACKDROP, name = "Stone backdrop",
-        description = "Adds stone behind the minimap, inventory and chat.<br>"
-            + "Works in Fixed-style with the Modern layout.")
-    default boolean stoneBackdrop()
-    {
-        return true;
     }
 
     @ConfigItem(position = 5, section = frameSettings, keyName = "ratioSpacing", name = "\u00a0", description = "")
@@ -343,7 +335,7 @@ public interface OuterFrameConfig extends Config
     }
 
     @ConfigItem(position = 7, section = frameSettings, keyName = "preset", name = "Game scale",
-        description = "In game, select a Resizable layout instead of Fixed mode.")
+        description = "Sets the size of Fixed-style.<br>In game, select Resizable - Classic layout.")
     default Preset preset()
     {
         return Preset.CLASSIC;

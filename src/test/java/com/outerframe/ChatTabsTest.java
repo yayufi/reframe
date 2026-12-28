@@ -266,173 +266,30 @@ public class ChatTabsTest
         verify(client, never()).setVarcIntValue(anyInt(), anyInt());
     }
 
-    private Root modernBank()
+    @Test public void fixedStyleLeavesModernsChatAndBankToTheGame()
     {
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
-        Root viewport = new Root(false), control = new Root(false), container = new Root(false);
+        Root game = new Root(false), viewport = new Root(false), control = new Root(true);
+        Root container = new Root(false), popup = new Root(false);
         when(viewport.widget.getParentId()).thenReturn(ToplevelPreEoc.GAMEFRAME);
         when(control.widget.getOnLoadListener()).thenReturn(new Object[]{901, -2147483645, 1131});
-        add(ToplevelPreEoc.GAMEFRAME, new Root(false).widget);
+        add(ToplevelPreEoc.GAMEFRAME, game.widget);
         add(ToplevelPreEoc.CONTROL, control.widget);
         add(ToplevelPreEoc.VIEWPORT, viewport.widget);
-        add(ToplevelPreEoc.VIEWPORT_TRACKER_FRONT, new Root(false).widget);
-        add(ToplevelPreEoc.HUD_CONTAINER_FRONT, new Root(false).widget);
-        container.w = 519;
-        container.h = 165;
-        container.y = 374;
-        container.wm = container.hm = 0;
-        container.widget.revalidate();
         add(ToplevelPreEoc.CHAT_CONTAINER, container.widget);
-        modal.w = 516;
-        modal.h = 347;
-        modal.wm = modal.hm = 0;
-        modal.widget.revalidate();
-        add(ToplevelPreEoc.MAINMODAL, modal.widget);
-        bus.post(new BeforeRender());
-        assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        add(ToplevelPreEoc.MAINMODAL, popup.widget);
         installBank();
-        return container;
-    }
-
-    @Test public void modernBankGrowsOnlyTheFrontLayerAndLeavesTheChatTabsUsable()
-    {
-        Root container = modernBank();
         bus.post(new BeforeRender());
-        bus.post(new BeforeRender());
-        assertEquals(513, modal.width);
-        assertEquals(489, modal.height);
-        assertEquals(489, client.getWidget(Bankmain.INFINITE).getHeight());
-        assertEquals(489, client.getWidget(ToplevelPreEoc.HUD_CONTAINER_FRONT).getHeight());
-        assertEquals(347, client.getWidget(ToplevelPreEoc.VIEWPORT).getHeight());
-        assertEquals(23, container.height);
-        assertEquals(492, container.top);
-        assertEquals(23, messages.top);
-        assertEquals(0, client.getWidget(Chatbox.CONTROLS).getRelativeY());
-        verify(client).runScript(839, Bankmain.UNIVERSE, Bankmain.INFINITE,
+        bus.post(new PostClientTick());
+        assertEquals(1024, game.width);
+        assertEquals(673, game.height);
+        assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        for (Root untouched : new Root[]{viewport, container, popup, messages})
+        {
+            assertEquals(1, untouched.wm);
+        }
+        verify(client, never()).runScript(839, Bankmain.UNIVERSE, Bankmain.INFINITE,
             Integer.MIN_VALUE, Integer.MIN_VALUE, Bankmain.SCROLLBAR, Bankmain.ITEMS);
-        assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
-        bus.post(new BeforeRender());
-        assertEquals(347, modal.height);
-        assertEquals(165, container.height);
-        assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
-        bus.post(new BeforeRender());
-        assertEquals(489, modal.height);
-        assertFalse(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
-        nativeView(1);
-        bus.post(new BeforeRender());
-        assertEquals(347, modal.height);
-        assertTrue(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
-        bus.post(new BeforeRender());
-        assertEquals(489, modal.height);
-        add(Bankmain.UNIVERSE, null);
-        bus.post(new BeforeRender());
-        assertEquals(347, modal.height);
-        assertEquals(165, container.height);
-        assertEquals(374, container.top);
-        assertFalse(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
-        verify(client, never()).setVarcIntValue(anyInt(), anyInt());
-        verify(messages.widget, never()).setHidden(anyBoolean());
-    }
-
-    @Test public void modernPromptsAndSettingsRestoreChatAndTheBank()
-    {
-        Root container = modernBank();
-        bus.post(new BeforeRender());
-        assertEquals(23, container.height);
-        when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(11);
-        bus.post(new BeforeRender());
-        assertEquals(165, container.height);
-        assertEquals(347, modal.height);
-        when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(0);
-        bus.post(new BeforeRender());
-        assertEquals(23, container.height);
-        largeBank = false;
-        settingsChanged("largeBank");
-        assertEquals(165, container.height);
-        assertEquals(347, modal.height);
-        assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
-        largeBank = true;
-        settingsChanged("largeBank");
-        assertEquals(23, container.height);
-        style = OuterFrameConfig.FrameStyle.NATIVE;
-        settingsChanged("frameStyle");
-        assertEquals(165, container.height);
-        assertEquals(347, modal.height);
-        assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
-    }
-
-    @Test public void transparentModernMessagesReturnOverTheSceneAfterBankSearch()
-    {
-        Root container = modernBank();
-        when(client.getVarbitValue(VarbitID.CHATBOX_TRANSPARENCY)).thenReturn(1);
-        add(Chatbox.CHATDISPLAY, new Root(false).widget);
-        add(Chatbox.MES_LAYER_HIDE, new Root(false).widget);
-        Widget scene = client.getWidget(ToplevelPreEoc.VIEWPORT);
-        bus.post(new BeforeRender());
-        assertEquals(515, scene.getHeight());
-        assertEquals(489, modal.height);
-        assertEquals(23, container.height);
-        when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(11);
-        bus.post(new BeforeRender());
-        assertEquals(347, scene.getHeight());
-        assertEquals(347, modal.height);
-        assertEquals(165, container.height);
-        when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(0);
-        bus.post(new BeforeRender());
-        assertEquals(489, modal.height);
-        add(Bankmain.UNIVERSE, null);
-        bus.post(new BeforeRender());
-        assertEquals(515, scene.getHeight());
-        assertEquals(165, container.height);
-        assertEquals(347, client.getWidget(ToplevelPreEoc.HUD_CONTAINER_FRONT).getHeight());
-        verify(messages.widget, never()).setHidden(anyBoolean());
-    }
-
-    @Test public void modernNativeFoldIsNeverAppliedTwiceAndSurvivesAVisit()
-    {
-        Root container = modernBank();
-        nativeView(1337);
-        bus.post(new BeforeRender());
-        assertEquals(489, modal.height);
-        assertEquals(165, container.height);
-        assertEquals(515, client.getWidget(ToplevelPreEoc.VIEWPORT).getHeight());
-        when(messages.widget.isSelfHidden()).thenReturn(false);
-        bus.post(new BeforeRender());
-        assertEquals(347, modal.height);
-        when(messages.widget.isSelfHidden()).thenReturn(true);
-        bus.post(new BeforeRender());
-        assertEquals(489, modal.height);
-        assertFalse(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
-        nativeView(1);
-        bus.post(new BeforeRender());
-        assertEquals(347, modal.height);
-        add(Bankmain.UNIVERSE, null);
-        bus.post(new BeforeRender());
-        assertEquals(23, container.height);
-        assertTrue(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
-        bus.post(new BeforeRender());
-        assertEquals(165, container.height);
-        assertFalse(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
-        verify(client, never()).setVarcIntValue(anyInt(), anyInt());
-    }
-
-    @Test public void modernUnknownBankAndFailedResizeLeaveNativeChatAlone()
-    {
-        Root container = modernBank();
-        Widget bank = client.getWidget(Bankmain.UNIVERSE);
-        when(bank.getOnLoadListener()).thenReturn(new Object[]{888});
-        bus.post(new BeforeRender());
-        assertEquals(165, container.height);
-        assertEquals(347, modal.height);
-        when(bank.getOnLoadListener()).thenReturn(new Object[]{ScriptID.BANKMAIN_INIT});
-        doThrow(new IllegalStateException("Missing script")).when(client).runScript(
-            839, Bankmain.UNIVERSE, Bankmain.INFINITE, Integer.MIN_VALUE,
-            Integer.MIN_VALUE, Bankmain.SCROLLBAR, Bankmain.ITEMS);
-        bus.post(new BeforeRender());
-        assertEquals(165, container.height);
-        assertEquals(347, modal.height);
-        assertEquals(347, client.getWidget(ToplevelPreEoc.HUD_CONTAINER_FRONT).getHeight());
-        assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
     }
 
     private void render(boolean open)

@@ -4,7 +4,7 @@ Extra space for your overlays, in sight and out of the way.
 
 **Future-proof.** Reframe uses the game's own interface and resizing.
 
-<p><img src="docs/Native.webp" alt="Fixed-style in Classic on an Espresso background, cooking by the water, with overlays above the game and on both sides" width="760"><br>
+<p><img src="docs/Native.webp" alt="Fixed-style on an Espresso background, cooking by the water, with overlays above the game and on both sides" width="760"><br>
 <em>Reframe works in both Resizable modes, Modern and Classic.</em></p>
 
 <br>
@@ -19,15 +19,11 @@ Reframe preserves the gold-standard **765 × 503** proportions Old School RuneSc
 
 ### Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</ins> in game
 
-<p><img src="docs/Classic-Fixed-style.png" alt="Fixed-style in Classic on a Sand background, with overlays above the game and to the right" width="760"></p>
-
-### Also compatible with <ins>Resizable - Modern layout</ins>
-
-<p><img src="docs/Modern-Fixed-style.png" alt="Fixed-style in Modern on an Espresso background, with overlays to the left, to the right and below the game" width="760"></p>
+<p><img src="docs/Classic-Fixed-style.png" alt="Fixed-style on a Sand background, with overlays above the game and to the right" width="760"></p>
 
 ## Native mode
 
-A familiar layout with room for your overlays on the outside.
+A familiar layout with room for your overlays on the outside, in Modern or Classic.
 
 <p><img src="docs/Modern-Native.png" alt="Native style in Modern on a Black background, with overlays above and below the game" width="760"></p>
 

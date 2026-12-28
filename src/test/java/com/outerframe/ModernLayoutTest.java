@@ -197,7 +197,7 @@ public class ModernLayoutTest
         verify(client, times(2)).runScript(904, ToplevelPreEoc.CONTROL, 1131);
     }
 
-    @Test public void previewReservesModernControlSpaceAndOnlyClassicChangesArtwork()
+    @Test public void fixedStyleActsAsNativeInModernAndOnlyClassicChangesArtwork()
     {
         Root mask = new Root(false), side = new Root(false);
         mask.sprite = 61;
@@ -205,41 +205,33 @@ public class ModernLayoutTest
         when(client.getWidget(ToplevelOsrsStretch.MINIMAP)).thenReturn(mask.widget);
         when(client.getWidget(ToplevelOsrsStretch.SIDE_BACKGROUND)).thenReturn(side.widget);
         style = OuterFrameConfig.FrameStyle.FIXED_STYLE;
-        Frame preview = layout.update();
-        assertTrue(layout.fixedStyle());
-        assertEquals(Mode.MODERN, preview.mode);
-        assertEquals(765, preview.width);
-        assertEquals(515, preview.height);
-        assertTrue(preview.outsideHud);
-        assertTrue(preview.backdrop);
-        assertEquals(558, scene.width);
-        assertEquals(347, scene.height);
+        Frame modern = layout.update();
+        assertEquals(Mode.MODERN, modern.mode);
+        assertEquals(1148, modern.width);
+        assertEquals(755, modern.height);
+        fitted(modern, game);
+        assertFalse(layout.tallScene());
+        assertFalse(layout.expanded());
+        assertFalse(layout.chatTab(true));
         verify(client, never()).getWidget(intThat(id -> id != ToplevelPreEoc.CONTROL
-            && id != ToplevelPreEoc.GAMEFRAME && id != ToplevelPreEoc.VIEWPORT
-            && id != ToplevelPreEoc.VIEWPORT_TRACKER_FRONT && id != ToplevelPreEoc.VIEWPORT_TRACKER_BACK
-            && id != ToplevelPreEoc.HUD_CONTAINER_FRONT && id != ToplevelPreEoc.HUD_CONTAINER_BACK
-            && id != InterfaceID.Bankmain.UNIVERSE));
+            && id != ToplevelPreEoc.GAMEFRAME && id != ToplevelPreEoc.VIEWPORT));
         verifyNoInteractions(mask.widget, side.widget);
-        verify(scene.widget).revalidate();
+        verify(scene.widget, never()).revalidate();
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_OSRS_STRETCH);
         Frame fixed = layout.update();
         assertEquals(Mode.CLASSIC, fixed.mode);
-        assertFalse(fixed.outsideHud);
-        assertEquals(1, scene.wm);
+        assertEquals(1, game.wm);
         assertEquals(512, classic.world.width);
         assertEquals(334, classic.world.height);
         fitted(fixed, classic.game);
         assertEquals(765, fixed.width);
         assertEquals(503, fixed.height);
-        assertEquals(preview.x, fixed.x);
-        assertEquals(preview.y + 6, fixed.y);
         assertNotEquals(61, mask.sprite);
         assertNotEquals(62, side.sprite);
         style = OuterFrameConfig.FrameStyle.NATIVE;
         layout.invalidate();
         Frame nativeFrame = layout.update();
         assertEquals(Mode.NATIVE_CLASSIC, nativeFrame.mode);
-        assertFalse(layout.fixedStyle());
         assertEquals(61, mask.sprite);
         assertEquals(62, side.sprite);
         assertEquals(1, classic.world.wm);

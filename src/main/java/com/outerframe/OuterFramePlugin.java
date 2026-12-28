@@ -10,7 +10,6 @@ import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
-import net.runelite.api.Constants;
 import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MessageNode;
@@ -99,14 +98,6 @@ public class OuterFramePlugin extends Plugin
             && "false".equalsIgnoreCase(manager.getConfiguration(OuterFrameConfig.GROUP, "keepChatOpen")))
         {
             manager.setConfiguration(OuterFrameConfig.GROUP, OuterFrameConfig.ALLOW_CHAT_MINIMIZATION, "true");
-        }
-        // Older profiles can predate the backdrop setting. Check before seeding the dropdowns.
-        String group = OuterFrameConfig.GROUP;
-        if (manager.getConfiguration(group, OuterFrameConfig.STONE_BACKDROP) == null)
-        {
-            boolean fresh = manager.getConfiguration(group, "preset") == null
-                && manager.getConfiguration(group, OuterFrameConfig.FRAME_STYLE) == null;
-            manager.setConfiguration(group, OuterFrameConfig.STONE_BACKDROP, Boolean.toString(fresh));
         }
         migrateDock(manager);
         migrateLocalMap(manager);
@@ -327,7 +318,7 @@ public class OuterFramePlugin extends Plugin
                 refreshMap();
             }
             boolean framing = OuterFrameConfig.FRAME_STYLE.equals(key) || "gameSize".equals(key)
-                || "keepClassicRatio".equals(key) || OuterFrameConfig.STONE_BACKDROP.equals(key);
+                || "keepClassicRatio".equals(key);
             if (!placement && !visibility && !framing
                 && !"preset".equals(key) && !"percent".equals(key)
                 && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key)
@@ -410,15 +401,14 @@ public class OuterFramePlugin extends Plugin
         // Only the native Switch tab action on a chat button can fold chat.
         // All filter actions, other tabs and RuneLite menu entries pass through.
         Frame active = frame;
-        if (!enabled || active == null || layout == null || !layout.fixedStyle()
+        if (!enabled || active == null || active.mode != Mode.CLASSIC
             || event.isConsumed() || event.getMenuAction() != MenuAction.CC_OP
             || event.getId() != 1 || (event.getParam1() >>> 16) != InterfaceID.CHATBOX)
         {
             return;
         }
-        boolean modern = active.mode == Mode.MODERN;
-        if (!client.isResized() || client.getTopLevelInterfaceId()
-            != (modern ? InterfaceID.TOPLEVEL_PRE_EOC : InterfaceID.TOPLEVEL_OSRS_STRETCH))
+        if (!client.isResized()
+            || client.getTopLevelInterfaceId() != InterfaceID.TOPLEVEL_OSRS_STRETCH)
         {
             return;
         }
@@ -438,8 +428,8 @@ public class OuterFramePlugin extends Plugin
             // The game still selects other channels and reopens natively minimized chat.
             // For a bank fold, change only the available space, never the native selection.
             // Transparent chat already shows the game behind it, so it can always be minimized.
-            if (layout.chatTab(reselected) || (!modern && reselected && !config.allowChatMinimization()
-                && !FixedPanels.transparentChat(client)))
+            boolean handled = layout != null && layout.chatTab(reselected);
+            if (handled || (reselected && !config.allowChatMinimization() && !FixedPanels.transparentChat(client)))
             {
                 event.consume();
             }
@@ -502,7 +492,7 @@ public class OuterFramePlugin extends Plugin
             NativeScale current = scaling;
             if (current != null && state != GameState.LOADING)
             {
-                if (frame == null || !layout.fixedStyle())
+                if (frame == null || frame.mode != Mode.CLASSIC)
                 {
                     current.request(0);
                     return;
@@ -513,8 +503,7 @@ public class OuterFramePlugin extends Plugin
                 if (host != null && host.getWidth() > 0 && host.getHeight() > 0)
                 {
                     current.request(ScalePlan.fit(requested, host.getWidth(), host.getHeight(),
-                        showPanel && map != null && map.enabled(), snap, mapGap,
-                        frame.mode == Mode.MODERN ? FrameFit.MODERN_HEIGHT : Constants.GAME_FIXED_HEIGHT));
+                        showPanel && map != null && map.enabled(), snap, mapGap));
                 }
             }
         }

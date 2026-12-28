@@ -118,7 +118,7 @@ public class PinnedMapHostTest
         assertEquals(Map.of(
             "frameSettings", List.of("frameStyle", "styleSpacing", "sizeHeading", "gameSize", "keepClassicRatio",
                 "ratioSpacing", "scaleHeading", "preset", "percent", "largeBank", "allowChatMinimization"),
-            "appearance", List.of("dx", "dy", "scaleSpacing", "background", OuterFrameConfig.STONE_BACKDROP)),
+            "appearance", List.of("dx", "dy", "scaleSpacing", "background")),
             visible);
         for (String key : List.of(OuterFrameConfig.MAP_OPT_IN, "mapHotkey", "globeExpands", "fullScreenDefault", "defaultZoom",
             "pinMapStrip", "verticalMap", "invertMapSide", "mapGap", "mapSizing", "lockMapSize", "routeStyle"))

@@ -1,6 +1,5 @@
 package com.outerframe;
 
-import com.outerframe.OuterFrameConfig.FrameStyle;
 import com.outerframe.PinnedMapHost.Mode;
 import java.awt.Dimension;
 import java.awt.Rectangle;
@@ -23,32 +22,14 @@ public class FrameFitTest
         return new Dimension((int) Math.round(765 * percent / 100.0), (int) Math.round(503 * percent / 100.0));
     }
 
-    private static Frame fit(Dimension canvas, Dimension view, OuterFrameConfig source, FrameStyle style, boolean modern)
-    {
-        return FrameFit.fit(canvas, view, new OuterFrameConfig()
-        {
-            @Override public FrameStyle frameStyle() { return style; }
-            @Override public Dimension gameSize() { return source.gameSize(); }
-            @Override public boolean keepClassicRatio() { return source.keepClassicRatio(); }
-            @Override public boolean stoneBackdrop() { return source.stoneBackdrop(); }
-            @Override public int dx() { return source.dx(); }
-            @Override public int dy() { return source.dy(); }
-        }, modern);
-    }
-
     static Frame fitResizable(Dimension canvas, Dimension view, OuterFrameConfig config, Mode mode)
     {
-        return fit(canvas, view, config, FrameStyle.NATIVE, mode == Mode.MODERN);
+        return FrameFit.fit(canvas, view, config, mode == Mode.MODERN);
     }
 
     static Frame fitModern(Dimension canvas, Dimension view, OuterFrameConfig config)
     {
         return fitResizable(canvas, view, config, Mode.MODERN);
-    }
-
-    static Frame fitFixed(Dimension canvas, OuterFrameConfig config, Mode mode)
-    {
-        return fit(canvas, canvas, config, FrameStyle.FIXED_STYLE, mode == Mode.MODERN);
     }
 
     private Frame fit(int w, int h, Mode mode)
@@ -84,7 +65,7 @@ public class FrameFitTest
             assertEquals(new Dimension(target.width, 650), game(fit(1600, 650, mode)).getSize());
             Frame small = fit(900, 650, mode);
             assertTrue(small.fillsCanvas());
-            assertEquals(900, small.sceneWidth);
+            assertEquals(900, small.width);
             assertEquals(game(large), game(fit(1600, 1000, mode)));
             assertEquals(new Dimension(1100, 700), requested);
         }
@@ -96,7 +77,7 @@ public class FrameFitTest
         for (Mode mode : MODES)
         {
             Frame f = fitResizable(canvas, view, config, mode);
-            assertEquals(880, f.sceneWidth);
+            assertEquals(880, f.width);
             assertEquals(new Dimension(880, 560), game(f).getSize());
             Frame minimum = fitResizable(new Dimension(1280, 720), view, config, mode);
             assertEquals(new Dimension(765, 503), game(minimum).getSize());
@@ -132,7 +113,7 @@ public class FrameFitTest
             // The old 110% preset was 842 x 553. A width of 842 rounds to 554.
             requested = new Dimension(842, entered);
             Frame f = fit(1920, 1080, mode);
-            assertEquals(842, f.sceneWidth);
+            assertEquals(842, f.width);
             assertEquals(554, f.height);
             assertEquals(entered, requested.height);
         }

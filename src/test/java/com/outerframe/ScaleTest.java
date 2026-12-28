@@ -167,39 +167,6 @@ public class ScaleTest
         }
     }
 
-    @Test
-    public void modernFrameFitsAtEveryScale()
-    {
-        OuterFrameConfig config = new OuterFrameConfig()
-        {
-            @Override public FrameStyle frameStyle() { return FrameStyle.FIXED_STYLE; }
-        };
-        for (int w : new int[]{765, 900, 1366, 1647, 1920, 3440, 3840})
-        {
-            for (int h : new int[]{503, 509, 514, 515, 592, 611, 768, 1008, 1024, 1080, 1440, 2160})
-            {
-                for (int n = 99; n <= 400; n++)
-                {
-                    int requested = n == 99 ? 0 : n;
-                    int total = ScalePlan.fit(requested, w, h, false, OuterFrameConfig.Snap.BOTTOM, 0,
-                        FrameFit.MODERN_HEIGHT);
-                    assertTrue(total <= ScalePlan.fit(requested, w, h));
-                    double factor = 1.0 + (total - 100) / 100.0;
-                    Dimension logical = new Dimension((int)(w / factor), (int)(h / factor));
-                    Frame f = FrameFit.fit(logical, new Dimension(w, h), config, true);
-                    assertNotNull(f);
-                    assertEquals(765, f.width);
-                    // Only a window that is too short at 100% gets a shorter frame.
-                    assertEquals(Math.min(h, 515), f.height);
-                    if (n == 99 && total > 100)
-                    {
-                        assertTrue(f.x >= 160 && f.y >= 48);
-                    }
-                }
-            }
-        }
-    }
-
     private final Client client = mock(Client.class);
     private final MouseManager mouse = mock(MouseManager.class);
     private final StretchedModeConfig core = new StretchedModeConfig()
