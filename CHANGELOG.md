@@ -11,7 +11,7 @@
 - Settings are grouped into **Frame Settings** and **Position & Appearance**. Game size defaults to 1024 × 673.
 - **Classic scale** is now called **Game scale**, and **Custom** is now **Custom scale**. Your scale, offsets, background, bank and chat settings carry over, and Classic looks the same as before.
 - If you switch to Modern, Reframe now uses Native there. Your Fixed-style settings return when you switch back. **Game scale** no longer has an **Off** option. If you used it, you start in **Native**.
-- **Game scale** now ends at 250%, and **Auto** also stops there. If you used 300% or 400%, your game stays the same size under **Custom**.
+- **Game scale** choices now end at 250%. **Auto** can still go up to 400% on large monitors. If you used 300% or 400%, your game stays the same size under **Custom**.
 - Tile markers and resource icons no longer spill over the edges of the game.
 
 ## 0.7.0

@@ -10,7 +10,8 @@ final class ScalePlan
     private static final int H = Constants.GAME_FIXED_HEIGHT;
     private static final int SIDE = 160;
     private static final int END = 48;
-    private static final OuterFrameConfig.Preset[] PRESETS = OuterFrameConfig.Preset.values();
+    // Auto also reaches two sizes above the menu, for large monitors.
+    private static final int[] AUTO_SIZES = {110, 118, 125, 150, 175, 200, 250, 300, 400};
 
     private ScalePlan() {}
 
@@ -44,14 +45,14 @@ final class ScalePlan
         {
             // Both side panels and both horizontal margins, at zero offsets.
             int best = 100;
-            for (OuterFrameConfig.Preset p : PRESETS)
+            for (int size : AUTO_SIZES)
             {
-                if (p.percent > best && fits(availableWidth, availableHeight,
-                    W + 2 * SIDE, H + 2 * END, p.percent)
+                if (fits(availableWidth, availableHeight,
+                    W + 2 * SIDE, H + 2 * END, size)
                     && (!pinnedMap || MapPlacement.hasRoom(availableWidth, availableHeight,
-                        W, H, 1.0 + (p.percent - 100) / 100.0, snap, gap)))
+                        W, H, 1.0 + (size - 100) / 100.0, snap, gap)))
                 {
-                    best = p.percent;
+                    best = size;
                 }
             }
             return best;
