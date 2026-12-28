@@ -48,12 +48,12 @@ final class OutsideHud
         int w = frame.sceneWidth;
         int h = frame.sceneHeight(tall);
         scene.fit(client, 0, 0, w, h);
-        // The boss HUD reserves the chat and sidebar itself. Keep the tracker parents
+        // The game's health bar HUD reserves the chat and sidebar itself. Keep the tracker parents
         // full-size, including after OSRS refreshes them from the smaller viewport.
         back.fit(client, 0, 0, frame.width, frame.height);
         front.fit(client, 0, 0, frame.width, frame.height);
-        // The world can extend behind messages, tabs and Clear View's controls. Keep the game's
-        // windows and RuneLite's anchors, which follow the front HUD, clear of all of them.
+        // The world can extend behind messages, tabs and Clear View's controls. Size the game's
+        // own front HUD to stay clear of them. RuneLite still places its overlay anchors itself.
         boolean clearView = bank == null, extend = grow || minimized;
         int frontWidth = frame.frontWidth(frame.mode == Mode.NATIVE_CLASSIC || extend);
         int frontHeight = frame.height - Frame.CHAT + (extend ? FixedPanels.MESSAGE_HEIGHT : 0);

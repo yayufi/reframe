@@ -22,9 +22,9 @@ public final class SceneClip
 
     static void configure(Overlay background)
     {
-        // UNDER_WIDGETS follows ABOVE_SCENE. Dynamic overlays draw in ascending
-        // priority, so cover world markers (including HIGH resource tiles) before
-        // RuneLite's HIGHEST widget feedback and the anchored panels that follow.
+        // This draws only Reframe's own background and leaves every other overlay as it is.
+        // UNDER_WIDGETS follows ABOVE_SCENE, so markers past the edge of the game view end up
+        // behind the margin. RuneLite's widget feedback and panels are drawn after it.
         background.setPriority(Math.nextDown(Overlay.PRIORITY_HIGHEST));
     }
 

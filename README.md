@@ -19,17 +19,17 @@ Reframe preserves the gold-standard **765 × 503** proportions Old School RuneSc
 
 ### Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</ins> in game
 
-<p><img src="docs/Classic-Fixed-style.png" alt="Fixed-style in Classic on a Sand background, fighting Brutus, with health and XP Globes above the game and clue notes, boosts and latency to the right" width="760"></p>
+<p><img src="docs/Classic-Fixed-style.png" alt="Fixed-style in Classic on a Sand background, with overlays above the game and to the right" width="760"></p>
 
 ### Also compatible with <ins>Resizable - Modern layout</ins>
 
-<p><img src="docs/Modern-Fixed-style.png" alt="Fixed-style in Modern on an Espresso background, in the Corrupted Gauntlet, with timers to the left, supplies to the right and XP Globes below" width="760"></p>
+<p><img src="docs/Modern-Fixed-style.png" alt="Fixed-style in Modern on an Espresso background, with overlays to the left, to the right and below the game" width="760"></p>
 
 ## Native mode
 
 A familiar layout with room for your overlays on the outside.
 
-<p><img src="docs/Modern-Native.png" alt="Native style in Modern on a Black background, fighting wolves on White Wolf Mountain, with enemy health above the game and boosts and XP Globes below" width="760"></p>
+<p><img src="docs/Modern-Native.png" alt="Native style in Modern on a Black background, with overlays above and below the game" width="760"></p>
 
 ## Clear View mode
 
