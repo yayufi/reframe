@@ -121,7 +121,7 @@ public class ModernFrameTest
     @Test public void sceneMaskDoesNotCoverModernChatInventoryOrMinimap()
     {
         assertNativeArt(FrameFitTest.fitModern(view, view, config));
-        assertNativeArt(FrameFitTest.fitResizable(view, view, config, PinnedMapHost.Mode.NATIVE_CLASSIC, false));
+        assertNativeArt(FrameFitTest.fitResizable(view, view, config, PinnedMapHost.Mode.NATIVE_CLASSIC));
     }
 
     private void assertNativeArt(Frame f)

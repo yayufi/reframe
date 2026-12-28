@@ -23,7 +23,7 @@ echo Reframe 0.8.0 - development client
 echo Run Test-Reframe.cmd to check the plugin without logging in.
 echo Reframe checks the game interface before applying the layout.
 echo Select Resizable - Classic Layout or Resizable - Modern Layout in game.
-echo Frame style offers Native, Clear View and Fixed-style in both layouts.
+echo Frame style offers Native and Fixed-style in both layouts.
 echo Disable Letterbox and Fixed Resizable Hybrid.
 echo Select a Resizable layout in game. Fixed mode is not supported.
 echo Position ^& Appearance - Background offers Black, Espresso (default), Walnut and Sand.

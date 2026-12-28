@@ -4,7 +4,7 @@ Extra space for your overlays, in sight and out of the way.
 
 **Future-proof.** Reframe uses the game's own interface and resizing.
 
-<p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"><br>
+<p><img src="docs/Native.webp" alt="Fixed-style in Classic on an Espresso background, cooking by the water, with overlays above the game and on both sides" width="760"><br>
 <em>Reframe works in both Resizable modes, Modern and Classic.</em></p>
 
 <br>
@@ -30,12 +30,6 @@ Reframe preserves the gold-standard **765 × 503** proportions Old School RuneSc
 A familiar layout with room for your overlays on the outside.
 
 <p><img src="docs/Modern-Native.png" alt="Native style in Modern on a Black background, with overlays above and below the game" width="760"></p>
-
-## Clear View mode
-
-Clear View pushes the minimap, inventory and chat out of your game for more visibility.
-
-<p><img src="docs/Modern-Clear-View.png" alt="Clear View in Modern on a Walnut background, mining in the Motherlode Mine, with stone behind the minimap, inventory and chat" width="760"></p>
 
 ## Large bank
 

@@ -153,13 +153,9 @@ public class ChatTabsTest
         bus.post(new BeforeRender());
     }
 
-    @Test public void outsideHudUsesNativeChatEvenWithTheClassicMinimizeOptionOff()
+    @Test public void nativeStyleUsesNativeChatEvenWithTheClassicMinimizeOptionOff()
     {
         assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
-        style = OuterFrameConfig.FrameStyle.CLEAR_VIEW;
-        settingsChanged("frameStyle");
-        assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
-        assertEquals(1, chat.hm);
         style = OuterFrameConfig.FrameStyle.NATIVE;
         settingsChanged("frameStyle");
         assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
@@ -358,7 +354,7 @@ public class ChatTabsTest
         largeBank = true;
         settingsChanged("largeBank");
         assertEquals(23, container.height);
-        style = OuterFrameConfig.FrameStyle.CLEAR_VIEW;
+        style = OuterFrameConfig.FrameStyle.NATIVE;
         settingsChanged("frameStyle");
         assertEquals(165, container.height);
         assertEquals(347, modal.height);

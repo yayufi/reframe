@@ -15,7 +15,6 @@ import static org.mockito.Mockito.*;
 
 public class OutsideHudTest
 {
-    private static final Mode[] MODES = {Mode.NATIVE_CLASSIC, Mode.MODERN};
     private static final Dimension VIEW = new Dimension(1920, 1080);
     private static final Dimension WIDE = new Dimension(2560, 1440);
     private final Options config = new Options();
@@ -27,58 +26,12 @@ public class OutsideHudTest
         @Override public Preset preset() { return size; }
         @Override public Dimension gameSize() { return FrameFitTest.size(ScalePlan.request(this)); }
         @Override public boolean keepClassicRatio() { return true; }
-        @Override public boolean clearViewPanel() { return fill; }
+        @Override public boolean stoneBackdrop() { return fill; }
     }
 
     private static Rectangle bounds(Frame f)
     {
         return new Rectangle(f.x, f.y, f.width, f.height);
-    }
-
-    @Test public void presetSizesTheWorldAndReservesNativeControlsAfterAccountingForStretch()
-    {
-        for (Mode mode : MODES)
-        for (Dimension canvas : new Dimension[]{VIEW, new Dimension(1536, 864), new Dimension(1280, 720)})
-        {
-            Frame f = FrameFitTest.fitOutside(canvas, VIEW, config, mode);
-            assertTrue(f.outsideHud);
-            assertEquals(mode, f.mode);
-            Rectangle scene = new Rectangle(f.x, f.y, f.width - 207, f.height - 136);
-            if (canvas.equals(VIEW))
-                assertEquals(new Dimension(1148, 755), scene.getSize());
-            assertEquals(1147.5, (double) scene.width * VIEW.width / canvas.width, 1.5);
-            assertEquals(754.5, (double) scene.height * VIEW.height / canvas.height, 1.5);
-            config.fill = true;
-            assertEquals(bounds(f), bounds(FrameFitTest.fitOutside(canvas, VIEW, config, mode)));
-            config.fill = false;
-        }
-    }
-
-    @Test public void nativePresetConvertsTheWholeOriginalFrameIntoThePlayableWorld()
-    {
-        config.size = Preset.CLASSIC;
-        for (Mode mode : MODES)
-        {
-            Frame original = FrameFitTest.fitResizable(VIEW, VIEW, config, mode, false);
-            Frame f = FrameFitTest.fitOutside(VIEW, VIEW, config, mode);
-            assertEquals(original.width, f.width - FrameFit.SIDE);
-            assertEquals(original.height, f.height - FrameFit.BELOW);
-            assertEquals(765, original.width);
-            assertEquals(503, original.height);
-        }
-    }
-
-    @Test public void smallWindowsCanShrinkTheWorldButKeepTheNativeMinimum()
-    {
-        for (Mode mode : MODES)
-        for (Dimension canvas : new Dimension[]{new Dimension(765, 503), new Dimension(818, 541), new Dimension(1150, 710)})
-        {
-            Frame f = FrameFitTest.fitOutside(canvas, canvas, config, mode);
-            assertTrue(f.width >= 765 && f.height >= 503);
-            assertTrue(new Rectangle(canvas).contains(bounds(f)));
-            assertTrue(f.width - FrameFit.SIDE < 1148);
-            assertTrue(f.height - FrameFit.BELOW < 755);
-        }
     }
 
     private BufferedImage render(Frame f, Client client)
@@ -115,20 +68,17 @@ public class OutsideHudTest
     {
         config.size = Preset.CLASSIC;
         config.fill = true;
-        for (Mode mode : MODES)
+        Frame f = FrameFitTest.fitFixed(VIEW, config, Mode.MODERN);
+        MarginOverlay overlay = new MarginOverlay(() -> f);
+        BufferedImage a = paint(f, overlay);
+        BufferedImage b = paint(f, overlay);
+        int x0 = f.x + f.width - 100, y0 = f.y + f.height - 130;
+        for (int y = y0; y < y0 + 40; y++)
+        for (int x = x0; x < x0 + 40; x++)
         {
-            Frame f = FrameFitTest.fitOutside(VIEW, VIEW, config, mode);
-            MarginOverlay overlay = new MarginOverlay(() -> f);
-            BufferedImage a = paint(f, overlay);
-            BufferedImage b = paint(f, overlay);
-            int x0 = f.x + f.width - 100, y0 = f.y + f.height - 130;
-            for (int y = y0; y < y0 + 40; y++)
-            for (int x = x0; x < x0 + 40; x++)
-            {
-                assertEquals(a.getRGB(x, y), b.getRGB(x, y));
-                assertEquals(a.getRGB(x, y - 384), b.getRGB(x, y));
-                assertEquals(a.getRGB(x - 384, y), b.getRGB(x, y));
-            }
+            assertEquals(a.getRGB(x, y), b.getRGB(x, y));
+            assertEquals(a.getRGB(x, y - 384), b.getRGB(x, y));
+            assertEquals(a.getRGB(x - 384, y), b.getRGB(x, y));
         }
     }
 
@@ -139,25 +89,21 @@ public class OutsideHudTest
         for (boolean fill : new boolean[]{false, true})
         {
             config.fill = fill;
-            for (Frame f : new Frame[]{FrameFitTest.fitOutside(VIEW, VIEW, config, Mode.NATIVE_CLASSIC),
-                FrameFitTest.fitOutside(VIEW, VIEW, config, Mode.MODERN),
-                FrameFitTest.fitFixed(VIEW, config, Mode.MODERN)})
+            Frame f = FrameFitTest.fitFixed(VIEW, config, Mode.MODERN);
+            BufferedImage image = render(f, null);
+            int right = f.x + f.width, bottom = f.y + f.height;
+            for (int i = 0; i < trim.length; i++)
             {
-                BufferedImage image = render(f, null);
-                int right = f.x + f.width, bottom = f.y + f.height;
-                for (int i = 0; i < trim.length; i++)
-                {
-                    assertEquals(trim[i], image.getRGB(f.x - i - 1, f.y + 80));
-                    assertEquals(trim[i], image.getRGB(f.x + 80, f.y - i - 1));
-                }
-                // Sample the outer rim and the first shadow pixel beside the minimap and chat.
-                for (int i = 0; i <= trim.length; i++)
-                {
-                    assertEquals(fill, image.getRGB(right + i, f.y + 80) != background);
-                    assertEquals(fill, image.getRGB(right - 80, f.y - i - 1) != background);
-                    assertEquals(fill, image.getRGB(f.x + 80, bottom + i) != background);
-                    assertEquals(fill, image.getRGB(f.x - i - 1, bottom - 80) != background);
-                }
+                assertEquals(trim[i], image.getRGB(f.x - i - 1, f.y + 80));
+                assertEquals(trim[i], image.getRGB(f.x + 80, f.y - i - 1));
+            }
+            // Sample the outer rim and the first shadow pixel beside the minimap and chat.
+            for (int i = 0; i <= trim.length; i++)
+            {
+                assertEquals(fill, image.getRGB(right + i, f.y + 80) != background);
+                assertEquals(fill, image.getRGB(right - 80, f.y - i - 1) != background);
+                assertEquals(fill, image.getRGB(f.x + 80, bottom + i) != background);
+                assertEquals(fill, image.getRGB(f.x - i - 1, bottom - 80) != background);
             }
         }
     }
@@ -174,36 +120,6 @@ public class OutsideHudTest
         assertEquals(0xff211b16, image.getRGB(edge, bottom - 1));
         assertEquals(Background.WALNUT.color.getRGB(), image.getRGB(edge + 80, bottom));
         assertEquals(Background.WALNUT.color.getRGB(), image.getRGB(edge + 80, bottom + 4));
-    }
-
-    @Test public void thinTrimSurroundsOnlyTheWorldAndKeepsGrainOffTheScene()
-    {
-        Client client = mock(Client.class);
-        for (Mode mode : MODES)
-        for (boolean fill : new boolean[]{false, true})
-        {
-            config.fill = fill;
-            Frame f = FrameFitTest.fitOutside(WIDE, WIDE, config, mode);
-            BufferedImage image = render(f, client);
-            int seam = f.x + f.width - FrameFit.SIDE;
-            int row = f.y + f.height - FrameFit.BELOW;
-            int expected = Background.WALNUT.color.getRGB();
-            int[] trim = {0xff211b16, 0xff5b5040, 0xff141210};
-            for (int x : new int[]{f.x, seam - 1, seam, seam + 1, seam + 2, seam + 3, f.x + f.width - 1})
-                for (int y : new int[]{f.y, row - 1, row, row + 1, row + 2, row + 3, f.y + f.height - 1})
-                {
-                    int d = Math.max(x - seam, y - row);
-                    if (d >= 3 && config.fill)
-                    {
-                        assertEquals(stone(x, y), image.getRGB(x, y));
-                        continue;
-                    }
-                    int color = d < 0 ? Color.MAGENTA.getRGB() : d < 3 ? trim[d] : expected;
-                    assertEquals(color, image.getRGB(x, y));
-                }
-            assertEquals(Background.WALNUT.color.getRGB(), image.getRGB(0, 0));
-        }
-        verify(client, never()).getWidgetSpriteOverrides();
     }
 
     @Test public void fixedModernKeepsTheSceneClearAndMasksBothControlAreas()
@@ -267,9 +183,9 @@ public class OutsideHudTest
         assertNull(FrameFitTest.fitFixed(new Dimension(900, 502), config, Mode.MODERN));
     }
 
-    @Test public void regularModernIgnoresTheClearViewFill()
+    @Test public void nativeModernIgnoresTheStoneBackdrop()
     {
-        assertTrue(new OuterFrameConfig() {}.clearViewPanel());
+        assertTrue(new OuterFrameConfig() {}.stoneBackdrop());
         config.fill = true;
         Frame f = FrameFitTest.fitModern(VIEW, VIEW, config);
         assertFalse(f.outsideHud);
@@ -280,20 +196,17 @@ public class OutsideHudTest
     @Test public void cameraLetterboxIsMaskedOnlyInsideTheCurrentScene()
     {
         Client client = mock(Client.class);
-        for (Mode mode : MODES)
-        {
-            Frame f = FrameFitTest.fitOutside(VIEW, VIEW, config, mode);
-            int width = f.width - FrameFit.SIDE, height = f.height - FrameFit.BELOW;
-            when(client.getViewportWidth()).thenReturn(width - 16);
-            when(client.getViewportHeight()).thenReturn(height);
-            when(client.getViewportXOffset()).thenReturn(f.x + 8);
-            when(client.getViewportYOffset()).thenReturn(f.y);
-            BufferedImage image = render(f, client);
-            assertEquals(Color.BLACK.getRGB(), image.getRGB(f.x + 7, f.y));
-            assertEquals(Color.MAGENTA.getRGB(), image.getRGB(f.x + 8, f.y));
-            assertEquals(Color.BLACK.getRGB(), image.getRGB(f.x + width - 1, f.y));
-            assertEquals(0xff211b16, image.getRGB(f.x + width, f.y));
-            assertEquals(Background.WALNUT.color.getRGB(), image.getRGB(f.x + width + 3, f.y));
-        }
+        Frame f = FrameFitTest.fitFixed(VIEW, config, Mode.MODERN);
+        int width = f.sceneWidth, height = f.sceneHeight(false);
+        when(client.getViewportWidth()).thenReturn(width - 16);
+        when(client.getViewportHeight()).thenReturn(height);
+        when(client.getViewportXOffset()).thenReturn(f.x + 8);
+        when(client.getViewportYOffset()).thenReturn(f.y);
+        BufferedImage image = render(f, client);
+        assertEquals(Color.BLACK.getRGB(), image.getRGB(f.x + 7, f.y));
+        assertEquals(Color.MAGENTA.getRGB(), image.getRGB(f.x + 8, f.y));
+        assertEquals(Color.BLACK.getRGB(), image.getRGB(f.x + width - 1, f.y));
+        assertEquals(0xff211b16, image.getRGB(f.x + width, f.y));
+        assertEquals(Background.WALNUT.color.getRGB(), image.getRGB(f.x + width + 3, f.y));
     }
 }

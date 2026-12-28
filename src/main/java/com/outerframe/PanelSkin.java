@@ -5,7 +5,7 @@ import java.awt.TexturePaint;
 import java.awt.image.BufferedImage;
 import java.util.Random;
 
-/** The stone behind the minimap, inventory and chat in Clear View and Modern Fixed-style. */
+/** The stone behind the minimap, inventory and chat in Modern Fixed-style. */
 final class PanelSkin
 {
     static final TexturePaint STONE = stone(0x493e33, 4);

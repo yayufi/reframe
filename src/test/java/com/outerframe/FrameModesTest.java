@@ -170,11 +170,9 @@ public class FrameModesTest
         assertEquals(347, world.height);
         verify(config, atLeastOnce()).largeBank();
         verify(config, never()).allowChatMinimization();
-        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.CLEAR_VIEW);
-        change("frameStyle");
-        verify(client).setScalingFactor(25);
         when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.NATIVE);
         change("frameStyle");
+        verify(client).setScalingFactor(25);
         assertEquals(1, world.wm);
         assertEquals(1, world.hm);
         verify(client, times(2)).setScalingFactor(anyInt());
@@ -221,11 +219,11 @@ public class FrameModesTest
         verify(client, times(3)).setScalingFactor(anyInt());
     }
 
-    @Test public void clearViewPanelTogglePreservesThePlayableAreaInBothLayouts() throws Exception
+    @Test public void stoneBackdropTogglePreservesThePlayableAreaInBothLayouts() throws Exception
     {
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
-        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.CLEAR_VIEW);
-        when(config.clearViewPanel()).thenReturn(true);
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
+        when(config.stoneBackdrop()).thenReturn(true);
         for (boolean modern : new boolean[]{false, true})
         {
             LayoutTest.Root game = scene.game;
@@ -244,20 +242,20 @@ public class FrameModesTest
             change("frameStyle");
             render();
             render();
-            int width = 972;
-            int left = (1647 - width) / 2, top = (1008 - 639) / 2;
+            int width = 765, height = modern ? 515 : 503;
+            int left = (1647 - width) / 2, top = (1008 - height) / 2;
             assertEquals(left, game.left);
             assertEquals(top, game.top);
             assertEquals(width, game.width);
-            assertEquals(639, game.height);
+            assertEquals(height, game.height);
             // Switching off the backdrop never changes the playable area.
-            when(config.clearViewPanel()).thenReturn(false);
-            change("clearViewPanel");
+            when(config.stoneBackdrop()).thenReturn(false);
+            change(OuterFrameConfig.STONE_BACKDROP);
             assertEquals(left, game.left);
             assertEquals(top, game.top);
             assertEquals(width, game.width);
-            assertEquals(639, game.height);
-            when(config.clearViewPanel()).thenReturn(true);
+            assertEquals(height, game.height);
+            when(config.stoneBackdrop()).thenReturn(true);
         }
     }
 

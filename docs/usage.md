@@ -2,7 +2,7 @@
 
 ## Play in Modern
 
-Choose **Resizable - Modern Layout** in OSRS. Choose **Game size** and **Frame style** in Reframe. **Native** keeps the usual layout. **Clear View** pushes the minimap, inventory and chat out of your game. **Stone backdrop** puts stone behind them. Use RuneLite’s **Stretched Mode** to scale the interface in either style. **Fixed-style** scales the whole frame.
+Choose **Resizable - Modern Layout** in OSRS. Choose **Game size** and **Frame style** in Reframe. **Native** keeps the usual layout. Use RuneLite’s **Stretched Mode** to scale its interface. **Fixed-style** scales the whole frame, and **Stone backdrop** puts stone behind the minimap, inventory and chat.
 
 Enter a width and height in **Game size**. Check **Keep classic ratio** to calculate the height from the width. Uncheck it to use the height you entered. Your dimensions return when you enlarge the window.
 

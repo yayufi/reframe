@@ -30,25 +30,20 @@ public class FrameFitTest
             @Override public FrameStyle frameStyle() { return style; }
             @Override public Dimension gameSize() { return source.gameSize(); }
             @Override public boolean keepClassicRatio() { return source.keepClassicRatio(); }
-            @Override public boolean clearViewPanel() { return source.clearViewPanel(); }
+            @Override public boolean stoneBackdrop() { return source.stoneBackdrop(); }
             @Override public int dx() { return source.dx(); }
             @Override public int dy() { return source.dy(); }
         }, modern);
     }
 
-    static Frame fitResizable(Dimension canvas, Dimension view, OuterFrameConfig config, Mode mode, boolean clear)
+    static Frame fitResizable(Dimension canvas, Dimension view, OuterFrameConfig config, Mode mode)
     {
-        return fit(canvas, view, config, clear ? FrameStyle.CLEAR_VIEW : FrameStyle.NATIVE, mode == Mode.MODERN);
-    }
-
-    static Frame fitOutside(Dimension canvas, Dimension view, OuterFrameConfig config, Mode mode)
-    {
-        return fitResizable(canvas, view, config, mode, true);
+        return fit(canvas, view, config, FrameStyle.NATIVE, mode == Mode.MODERN);
     }
 
     static Frame fitModern(Dimension canvas, Dimension view, OuterFrameConfig config)
     {
-        return fitResizable(canvas, view, config, Mode.MODERN, false);
+        return fitResizable(canvas, view, config, Mode.MODERN);
     }
 
     static Frame fitFixed(Dimension canvas, OuterFrameConfig config, Mode mode)
@@ -56,10 +51,10 @@ public class FrameFitTest
         return fit(canvas, canvas, config, FrameStyle.FIXED_STYLE, mode == Mode.MODERN);
     }
 
-    private Frame fit(int w, int h, Mode mode, boolean clear)
+    private Frame fit(int w, int h, Mode mode)
     {
         Dimension size = new Dimension(w, h);
-        return fitResizable(size, size, config, mode, clear);
+        return fitResizable(size, size, config, mode);
     }
 
     private static Rectangle game(Frame f)
@@ -72,29 +67,25 @@ public class FrameFitTest
         requested = new Dimension(997, 900);
         for (Mode mode : MODES)
         {
-            assertEquals(new Rectangle(0, 230, 997, 900), game(fit(997, 1360, mode, false)));
-            assertEquals(new Rectangle(0, 50, 997, 900), game(fit(997, 1000, mode, false)));
-            assertEquals(new Rectangle(0, 0, 997, 700), game(fit(997, 700, mode, false)));
+            assertEquals(new Rectangle(0, 230, 997, 900), game(fit(997, 1360, mode)));
+            assertEquals(new Rectangle(0, 50, 997, 900), game(fit(997, 1000, mode)));
+            assertEquals(new Rectangle(0, 0, 997, 700), game(fit(997, 700, mode)));
         }
     }
 
     @Test public void shrinkingEitherAxisLeavesTheOtherAloneAndRestoresBoth()
     {
         for (Mode mode : MODES)
-        for (boolean clear : new boolean[]{false, true})
         {
-            int side = clear ? 207 : 0;
-            int chat = clear ? 136 : 0;
-            Dimension target = new Dimension(1100 + side, 700 + chat);
-            Frame large = fit(1600, 1000, mode, clear);
+            Dimension target = new Dimension(1100, 700);
+            Frame large = fit(1600, 1000, mode);
             assertEquals(target, game(large).getSize());
-            assertEquals(new Dimension(900, target.height), game(fit(900, 1000, mode, clear)).getSize());
-            assertEquals(new Dimension(target.width, 650), game(fit(1600, 650, mode, clear)).getSize());
-            Frame small = fit(900, 650, mode, clear);
+            assertEquals(new Dimension(900, target.height), game(fit(900, 1000, mode)).getSize());
+            assertEquals(new Dimension(target.width, 650), game(fit(1600, 650, mode)).getSize());
+            Frame small = fit(900, 650, mode);
             assertTrue(small.fillsCanvas());
-            assertEquals(900 - side, small.sceneWidth);
-            if (clear) assertEquals(514, small.sceneHeight(false));
-            assertEquals(game(large), game(fit(1600, 1000, mode, clear)));
+            assertEquals(900, small.sceneWidth);
+            assertEquals(game(large), game(fit(1600, 1000, mode)));
             assertEquals(new Dimension(1100, 700), requested);
         }
     }
@@ -104,12 +95,10 @@ public class FrameFitTest
         Dimension canvas = new Dimension(1536, 864), view = new Dimension(1920, 1080);
         for (Mode mode : MODES)
         {
-            Frame f = fitOutside(canvas, view, config, mode);
+            Frame f = fitResizable(canvas, view, config, mode);
             assertEquals(880, f.sceneWidth);
-            assertEquals(560, f.sceneHeight(false));
-            assertEquals(880 + FrameFit.SIDE, f.width);
-            assertEquals(560 + FrameFit.BELOW, f.height);
-            Frame minimum = fitResizable(new Dimension(1280, 720), view, config, mode, false);
+            assertEquals(new Dimension(880, 560), game(f).getSize());
+            Frame minimum = fitResizable(new Dimension(1280, 720), view, config, mode);
             assertEquals(new Dimension(765, 503), game(minimum).getSize());
         }
     }
@@ -123,17 +112,14 @@ public class FrameFitTest
             {
                 double scale = p / 100.0;
                 requested = new Dimension((int) Math.round(765 * scale), (int) Math.round(503 * scale));
-                assertEquals(requested, game(fit(3840, 2160, mode, false)).getSize());
+                assertEquals(requested, game(fit(3840, 2160, mode)).getSize());
             }
             locked = true;
             requested = new Dimension(956, 629);
-            assertEquals(new Dimension(900, 592), game(fit(900, 650, mode, false)).getSize());
-            assertEquals(requested, game(fit(1280, 800, mode, false)).getSize());
+            assertEquals(new Dimension(900, 592), game(fit(900, 650, mode)).getSize());
+            assertEquals(requested, game(fit(1280, 800, mode)).getSize());
             requested = new Dimension(1003, 659);
-            assertTrue(fit(1003, 659, mode, false).fillsCanvas());
-            Frame small = fit(997, 1360, mode, true);
-            assertEquals(997 - FrameFit.SIDE, small.sceneWidth);
-            assertEquals(small.sceneWidth * 503.0 / 765, small.sceneHeight(false), 0.5);
+            assertTrue(fit(1003, 659, mode).fillsCanvas());
         }
     }
 
@@ -141,14 +127,13 @@ public class FrameFitTest
     {
         locked = true;
         for (Mode mode : MODES)
-        for (boolean clear : new boolean[]{false, true})
         for (int entered : new int[]{503, 553, 554, 900, 16384})
         {
             // The old 110% preset was 842 x 553. A width of 842 rounds to 554.
             requested = new Dimension(842, entered);
-            Frame f = fit(1920, 1080, mode, clear);
+            Frame f = fit(1920, 1080, mode);
             assertEquals(842, f.sceneWidth);
-            assertEquals(554, clear ? f.sceneHeight(false) : f.height);
+            assertEquals(554, f.height);
             assertEquals(entered, requested.height);
         }
     }

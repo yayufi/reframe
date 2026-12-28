@@ -1,46 +1,42 @@
 package com.outerframe;
 
 import com.outerframe.FixedPanels.ChatMode;
-import com.outerframe.PinnedMapHost.Mode;
 import net.runelite.api.Client;
-import net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch;
 import net.runelite.api.gameval.InterfaceID.ToplevelPreEoc;
 import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.widgets.Widget;
 
-/** Resize the viewport directly. Only Modern Fixed-style can temporarily fold chat for banking. */
+/** Modern Fixed-style. Resize the viewport directly and temporarily fold chat for banking. */
 final class OutsideHud
 {
     final Widget viewport;
     final BankLayout bank;
     boolean tall;
-    private final PanelSlot scene, back, front, backHud, frontHud;
+    private final PanelSlot scene = new PanelSlot(ToplevelPreEoc.VIEWPORT);
+    private final PanelSlot back = new PanelSlot(ToplevelPreEoc.VIEWPORT_TRACKER_BACK);
+    private final PanelSlot front = new PanelSlot(ToplevelPreEoc.VIEWPORT_TRACKER_FRONT);
+    private final PanelSlot backHud = new PanelSlot(ToplevelPreEoc.HUD_CONTAINER_BACK);
+    private final PanelSlot frontHud = new PanelSlot(ToplevelPreEoc.HUD_CONTAINER_FRONT);
 
-    OutsideHud(Widget viewport, boolean modern, BankLayout bank)
+    OutsideHud(Client client, Widget viewport)
     {
         this.viewport = viewport;
-        this.bank = bank;
-        scene = new PanelSlot(modern ? ToplevelPreEoc.VIEWPORT : ToplevelOsrsStretch.VIEWPORT);
-        back = new PanelSlot(modern ? ToplevelPreEoc.VIEWPORT_TRACKER_BACK : ToplevelOsrsStretch.VIEWPORT_TRACKER_BACK);
-        front = new PanelSlot(modern ? ToplevelPreEoc.VIEWPORT_TRACKER_FRONT : ToplevelOsrsStretch.VIEWPORT_TRACKER_FRONT);
-        backHud = new PanelSlot(modern ? ToplevelPreEoc.HUD_CONTAINER_BACK : ToplevelOsrsStretch.HUD_CONTAINER_BACK);
-        frontHud = new PanelSlot(modern ? ToplevelPreEoc.HUD_CONTAINER_FRONT : ToplevelOsrsStretch.HUD_CONTAINER_FRONT);
+        bank = new BankLayout(client, true);
     }
 
     boolean needsRepair(Client client)
     {
         return front.needsRepair(client) || frontHud.needsRepair(client)
-            || scene.needsRepair(client) || bank != null && bank.needsRepair();
+            || scene.needsRepair(client) || bank.needsRepair();
     }
 
     void apply(Client client, Frame frame, boolean largeBank)
     {
         // Sample once so the scene, HUD and painted edge move together on the same frame.
-        boolean collapsed = bank != null && client.getVarcIntValue(VarClientID.CHAT_VIEW) == FixedPanels.COLLAPSED_CHAT;
+        boolean collapsed = client.getVarcIntValue(VarClientID.CHAT_VIEW) == FixedPanels.COLLAPSED_CHAT;
         // Modern always allows native minimization. Disabling Large bank also releases any temporary fold.
-        boolean grow = bank != null && bank.prepare(largeBank, largeBank, collapsed);
-        ChatMode mode = bank == null ? ChatMode.STANDARD
-            : FixedPanels.chatMode(client, ToplevelPreEoc.CHAT_CONTAINER, collapsed, bank.restoredFold());
+        boolean grow = bank.prepare(largeBank, largeBank, collapsed);
+        ChatMode mode = FixedPanels.chatMode(client, ToplevelPreEoc.CHAT_CONTAINER, collapsed, bank.restoredFold());
         boolean minimized = mode == ChatMode.MINIMIZED;
         tall = mode != ChatMode.STANDARD;
         if (collapsed && !tall) grow = false; // A prompt or dialogue has reopened the chat area.
@@ -51,21 +47,18 @@ final class OutsideHud
         // full-size, including after OSRS refreshes them from the smaller viewport.
         back.fit(client, 0, 0, frame.width, frame.height);
         front.fit(client, 0, 0, frame.width, frame.height);
-        // The world can extend behind messages, tabs and Clear View's controls. Size the game's
-        // own front HUD to stay clear of them. RuneLite still places its overlay anchors itself.
-        boolean clearView = bank == null, extend = grow || minimized;
-        int frontWidth = frame.frontWidth(frame.mode == Mode.NATIVE_CLASSIC || extend);
+        // The world can extend behind messages and tabs. Size the game's own front HUD
+        // to stay clear of them. RuneLite still places its overlay anchors itself.
+        boolean extend = grow || minimized;
+        int frontWidth = frame.frontWidth(extend);
         int frontHeight = frame.height - Frame.CHAT + (extend ? FixedPanels.MESSAGE_HEIGHT : 0);
-        backHud.fit(client, 0, 0, clearView ? frontWidth : w, clearView ? frontHeight : h);
+        backHud.fit(client, 0, 0, w, h);
         frontHud.fit(client, 0, 0, frontWidth, frontHeight);
-        if (bank != null)
+        if (bank.apply(grow, frontWidth, frontHeight) != grow && !minimized)
         {
-            if (bank.apply(grow, frontWidth, frontHeight) != grow && !minimized)
-            {
-                frontHud.fit(client, 0, 0, w, frame.height - Frame.CHAT);
-            }
-            bank.positionChat(frame.height, !collapsed && (bank.expanded() || minimized));
+            frontHud.fit(client, 0, 0, w, frame.height - Frame.CHAT);
         }
+        bank.positionChat(frame.height, !collapsed && (bank.expanded() || minimized));
     }
 
     void release(Client client, boolean attached)

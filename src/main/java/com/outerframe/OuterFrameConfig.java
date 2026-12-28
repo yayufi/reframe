@@ -22,6 +22,8 @@ public interface OuterFrameConfig extends Config
     String GROUP = "outerframe";
     String FRAME_STYLE = "frameStyle";
     String BACKGROUND = "background";
+    // Stable profile key used by earlier test builds, independent of the label.
+    String STONE_BACKDROP = "clearViewPanel";
     String ALLOW_CHAT_MINIMIZATION = "allowChatMinimization";
     Color DEFAULT_WALK_COLOR = new Color(255, 233, 28);
     Color DEFAULT_JUMP_COLOR = new Color(190, 120, 255);
@@ -264,7 +266,6 @@ public interface OuterFrameConfig extends Config
     enum FrameStyle
     {
         NATIVE("Native"),
-        CLEAR_VIEW("Clear View"),
         FIXED_STYLE("Fixed-style");
 
         private final String label;
@@ -284,7 +285,6 @@ public interface OuterFrameConfig extends Config
     @ConfigItem(position = 0, section = frameSettings, keyName = FRAME_STYLE, name = "Frame style",
         description = "In game, select a Resizable layout, Classic or Modern. Fixed mode isn't supported.<br><br>"
             + "Native keeps the usual game layout.<br>"
-            + "Clear View pushes the minimap, inventory and chat out of your game.<br>"
             + "Fixed-style uses Resizable - Classic layout to look like Fixed mode.")
     default FrameStyle frameStyle()
     {
@@ -298,15 +298,14 @@ public interface OuterFrameConfig extends Config
     }
 
     @ConfigItem(position = 2, section = frameSettings, keyName = "sizeHeading",
-        name = "<html><b>Native &amp; Clear View</b></html>", description = "")
+        name = "<html><b>Native</b></html>", description = "")
     default Void sizeHeading()
     {
         return null;
     }
 
     @ConfigItem(position = 3, section = frameSettings, keyName = "gameSize", name = "Game size",
-        description = "Set the width and height of your game in Native or Clear View.<br>"
-            + "Clear View adds the controls outside this area.<br>"
+        description = "Set the width and height of your game in Native.<br>"
             + "Your size returns when the window has room.<br>"
             + "For Fixed-style, use Game scale.")
     default Dimension gameSize()
@@ -322,10 +321,10 @@ public interface OuterFrameConfig extends Config
         return false;
     }
 
-    @ConfigItem(position = 4, section = appearance, keyName = "clearViewPanel", name = "Stone backdrop",
+    @ConfigItem(position = 4, section = appearance, keyName = STONE_BACKDROP, name = "Stone backdrop",
         description = "Adds stone behind the minimap, inventory and chat.<br>"
-            + "Works in Clear View, and in Fixed-style with the Modern layout.")
-    default boolean clearViewPanel()
+            + "Works in Fixed-style with the Modern layout.")
+    default boolean stoneBackdrop()
     {
         return true;
     }

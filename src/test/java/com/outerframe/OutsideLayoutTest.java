@@ -26,9 +26,9 @@ public class OutsideLayoutTest
 {
     private final Scene classic = new Scene();
     private final Client client = classic.client;
-    private boolean outside = true;
+    private OuterFrameConfig.FrameStyle style = OuterFrameConfig.FrameStyle.FIXED_STYLE;
     private final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig() {
-        @Override public FrameStyle frameStyle() { return outside ? FrameStyle.CLEAR_VIEW : FrameStyle.FIXED_STYLE; }
+        @Override public FrameStyle frameStyle() { return style; }
         @Override public Preset preset() { return Preset.MEDIUM; }
         @Override public Dimension gameSize() { return FrameFitTest.size(ScalePlan.request(this)); }
         @Override public boolean keepClassicRatio() { return true; }
@@ -60,32 +60,6 @@ public class OutsideLayoutTest
         assertEquals(h, r.height);
     }
 
-    @Test public void classicUntouchedSideWidgetsAndFullTrackerForNativeBossInsets()
-    {
-        Root back = root(ToplevelOsrsStretch.VIEWPORT_TRACKER_BACK);
-        Root layer = root(ToplevelOsrsStretch.HUD_CONTAINER_BACK);
-        Root map = root(ToplevelOsrsStretch.MAP_CONTAINER);
-        Root inv = root(ToplevelOsrsStretch.SIDE_MENU);
-        Root chat = root(ToplevelOsrsStretch.CHAT_CONTAINER);
-        Frame f = layout.update();
-        assertTrue(f.outsideHud);
-        assertEquals(Mode.NATIVE_CLASSIC, f.mode);
-        assertEquals(1355, f.width);
-        assertEquals(891, f.height);
-        size(classic.world, 1148, 755);
-        size(back, 1355, 891);
-        // The game's own windows stay clear of the inventory and chat, which hang over the scene.
-        size(layer, 1103, 723);
-        assertSame(f, layout.update());
-        verify(classic.vp, times(1)).revalidate();
-        verifyNoInteractions(map.widget, inv.widget, chat.widget);
-        verify(client, never()).getWidget(ToplevelOsrsStretch.MINIMAP);
-        layout.release();
-        assertEquals(1, classic.world.wm);
-        assertEquals(1, back.hm);
-        assertEquals(1, layer.hm);
-    }
-
     @Test public void modernEndsAtTheInventoryAndKeepsBothRowsUnderGameControl()
     {
         Root vp = modern();
@@ -97,61 +71,46 @@ public class OutsideLayoutTest
         Frame f = layout.update();
         assertTrue(f.outsideHud);
         assertEquals(Mode.MODERN, f.mode);
-        size(vp, 1148, 755);
-        size(layer, 1148, 723);
-        size(front, 1355, 891);
-        assertEquals(204 + SceneClip.EDGE, f.width - vp.width);
-        // Force the logical game width under the native two-row breakpoint.
-        Canvas canvas = new Canvas();
-        canvas.setSize(3294, 2016);
-        when(client.getCanvas()).thenReturn(canvas);
-        Frame stretched = layout.update();
-        assertTrue(stretched.width < 949);
-        size(vp, stretched.width - 207, stretched.height - 136);
-        size(front, stretched.width, stretched.height);
-        verifyNoInteractions(side.widget, tabs.widget, other.widget);
-        verify(client, never()).setStretchedEnabled(anyBoolean());
-        verify(client, never()).setScalingFactor(anyInt());
-        outside = false;
-        layout.invalidate();
-        Frame fixed = layout.update();
-        assertTrue(fixed.outsideHud);
-        assertEquals(765, fixed.width);
-        assertEquals(515, fixed.height);
+        assertEquals(765, f.width);
+        assertEquals(515, f.height);
         size(vp, 558, 347);
         size(layer, 558, 347);
         size(front, 765, 515);
+        assertEquals(204 + SceneClip.EDGE, f.width - vp.width);
+        assertSame(f, layout.update());
+        verify(vp.widget, times(1)).revalidate();
         verifyNoInteractions(side.widget, tabs.widget, other.widget);
+        verify(client, never()).setStretchedEnabled(anyBoolean());
+        verify(client, never()).setScalingFactor(anyInt());
         layout.release();
         assertEquals(1, vp.wm);
         assertEquals(1, layer.hm);
         assertEquals(1, front.wm);
     }
 
-    @Test public void switchingRestoresFixedArtThenHandsItBackToNativeClassic()
+    @Test public void switchingRestoresFixedArtThenHandsItBackToNative()
     {
         Root mask = root(ToplevelOsrsStretch.MINIMAP);
         mask.sprite = 77;
-        outside = false;
         layout.update();
         assertNotEquals(77, mask.sprite);
         sizeAtFixedOffset();
-        outside = true;
+        style = OuterFrameConfig.FrameStyle.NATIVE;
+        layout.invalidate();
+        assertEquals(Mode.NATIVE_CLASSIC, layout.update().mode);
+        assertEquals(77, mask.sprite);
+        assertEquals(1, classic.world.wm);
+        assertEquals(1, classic.world.hm);
+        Root vp = modern();
+        assertEquals(Mode.MODERN, layout.update().mode);
+        verify(vp.widget, never()).revalidate();
+        style = OuterFrameConfig.FrameStyle.FIXED_STYLE;
         layout.invalidate();
         layout.update();
-        assertEquals(77, mask.sprite);
-        size(classic.world, 1148, 755);
-        Root vp = modern();
-        layout.update();
-        assertEquals(1, classic.world.hm);
-        size(vp, 1148, 755);
+        size(vp, 558, 347);
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_OSRS_STRETCH);
         layout.update();
         assertEquals(1, vp.hm);
-        size(classic.world, 1148, 755);
-        outside = false;
-        layout.invalidate();
-        layout.update();
         sizeAtFixedOffset();
         layout.release();
         assertEquals(77, mask.sprite);
@@ -198,7 +157,6 @@ public class OutsideLayoutTest
 
     @Test public void modernFoldMovesHudAndTrimTogetherWithoutReframingOrMovingTheTabs()
     {
-        outside = false;
         Root world = modern(), back = root(ToplevelPreEoc.HUD_CONTAINER_BACK);
         Root front = root(ToplevelPreEoc.HUD_CONTAINER_FRONT), tracker = root(ToplevelPreEoc.VIEWPORT_TRACKER_FRONT);
         Frame f = layout.update();
@@ -229,7 +187,6 @@ public class OutsideLayoutTest
 
     @Test public void modernBankRepairsEachClippingParentWithoutResizingTheGame()
     {
-        outside = false;
         Root world = modern();
         minimize();
         root(ToplevelPreEoc.VIEWPORT_TRACKER_FRONT);
@@ -261,7 +218,6 @@ public class OutsideLayoutTest
 
     @Test public void promptsDialogueAndIncompleteChatKeepTheStandardArea()
     {
-        outside = false;
         Root world = modern();
         minimize();
         layout.update();
@@ -291,7 +247,6 @@ public class OutsideLayoutTest
 
     @Test public void modernTransparentChatExtendsTheWorldButKeepsMessagesAndInput()
     {
-        outside = false;
         Root world = modern(), front = root(ToplevelPreEoc.HUD_CONTAINER_FRONT);
         Root back = root(ToplevelPreEoc.HUD_CONTAINER_BACK);
         Root chat = root(ToplevelPreEoc.CHAT_CONTAINER), buttons = root(Chatbox.CONTROLS);
@@ -345,19 +300,19 @@ public class OutsideLayoutTest
         verify(client, never()).setVarcIntValue(anyInt(), anyInt());
     }
 
-    @Test public void switchingToClearViewOrDisablingReleasesTheExpandedScene()
+    @Test public void switchingToNativeOrDisablingReleasesTheExpandedScene()
     {
         Root world = modern();
         minimize();
-        outside = false;
         layout.update();
         size(world, 558, 515);
-        outside = true;
+        style = OuterFrameConfig.FrameStyle.NATIVE;
         layout.invalidate();
         layout.update();
         assertFalse(layout.tallScene());
-        size(world, 1148, 755);
-        outside = false;
+        assertEquals(1, world.wm);
+        assertEquals(1, world.hm);
+        style = OuterFrameConfig.FrameStyle.FIXED_STYLE;
         layout.invalidate();
         layout.update();
         size(world, 558, 515);
@@ -384,7 +339,7 @@ public class OutsideLayoutTest
     {
         modern();
         checkControls(layout.update());
-        outside = false;
+        style = OuterFrameConfig.FrameStyle.NATIVE;
         layout.invalidate();
         checkControls(layout.update());
     }

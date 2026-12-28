@@ -5,10 +5,10 @@
 ## 0.8.0
 
 - Reframe now works in **Resizable Modern** as well as Resizable Classic.
-- Choose a **Frame style** in either layout. **Native** keeps the usual layout, **Clear View** pushes the minimap, inventory and chat out of your game, and **Fixed-style** looks like Fixed Mode.
-- Set the width and height of your game with **Game size** in Native and Clear View.
+- Choose a **Frame style** in either layout. **Native** keeps the usual layout and **Fixed-style** looks like Fixed Mode.
+- Set the width and height of your game with **Game size** in Native.
 - Transparent chat in Classic Fixed-style can now always be minimized. Click the active tab.
-- **Stone backdrop** puts stone behind the minimap, inventory and chat in Clear View and Modern Fixed-style. It’s on for new installs and off if you’re updating.
+- **Stone backdrop** puts stone behind the minimap, inventory and chat in Modern Fixed-style. It’s on for new installs and off if you’re updating.
 - Settings are grouped into **Frame Settings** and **Position & Appearance**. Game size defaults to 1024 × 673.
 - **Classic scale** is now called **Game scale**, and **Custom** is now **Custom scale**. Your scale, offsets, background, bank and chat settings carry over, and Classic looks the same as before.
 - If you switch to Modern, Reframe now applies Fixed-style there too. **Game scale** no longer has an **Off** option. If you used it, you start in **Native**.

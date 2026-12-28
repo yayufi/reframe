@@ -2,9 +2,9 @@
 
 ## 0.8.0 verification notes
 
-The clean build passed 448 tests against RuneLite 1.13.10. They cover all three frame styles in Resizable Classic and Resizable Modern.
+The clean build passed 443 tests against RuneLite 1.13.10. They cover both frame styles in Resizable Classic and Resizable Modern.
 
-In simulation, Classic Fixed-style matches 0.7.0 with random banking, resizing, chat and settings changes. The only difference is that transparent chat can be minimized. Modern Fixed-style keeps the same outer frame and gives the game more room. A second run of 48,000 frames switched between every style and both layouts on game revisions 243 and 250, and every reset was repaired before the next input cycle.
+In simulation, Classic Fixed-style matches 0.7.0 with random banking, resizing, chat and settings changes. The only difference is that transparent chat can be minimized. Modern Fixed-style is 12 pixels taller and gives the game more room. A second run of 48,000 frames switched between every style and both layouts on game revisions 243 and 250, and every reset was repaired before the next input cycle.
 
 Saved profiles were checked with every scale, including Custom and Auto. They open in Fixed-style with the scale unchanged. Profiles that used the retired Off scale open in Native. These checks do not test a live game session.
 

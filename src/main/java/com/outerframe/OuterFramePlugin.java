@@ -102,11 +102,11 @@ public class OuterFramePlugin extends Plugin
         }
         // Older profiles can predate the backdrop setting. Check before seeding the dropdowns.
         String group = OuterFrameConfig.GROUP;
-        if (manager.getConfiguration(group, "clearViewPanel") == null)
+        if (manager.getConfiguration(group, OuterFrameConfig.STONE_BACKDROP) == null)
         {
             boolean fresh = manager.getConfiguration(group, "preset") == null
                 && manager.getConfiguration(group, OuterFrameConfig.FRAME_STYLE) == null;
-            manager.setConfiguration(group, "clearViewPanel", Boolean.toString(fresh));
+            manager.setConfiguration(group, OuterFrameConfig.STONE_BACKDROP, Boolean.toString(fresh));
         }
         migrateDock(manager);
         migrateLocalMap(manager);
@@ -122,7 +122,9 @@ public class OuterFramePlugin extends Plugin
         // Read this before populating a new profile's first preset. Earlier versions only had Fixed-style.
         // The retired Off scale kept the game's own layout, so those profiles move to Native.
         String scale = manager.getConfiguration(OuterFrameConfig.GROUP, "preset");
-        FrameStyle style = scale == null || "OFF".equals(scale) ? FrameStyle.NATIVE : FrameStyle.FIXED_STYLE;
+        // A saved style that this version doesn't have also moves to Native.
+        boolean styled = manager.getConfiguration(OuterFrameConfig.GROUP, OuterFrameConfig.FRAME_STYLE) != null;
+        FrameStyle style = styled || scale == null || "OFF".equals(scale) ? FrameStyle.NATIVE : FrameStyle.FIXED_STYLE;
         ensureDropdown(manager, OuterFrameConfig.FRAME_STYLE, style, FrameStyle.values());
         ensureDropdown(manager, "preset", defaults.preset(), OuterFrameConfig.Preset.values());
         ensureDropdown(manager, OuterFrameConfig.BACKGROUND, defaults.background(), OuterFrameConfig.Background.values());
@@ -325,7 +327,7 @@ public class OuterFramePlugin extends Plugin
                 refreshMap();
             }
             boolean framing = OuterFrameConfig.FRAME_STYLE.equals(key) || "gameSize".equals(key)
-                || "keepClassicRatio".equals(key) || "clearViewPanel".equals(key);
+                || "keepClassicRatio".equals(key) || OuterFrameConfig.STONE_BACKDROP.equals(key);
             if (!placement && !visibility && !framing
                 && !"preset".equals(key) && !"percent".equals(key)
                 && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key)

@@ -201,7 +201,7 @@ final class ClassicLayout
             game = new RootBounds(root);
             if (target.outsideHud)
             {
-                outside = new OutsideHud(vp, hud == Hud.MODERN, fixedStyle() ? new BankLayout(client, true) : null);
+                outside = new OutsideHud(client, vp);
             }
         }
         // Clientscripts set some HUD trackers to absolute sizes. Re-run the game's own
@@ -290,7 +290,7 @@ final class ClassicLayout
                 {
                     if (prevOutside != null)
                     {
-                        if (prevOutside.bank != null) prevOutside.bank.release(frameLive);
+                        prevOutside.bank.release(frameLive);
                         prevOutside.release(client, frameLive);
                     }
                     else if (fixedClassic()) panels.release(frameLive);
