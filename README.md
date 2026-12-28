@@ -2,8 +2,6 @@
 
 Extra space for your overlays, in sight and out of the way.
 
-**Future-proof.** Reframe uses the game's own interface and resizing.
-
 <p><img src="docs/Native.webp" alt="Fixed-style on an Espresso background, cooking by the water, with overlays above the game and on both sides" width="760"><br>
 <em>Reframe works in both Resizable modes, Modern and Classic.</em></p>
 
