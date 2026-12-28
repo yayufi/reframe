@@ -240,8 +240,6 @@ public interface OuterFrameConfig extends Config
         LARGE("175%", 175),
         DOUBLE("200%", 200),
         XL("250%", 250),
-        TRIPLE("300%", 300),
-        QUAD("400%", 400),
         CUSTOM("Custom", -1),
         AUTO("Auto", 0);
 

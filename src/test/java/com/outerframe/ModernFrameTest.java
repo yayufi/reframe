@@ -66,7 +66,7 @@ public class ModernFrameTest
     {
         Frame medium = FrameFitTest.fitModern(view, view, config);
         assertEquals(1148, medium.width);
-        config.size = Preset.QUAD;
+        config.size = Preset.XL;
         for (Dimension small : new Dimension[]{new Dimension(1152, 810), new Dimension(900, 600)})
         {
             Frame frame = FrameFitTest.fitModern(small, small, config);

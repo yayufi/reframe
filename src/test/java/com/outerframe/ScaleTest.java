@@ -22,7 +22,7 @@ public class ScaleTest
         assertEquals(150, ScalePlan.fit(0, 1647, 1008));
         assertEquals(175, ScalePlan.fit(0, 1920, 1080));
         assertEquals(200, ScalePlan.fit(0, 2560, 1440));
-        assertEquals(300, ScalePlan.fit(0, 3840, 2160));
+        assertEquals(250, ScalePlan.fit(0, 3840, 2160));
         assertEquals(100, ScalePlan.fit(0, 1010, 590));
         assertEquals(118, ScalePlan.fit(118, 1647, 1008));
         assertEquals(200, ScalePlan.fit(300, 1647, 1008));
@@ -74,7 +74,7 @@ public class ScaleTest
         for (OuterFrameConfig.Snap edge : new OuterFrameConfig.Snap[]{OuterFrameConfig.Snap.TOP, OuterFrameConfig.Snap.BOTTOM})
         {
             // Canvas width and height, then Auto percentages with and without a pinned map.
-            for (int[] sample : new int[][]{{1647, 1008, 125, 150}, {2560, 1440, 175, 200}, {3840, 2160, 250, 300}})
+            for (int[] sample : new int[][]{{1647, 1008, 125, 150}, {2560, 1440, 175, 200}, {3840, 2160, 250, 250}})
             {
                 int w = sample[0], h = sample[1], gap = 15;
                 int auto = ScalePlan.fit(0, w, h, true, edge, gap);

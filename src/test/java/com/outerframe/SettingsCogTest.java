@@ -252,7 +252,7 @@ public class SettingsCogTest
             int last = scale.getItemCount() - 1;
             assertEquals(OuterFrameConfig.Preset.CUSTOM, scale.getItemAt(last - 1));
             assertEquals(OuterFrameConfig.Preset.AUTO, scale.getItemAt(last));
-            assertEquals(List.of("100% (native)", "110%", "118%", "125%", "150%", "175%", "200%", "250%", "300%", "400%", "Custom", "Auto"),
+            assertEquals(List.of("100% (native)", "110%", "118%", "125%", "150%", "175%", "200%", "250%", "Custom", "Auto"),
                 Arrays.stream(OuterFrameConfig.Preset.values()).map(Object::toString).collect(Collectors.toList()));
             if (n == 0)
             {
@@ -431,20 +431,44 @@ public class SettingsCogTest
     }
 
     @Test
-    public void savedQuadPresetAndCustomPercentageStayIndependent() throws Exception
+    public void retiredLargeScalesKeepTheirSizeUnderCustom() throws Exception
+    {
+        for (String[] old : new String[][]{{"TRIPLE", "300"}, {"QUAD", "400"}})
+        {
+            ConfigManager manager = newProfile();
+            manager.setConfiguration(GROUP, "preset", old[0]);
+            manager.setConfiguration(GROUP, "percent", "117");
+            OuterFramePlugin plugin = new OuterFramePlugin();
+            for (int start = 0; start < 2; start++)
+            {
+                OuterFrameConfig config = plugin.provideConfig(manager);
+                manager.setDefaultConfiguration(config, false);
+                assertEquals(OuterFrameConfig.FrameStyle.FIXED_STYLE, config.frameStyle());
+                assertEquals("CUSTOM", manager.getConfiguration(GROUP, "preset"));
+                assertEquals(old[1], manager.getConfiguration(GROUP, "percent"));
+                assertEquals(Integer.parseInt(old[1]), ScalePlan.request(config));
+            }
+            // A size picked afterwards stays.
+            manager.setConfiguration(GROUP, "preset", "XL");
+            assertEquals(250, ScalePlan.request(plugin.provideConfig(manager)));
+        }
+    }
+
+    @Test
+    public void savedLargestPresetAndCustomPercentageStayIndependent() throws Exception
     {
         ConfigManager manager = newProfile();
-        manager.setConfiguration(GROUP, "preset", "QUAD");
+        manager.setConfiguration(GROUP, "preset", "XL");
         manager.setConfiguration(GROUP, "percent", "117");
         OuterFrameConfig config = new OuterFramePlugin().provideConfig(manager);
         manager.setDefaultConfiguration(config, false);
-        assertEquals(OuterFrameConfig.Preset.QUAD, config.preset());
-        assertEquals(400, ScalePlan.request(config));
+        assertEquals(OuterFrameConfig.Preset.XL, config.preset());
+        assertEquals(250, ScalePlan.request(config));
         assertEquals(117, config.percent());
         manager.setConfiguration(GROUP, "preset", "CUSTOM");
         assertEquals(117, ScalePlan.request(config));
-        manager.setConfiguration(GROUP, "preset", "QUAD");
-        assertEquals(400, ScalePlan.request(config));
+        manager.setConfiguration(GROUP, "preset", "XL");
+        assertEquals(250, ScalePlan.request(config));
         assertEquals("117", manager.getConfiguration(GROUP, "percent"));
     }
 

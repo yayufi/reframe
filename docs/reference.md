@@ -18,7 +18,7 @@
 
 **Panel positions.** In Fixed-style the minimap sits above the inventory and chat sits below the scene. The bank and other game windows stay clear of chat and the inventory. RuneLite handles your saved positions and Alt-dragging within the game frame. **Alt + right-click** a moved widget to reset it. Green snap targets are shared between overlays and can appear outside the frame.
 
-The Fixed-style frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. Choose **Frame Settings → Game scale** to scale the entire frame. For a scale of your own from 100% to 400%, choose **Custom** and enter the percentage below. **Auto** picks the largest preset that leaves room for the margins. Your Native dimensions stay as they are. In Fixed-style, Reframe temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
+The Fixed-style frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. Choose **Frame Settings → Game scale** to scale the entire frame. For a scale of your own from 100% to 400%, choose **Custom** and enter the percentage below. **Auto** picks the largest preset that leaves room for the margins, up to 250%. Your Native dimensions stay as they are. In Fixed-style, Reframe temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
 
 **Background.** Under **Position & Appearance**, choose **Black**, **Espresso**, **Walnut** or **Sand**. **Espresso** is the default. Choose **Black** for the original appearance. Changing the background keeps the frame in place.
 

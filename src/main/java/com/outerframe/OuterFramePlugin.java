@@ -117,6 +117,12 @@ public class OuterFramePlugin extends Plugin
         boolean styled = manager.getConfiguration(OuterFrameConfig.GROUP, OuterFrameConfig.FRAME_STYLE) != null;
         FrameStyle style = styled || scale == null || "OFF".equals(scale) ? FrameStyle.NATIVE : FrameStyle.FIXED_STYLE;
         ensureDropdown(manager, OuterFrameConfig.FRAME_STYLE, style, FrameStyle.values());
+        // The menu now ends at 250%. Larger saved sizes stay the same under Custom.
+        if ("TRIPLE".equals(scale) || "QUAD".equals(scale))
+        {
+            manager.setConfiguration(OuterFrameConfig.GROUP, "percent", "TRIPLE".equals(scale) ? "300" : "400");
+            manager.setConfiguration(OuterFrameConfig.GROUP, "preset", OuterFrameConfig.Preset.CUSTOM.name());
+        }
         ensureDropdown(manager, "preset", defaults.preset(), OuterFrameConfig.Preset.values());
         ensureDropdown(manager, OuterFrameConfig.BACKGROUND, defaults.background(), OuterFrameConfig.Background.values());
         ensureDropdown(manager, "mapSizing", defaults.mapSizing(), OuterFrameConfig.MapSizing.values());
