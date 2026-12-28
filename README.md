@@ -43,11 +43,9 @@ The **Large bank** option automatically minimizes chat for fixed-style enjoyers.
 
 <p><img src="docs/Large-bank.webp" alt="Large bank with chat minimized and extra rows visible" width="760"></p>
 
-## Feedback and support
+## Feedback
 
 Found a bug, have an idea or want Reframe to support your plugin? Message **yayufi** on Discord or **Yayufi** in game.
-
-Enjoying Reframe? [Support the project](https://ko-fi.com/yayufi).
 
 ## Development
 

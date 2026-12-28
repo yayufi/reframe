@@ -43,8 +43,8 @@ import net.runelite.client.ui.overlay.OverlayManager;
     internalName = "reframe",
     description = "Extra space for overlays in Classic and Modern.",
     tags = {
-        "fixed", "mode", "classic", "modern", "hybrid", "ui", "hud", "viewport", "view", "center", "centre",
-        "margins", "overlay", "overlays", "infobox", "letterbox", "layout", "compact", "resize",
+        "fixed", "mode", "classic", "modern", "ui", "hud", "viewport", "view", "center", "centre",
+        "margins", "overlay", "overlays", "layout", "resize",
         "resizable", "outerframe"
     }
 )
