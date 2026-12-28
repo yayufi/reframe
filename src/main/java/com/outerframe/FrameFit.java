@@ -9,6 +9,8 @@ import net.runelite.api.Constants;
 final class FrameFit
 {
     private static final int W = Constants.GAME_FIXED_WIDTH, H = Constants.GAME_FIXED_HEIGHT;
+    // Modern's minimap, inventory and tabs stack to 515 pixels, 12 more than Classic's.
+    static final int MODERN_HEIGHT = H + 12;
     // The widest column of controls, the Classic inventory and its tabs.
     static final int CONTROLS = 249 + SceneClip.EDGE;
     // The scene ends right beside Modern's inventory. Clear View has the same edges in Classic
@@ -26,8 +28,8 @@ final class FrameFit
         {
             if (!modern) return Frame.fit(cw, ch, config.dx(), config.dy());
             if (cw < W || ch < H) return null;
-            // The same outer size as Classic.
-            return place(canvas, config, W, H, Mode.MODERN, SIDE, Frame.CHAT);
+            // A window too short for the full height keeps the frame, and the game overlaps its own panels.
+            return place(canvas, config, W, Math.min(ch, MODERN_HEIGHT), Mode.MODERN, SIDE, Frame.CHAT);
         }
         if (cw < W || ch < H || view.width <= 0 || view.height <= 0) return null;
 

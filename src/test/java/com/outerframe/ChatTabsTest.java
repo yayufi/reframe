@@ -283,12 +283,12 @@ public class ChatTabsTest
         add(ToplevelPreEoc.HUD_CONTAINER_FRONT, new Root(false).widget);
         container.w = 519;
         container.h = 165;
-        container.y = 362;
+        container.y = 374;
         container.wm = container.hm = 0;
         container.widget.revalidate();
         add(ToplevelPreEoc.CHAT_CONTAINER, container.widget);
         modal.w = 516;
-        modal.h = 335;
+        modal.h = 347;
         modal.wm = modal.hm = 0;
         modal.widget.revalidate();
         add(ToplevelPreEoc.MAINMODAL, modal.widget);
@@ -304,35 +304,35 @@ public class ChatTabsTest
         bus.post(new BeforeRender());
         bus.post(new BeforeRender());
         assertEquals(513, modal.width);
-        assertEquals(477, modal.height);
-        assertEquals(477, client.getWidget(Bankmain.INFINITE).getHeight());
-        assertEquals(477, client.getWidget(ToplevelPreEoc.HUD_CONTAINER_FRONT).getHeight());
-        assertEquals(335, client.getWidget(ToplevelPreEoc.VIEWPORT).getHeight());
+        assertEquals(489, modal.height);
+        assertEquals(489, client.getWidget(Bankmain.INFINITE).getHeight());
+        assertEquals(489, client.getWidget(ToplevelPreEoc.HUD_CONTAINER_FRONT).getHeight());
+        assertEquals(347, client.getWidget(ToplevelPreEoc.VIEWPORT).getHeight());
         assertEquals(23, container.height);
-        assertEquals(480, container.top);
+        assertEquals(492, container.top);
         assertEquals(23, messages.top);
         assertEquals(0, client.getWidget(Chatbox.CONTROLS).getRelativeY());
         verify(client).runScript(839, Bankmain.UNIVERSE, Bankmain.INFINITE,
             Integer.MIN_VALUE, Integer.MIN_VALUE, Bankmain.SCROLLBAR, Bankmain.ITEMS);
         assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
         bus.post(new BeforeRender());
-        assertEquals(335, modal.height);
+        assertEquals(347, modal.height);
         assertEquals(165, container.height);
         assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
         bus.post(new BeforeRender());
-        assertEquals(477, modal.height);
+        assertEquals(489, modal.height);
         assertFalse(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
         nativeView(1);
         bus.post(new BeforeRender());
-        assertEquals(335, modal.height);
+        assertEquals(347, modal.height);
         assertTrue(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
         bus.post(new BeforeRender());
-        assertEquals(477, modal.height);
+        assertEquals(489, modal.height);
         add(Bankmain.UNIVERSE, null);
         bus.post(new BeforeRender());
-        assertEquals(335, modal.height);
+        assertEquals(347, modal.height);
         assertEquals(165, container.height);
-        assertEquals(362, container.top);
+        assertEquals(374, container.top);
         assertFalse(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
         verify(client, never()).setVarcIntValue(anyInt(), anyInt());
         verify(messages.widget, never()).setHidden(anyBoolean());
@@ -346,14 +346,14 @@ public class ChatTabsTest
         when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(11);
         bus.post(new BeforeRender());
         assertEquals(165, container.height);
-        assertEquals(335, modal.height);
+        assertEquals(347, modal.height);
         when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(0);
         bus.post(new BeforeRender());
         assertEquals(23, container.height);
         largeBank = false;
         settingsChanged("largeBank");
         assertEquals(165, container.height);
-        assertEquals(335, modal.height);
+        assertEquals(347, modal.height);
         assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
         largeBank = true;
         settingsChanged("largeBank");
@@ -361,7 +361,7 @@ public class ChatTabsTest
         style = OuterFrameConfig.FrameStyle.CLEAR_VIEW;
         settingsChanged("frameStyle");
         assertEquals(165, container.height);
-        assertEquals(335, modal.height);
+        assertEquals(347, modal.height);
         assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
     }
 
@@ -373,22 +373,22 @@ public class ChatTabsTest
         add(Chatbox.MES_LAYER_HIDE, new Root(false).widget);
         Widget scene = client.getWidget(ToplevelPreEoc.VIEWPORT);
         bus.post(new BeforeRender());
-        assertEquals(503, scene.getHeight());
-        assertEquals(477, modal.height);
+        assertEquals(515, scene.getHeight());
+        assertEquals(489, modal.height);
         assertEquals(23, container.height);
         when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(11);
         bus.post(new BeforeRender());
-        assertEquals(335, scene.getHeight());
-        assertEquals(335, modal.height);
+        assertEquals(347, scene.getHeight());
+        assertEquals(347, modal.height);
         assertEquals(165, container.height);
         when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(0);
         bus.post(new BeforeRender());
-        assertEquals(477, modal.height);
+        assertEquals(489, modal.height);
         add(Bankmain.UNIVERSE, null);
         bus.post(new BeforeRender());
-        assertEquals(503, scene.getHeight());
+        assertEquals(515, scene.getHeight());
         assertEquals(165, container.height);
-        assertEquals(335, client.getWidget(ToplevelPreEoc.HUD_CONTAINER_FRONT).getHeight());
+        assertEquals(347, client.getWidget(ToplevelPreEoc.HUD_CONTAINER_FRONT).getHeight());
         verify(messages.widget, never()).setHidden(anyBoolean());
     }
 
@@ -397,19 +397,19 @@ public class ChatTabsTest
         Root container = modernBank();
         nativeView(1337);
         bus.post(new BeforeRender());
-        assertEquals(477, modal.height);
+        assertEquals(489, modal.height);
         assertEquals(165, container.height);
-        assertEquals(503, client.getWidget(ToplevelPreEoc.VIEWPORT).getHeight());
+        assertEquals(515, client.getWidget(ToplevelPreEoc.VIEWPORT).getHeight());
         when(messages.widget.isSelfHidden()).thenReturn(false);
         bus.post(new BeforeRender());
-        assertEquals(335, modal.height);
+        assertEquals(347, modal.height);
         when(messages.widget.isSelfHidden()).thenReturn(true);
         bus.post(new BeforeRender());
-        assertEquals(477, modal.height);
+        assertEquals(489, modal.height);
         assertFalse(blocked(Chatbox.CHAT_GAME, 1, MenuAction.CC_OP));
         nativeView(1);
         bus.post(new BeforeRender());
-        assertEquals(335, modal.height);
+        assertEquals(347, modal.height);
         add(Bankmain.UNIVERSE, null);
         bus.post(new BeforeRender());
         assertEquals(23, container.height);
@@ -427,15 +427,15 @@ public class ChatTabsTest
         when(bank.getOnLoadListener()).thenReturn(new Object[]{888});
         bus.post(new BeforeRender());
         assertEquals(165, container.height);
-        assertEquals(335, modal.height);
+        assertEquals(347, modal.height);
         when(bank.getOnLoadListener()).thenReturn(new Object[]{ScriptID.BANKMAIN_INIT});
         doThrow(new IllegalStateException("Missing script")).when(client).runScript(
             839, Bankmain.UNIVERSE, Bankmain.INFINITE, Integer.MIN_VALUE,
             Integer.MIN_VALUE, Bankmain.SCROLLBAR, Bankmain.ITEMS);
         bus.post(new BeforeRender());
         assertEquals(165, container.height);
-        assertEquals(335, modal.height);
-        assertEquals(335, client.getWidget(ToplevelPreEoc.HUD_CONTAINER_FRONT).getHeight());
+        assertEquals(347, modal.height);
+        assertEquals(347, client.getWidget(ToplevelPreEoc.HUD_CONTAINER_FRONT).getHeight());
         assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
     }
 

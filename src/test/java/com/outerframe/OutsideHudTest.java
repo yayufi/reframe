@@ -222,7 +222,7 @@ public class OutsideHudTest
             for (int x = 0; x < f.width; x++)
             {
                 int pixel = image.getRGB(f.x + x, f.y + y);
-                int edge = Math.max(x - f.sceneWidth, y - 335);
+                int edge = Math.max(x - f.sceneWidth, y - 347);
                 if (edge < 0) assertEquals(Color.MAGENTA.getRGB(), pixel);
                 else if (edge < 3) assertEquals(trim[edge], pixel);
                 else if (!fill) assertEquals(Background.WALNUT.color.getRGB(), pixel);
@@ -232,24 +232,39 @@ public class OutsideHudTest
         verify(client, never()).getWidgetSpriteOverrides();
     }
 
-    @Test public void fixedStyleHasTheSameSizeInClassicAndModern()
+    @Test public void fixedModernIsTwelvePixelsTallerSoTheInventoryFitsUnderTheMinimap()
     {
         config.fill = true;
-        for (Dimension screen : new Dimension[]{new Dimension(765, 503), new Dimension(770, 512),
-            new Dimension(997, 1360), VIEW, WIDE})
+        // The game's own minimap, inventory and two rows of tabs.
+        assertEquals(168 + 275 + 72, FrameFit.MODERN_HEIGHT);
+        for (Dimension screen : new Dimension[]{new Dimension(765, 515), new Dimension(997, 1360), VIEW, WIDE})
         {
-            Frame classic = FrameFitTest.fitFixed(screen, config, Mode.CLASSIC);
+            Rectangle classic = bounds(FrameFitTest.fitFixed(screen, config, Mode.CLASSIC));
             Frame modern = FrameFitTest.fitFixed(screen, config, Mode.MODERN);
-            assertEquals(new Dimension(765, 503), bounds(modern).getSize());
-            assertEquals(bounds(classic), bounds(modern));
-            assertFalse(classic.outsideHud);
+            assertEquals(new Dimension(765, 503), classic.getSize());
+            assertEquals(new Dimension(765, 515), bounds(modern).getSize());
+            assertEquals(classic.x, modern.x);
+            assertTrue(modern.outsideHud);
             assertTrue(modern.backdrop);
             // Modern's scene continues to the inventory instead of leaving a gap.
             assertEquals(558, modern.sceneWidth);
-            assertEquals(335, modern.sceneHeight(false));
-            assertEquals(503, modern.sceneHeight(true));
+            assertEquals(347, modern.sceneHeight(false));
+            assertEquals(515, modern.sceneHeight(true));
+        }
+    }
+
+    @Test public void shortWindowsKeepFixedModernAtTheHeightTheyHave()
+    {
+        config.fill = true;
+        for (int height = 503; height <= 515; height++)
+        {
+            Frame f = FrameFitTest.fitFixed(new Dimension(765, height), config, Mode.MODERN);
+            assertEquals(new Rectangle(0, 0, 765, height), bounds(f));
+            assertEquals(height - Frame.CHAT, f.sceneHeight(false));
+            assertEquals(height, f.sceneHeight(true));
         }
         assertNull(FrameFitTest.fitFixed(new Dimension(764, 600), config, Mode.MODERN));
+        assertNull(FrameFitTest.fitFixed(new Dimension(900, 502), config, Mode.MODERN));
     }
 
     @Test public void regularModernIgnoresTheClearViewFill()

@@ -10,6 +10,7 @@ import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
+import net.runelite.api.Constants;
 import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MessageNode;
@@ -510,7 +511,8 @@ public class OuterFramePlugin extends Plugin
                 if (host != null && host.getWidth() > 0 && host.getHeight() > 0)
                 {
                     current.request(ScalePlan.fit(requested, host.getWidth(), host.getHeight(),
-                        showPanel && map != null && map.enabled(), snap, mapGap));
+                        showPanel && map != null && map.enabled(), snap, mapGap,
+                        frame.mode == Mode.MODERN ? FrameFit.MODERN_HEIGHT : Constants.GAME_FIXED_HEIGHT));
                 }
             }
         }

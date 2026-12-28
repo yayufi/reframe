@@ -209,11 +209,11 @@ public class ModernLayoutTest
         assertTrue(layout.fixedStyle());
         assertEquals(Mode.MODERN, preview.mode);
         assertEquals(765, preview.width);
-        assertEquals(503, preview.height);
+        assertEquals(515, preview.height);
         assertTrue(preview.outsideHud);
         assertTrue(preview.backdrop);
         assertEquals(558, scene.width);
-        assertEquals(335, scene.height);
+        assertEquals(347, scene.height);
         verify(client, never()).getWidget(intThat(id -> id != ToplevelPreEoc.CONTROL
             && id != ToplevelPreEoc.GAMEFRAME && id != ToplevelPreEoc.VIEWPORT
             && id != ToplevelPreEoc.VIEWPORT_TRACKER_FRONT && id != ToplevelPreEoc.VIEWPORT_TRACKER_BACK
@@ -232,7 +232,7 @@ public class ModernLayoutTest
         assertEquals(765, fixed.width);
         assertEquals(503, fixed.height);
         assertEquals(preview.x, fixed.x);
-        assertEquals(preview.y, fixed.y);
+        assertEquals(preview.y + 6, fixed.y);
         assertNotEquals(61, mask.sprite);
         assertNotEquals(62, side.sprite);
         style = OuterFrameConfig.FrameStyle.NATIVE;

@@ -165,9 +165,9 @@ public class FrameModesTest
         when(client.getCanvasHeight()).thenReturn(720);
         render();
         assertEquals(765, game.width);
-        assertEquals(503, game.height);
+        assertEquals(515, game.height);
         assertEquals(558, world.width);
-        assertEquals(335, world.height);
+        assertEquals(347, world.height);
         verify(config, atLeastOnce()).largeBank();
         verify(config, never()).allowChatMinimization();
         when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.CLEAR_VIEW);
@@ -179,6 +179,46 @@ public class FrameModesTest
         assertEquals(1, world.hm);
         verify(client, times(2)).setScalingFactor(anyInt());
         verify(client, never()).setStretchedEnabled(anyBoolean());
+    }
+
+    @Test public void switchingLayoutsInAShortWindowRescalesForTheTallerModernFrame() throws Exception
+    {
+        Canvas canvas = new Canvas();
+        Container host = new Container();
+        host.setSize(1920, 1010);
+        canvas.setSize(host.getSize());
+        host.add(canvas);
+        when(client.getCanvas()).thenReturn(canvas);
+        when(client.isStretchedEnabled()).thenReturn(true);
+        when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CUSTOM);
+        when(config.percent()).thenReturn(200);
+        when(client.getCanvasWidth()).thenReturn(960);
+        when(client.getCanvasHeight()).thenReturn(505);
+        change("preset");
+        assertEquals(503, scene.game.height);
+        verify(client).setScalingFactor(100);
+        LayoutTest.Root game = new LayoutTest.Root(false), control = new LayoutTest.Root(true);
+        LayoutTest.Root viewport = new LayoutTest.Root(false);
+        when(client.getWidget(InterfaceID.ToplevelPreEoc.GAMEFRAME)).thenReturn(game.widget);
+        when(client.getWidget(InterfaceID.ToplevelPreEoc.CONTROL)).thenReturn(control.widget);
+        when(client.getWidget(InterfaceID.ToplevelPreEoc.VIEWPORT)).thenReturn(viewport.widget);
+        when(viewport.widget.getParentId()).thenReturn(InterfaceID.ToplevelPreEoc.GAMEFRAME);
+        when(control.widget.getOnLoadListener()).thenReturn(new Object[]{901, -2147483645, 1131});
+        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
+        // Classic's canvas is still up for one render, so the frame uses the height it has.
+        render();
+        assertEquals(505, game.height);
+        verify(client).setScalingFactor(96);
+        when(client.getCanvasWidth()).thenReturn(979);
+        when(client.getCanvasHeight()).thenReturn(515);
+        render();
+        assertEquals(515, game.height);
+        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_OSRS_STRETCH);
+        render();
+        assertEquals(503, scene.game.height);
+        verify(client, times(2)).setScalingFactor(100);
+        verify(client, times(3)).setScalingFactor(anyInt());
     }
 
     @Test public void clearViewPanelTogglePreservesThePlayableAreaInBothLayouts() throws Exception

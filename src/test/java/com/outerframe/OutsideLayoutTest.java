@@ -117,10 +117,10 @@ public class OutsideLayoutTest
         Frame fixed = layout.update();
         assertTrue(fixed.outsideHud);
         assertEquals(765, fixed.width);
-        assertEquals(503, fixed.height);
-        size(vp, 558, 335);
-        size(layer, 558, 335);
-        size(front, 765, 503);
+        assertEquals(515, fixed.height);
+        size(vp, 558, 347);
+        size(layer, 558, 347);
+        size(front, 765, 515);
         verifyNoInteractions(side.widget, tabs.widget, other.widget);
         layout.release();
         assertEquals(1, vp.wm);
@@ -202,25 +202,25 @@ public class OutsideLayoutTest
         Root world = modern(), back = root(ToplevelPreEoc.HUD_CONTAINER_BACK);
         Root front = root(ToplevelPreEoc.HUD_CONTAINER_FRONT), tracker = root(ToplevelPreEoc.VIEWPORT_TRACKER_FRONT);
         Frame f = layout.update();
-        size(world, 558, 335);
-        checkTrim(f, 335);
+        size(world, 558, 347);
+        checkTrim(f, 347);
         minimize();
         for (int i = 0; i < 2; i++)
         {
             assertSame(f, layout.update());
             assertTrue(layout.tallScene());
-            size(world, 558, 503);
-            size(front, 513, 477);
-            size(back, 558, 503);
-            size(tracker, 765, 503);
+            size(world, 558, 515);
+            size(front, 513, 489);
+            size(back, 558, 515);
+            size(tracker, 765, 515);
         }
-        checkTrim(f, 503);
+        checkTrim(f, 515);
         checkControls(f);
         verify(world.widget, times(2)).revalidate();
         when(client.getVarcIntValue(VarClientID.CHAT_VIEW)).thenReturn(0);
         assertSame(f, layout.update());
-        size(world, 558, 335);
-        checkTrim(f, 335);
+        size(world, 558, 347);
+        checkTrim(f, 347);
         verify(client).runScript(904, ToplevelPreEoc.CONTROL, 1131);
         verify(client, never()).setVarcIntValue(anyInt(), anyInt());
         verify(client.getWidget(Chatbox.CONTROLS), never()).revalidate();
@@ -248,8 +248,8 @@ public class OutsideLayoutTest
         {
             reset.height = 169;
             assertSame(f, layout.repairAfterTick());
-            size(reset, 513, 477);
-            size(world, 558, 503);
+            size(reset, 513, 489);
+            size(world, 558, 515);
             assertTrue(layout.expanded());
             assertSame(f, layout.repairAfterTick());
         }
@@ -265,28 +265,28 @@ public class OutsideLayoutTest
         Root world = modern();
         minimize();
         layout.update();
-        size(world, 558, 503);
+        size(world, 558, 515);
         when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(1);
         layout.update();
-        size(world, 558, 335);
+        size(world, 558, 347);
         when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(0);
         when(client.getWidget(Chatbox.MES_LAYER).isSelfHidden()).thenReturn(false);
         layout.update();
-        size(world, 558, 335);
+        size(world, 558, 347);
         when(client.getWidget(Chatbox.MES_LAYER).isSelfHidden()).thenReturn(true);
         when(client.getWidget(Chatbox.CHATAREA).isSelfHidden()).thenReturn(false);
         layout.update();
-        size(world, 558, 335);
+        size(world, 558, 347);
         when(client.getVarbitValue(VarbitID.CHATBOX_TRANSPARENCY)).thenReturn(1);
         when(client.getVarcIntValue(VarClientID.CHAT_VIEW)).thenReturn(0);
         layout.update();
-        size(world, 558, 335);
+        size(world, 558, 347);
         minimize();
         layout.update();
-        size(world, 558, 503);
+        size(world, 558, 515);
         when(client.getWidget(Chatbox.CONTROLS)).thenReturn(null);
         layout.update();
-        size(world, 558, 335);
+        size(world, 558, 347);
     }
 
     @Test public void modernTransparentChatExtendsTheWorldButKeepsMessagesAndInput()
@@ -299,7 +299,7 @@ public class OutsideLayoutTest
         Root prompt = root(Chatbox.MES_LAYER), normal = root(Chatbox.MES_LAYER_HIDE);
         when(prompt.widget.isSelfHidden()).thenReturn(true);
         Frame f = layout.update();
-        size(world, 558, 335);
+        size(world, 558, 347);
         when(client.getVarbitValue(VarbitID.CHATBOX_TRANSPARENCY)).thenReturn(1);
         for (int clicks : new int[]{0, 1})
         {
@@ -307,33 +307,33 @@ public class OutsideLayoutTest
             assertSame(f, layout.update());
             front.height = 169;
             assertSame(f, layout.repairAfterTick());
-            size(world, 558, 503);
-            size(back, 558, 503);
-            size(front, 558, 335);
-            checkTrim(f, 503);
+            size(world, 558, 515);
+            size(back, 558, 515);
+            size(front, 558, 347);
+            checkTrim(f, 515);
             checkControls(f);
         }
         when(client.getVarcIntValue(VarClientID.CRM_OVERLAY_ACTIVE)).thenReturn(1);
         layout.update();
-        size(world, 558, 335);
+        size(world, 558, 347);
         when(client.getVarcIntValue(VarClientID.CRM_OVERLAY_ACTIVE)).thenReturn(0);
         when(display.widget.isHidden()).thenReturn(true);
         layout.update();
-        size(world, 558, 335);
+        size(world, 558, 347);
         when(display.widget.isHidden()).thenReturn(false);
         when(normal.widget.isSelfHidden()).thenReturn(true);
         layout.update();
-        size(world, 558, 335);
+        size(world, 558, 347);
         when(normal.widget.isSelfHidden()).thenReturn(false);
         when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(1);
         layout.update();
-        size(world, 558, 335);
+        size(world, 558, 347);
         when(client.getVarcIntValue(VarClientID.MESLAYERMODE)).thenReturn(0);
         layout.update();
-        size(world, 558, 503);
+        size(world, 558, 515);
         when(client.getVarbitValue(VarbitID.CHATBOX_TRANSPARENCY)).thenReturn(0);
         layout.update();
-        size(world, 558, 335);
+        size(world, 558, 347);
         for (Root slot : new Root[]{messages, chat, buttons})
         {
             verify(slot.widget, never()).setHidden(anyBoolean());
@@ -351,7 +351,7 @@ public class OutsideLayoutTest
         minimize();
         outside = false;
         layout.update();
-        size(world, 558, 503);
+        size(world, 558, 515);
         outside = true;
         layout.invalidate();
         layout.update();
@@ -360,7 +360,7 @@ public class OutsideLayoutTest
         outside = false;
         layout.invalidate();
         layout.update();
-        size(world, 558, 503);
+        size(world, 558, 515);
         layout.release();
         assertFalse(layout.tallScene());
         assertEquals(1, world.hm);

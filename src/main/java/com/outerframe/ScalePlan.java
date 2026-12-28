@@ -3,7 +3,7 @@ package com.outerframe;
 import com.outerframe.atlas.MapPlacement;
 import net.runelite.api.Constants;
 
-/** Total magnification, in percent. The outer game frame has exactly one logical size. */
+/** Total magnification, in percent. Each layout's outer game frame has one logical size. */
 final class ScalePlan
 {
     private static final int W = Constants.GAME_FIXED_WIDTH;
@@ -40,6 +40,12 @@ final class ScalePlan
     static int fit(int requested, int availableWidth, int availableHeight, boolean pinnedMap,
         OuterFrameConfig.Snap snap, int gap)
     {
+        return fit(requested, availableWidth, availableHeight, pinnedMap, snap, gap, H);
+    }
+
+    static int fit(int requested, int availableWidth, int availableHeight, boolean pinnedMap,
+        OuterFrameConfig.Snap snap, int gap, int frameHeight)
+    {
         if (requested == 0)
         {
             // Both side panels and both horizontal margins, at zero offsets.
@@ -47,9 +53,9 @@ final class ScalePlan
             for (OuterFrameConfig.Preset p : PRESETS)
             {
                 if (p.percent > best && fits(availableWidth, availableHeight,
-                    W + 2 * SIDE, H + 2 * END, p.percent)
+                    W + 2 * SIDE, frameHeight + 2 * END, p.percent)
                     && (!pinnedMap || MapPlacement.hasRoom(availableWidth, availableHeight,
-                        W, H, 1.0 + (p.percent - 100) / 100.0, snap, gap)))
+                        W, frameHeight, 1.0 + (p.percent - 100) / 100.0, snap, gap)))
                 {
                     best = p.percent;
                 }
@@ -58,9 +64,9 @@ final class ScalePlan
         }
         // Scale both axes together. Leave the preference intact when a sidebar opens.
         int capped = (int) Math.min(requested,
-            Math.min(100L * availableWidth / W, 100L * availableHeight / H));
+            Math.min(100L * availableWidth / W, 100L * availableHeight / frameHeight));
         // RuneLite truncates the logical canvas, including floating point round-off.
-        if (capped > 100 && !fits(availableWidth, availableHeight, W, H, capped))
+        if (capped > 100 && !fits(availableWidth, availableHeight, W, frameHeight, capped))
         {
             capped--;
         }
