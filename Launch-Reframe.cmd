@@ -25,8 +25,8 @@ echo Reframe checks the game interface before applying the layout.
 echo Select Resizable - Classic Layout or Resizable - Modern Layout in game.
 echo Frame style offers Native, Clear View and Fixed-style in both layouts.
 echo Disable Letterbox and Fixed Resizable Hybrid.
-echo Fixed-style with Game scale - Off restores the original game layout.
-echo General Settings - Background offers Black, Espresso (default), Walnut and Sand.
+echo Select a Resizable layout in game. Fixed mode is not supported.
+echo Position ^& Appearance - Background offers Black, Espresso (default), Walnut and Sand.
 echo Wide chat is automatic. Large bank is on by default.
 echo Click a chat tab while banking to show chat. Click the same tab to expand the bank again.
 echo Minimizable chat is off by default. Transparent chat can always be minimized.

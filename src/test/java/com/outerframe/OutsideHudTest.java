@@ -254,7 +254,7 @@ public class OutsideHudTest
 
     @Test public void regularModernIgnoresTheClearViewFill()
     {
-        assertFalse(new OuterFrameConfig() {}.clearViewPanel());
+        assertTrue(new OuterFrameConfig() {}.clearViewPanel());
         config.fill = true;
         Frame f = FrameFitTest.fitModern(VIEW, VIEW, config);
         assertFalse(f.outsideHud);

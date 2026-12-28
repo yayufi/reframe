@@ -4,7 +4,7 @@
 
 ## Layout
 
-**Switching layouts.** Classic and Modern share the same settings. New profiles start in **Native** at 765 × 503. Profiles from earlier versions start in **Fixed-style** at their saved scale. The game’s own **Fixed Mode** is left alone.
+**Switching layouts.** Classic and Modern share the same settings. New profiles start in **Native** at 1024 × 673. Profiles from earlier versions start in **Fixed-style** at their saved scale. The game’s own **Fixed Mode** is left alone.
 
 **Frame style.** Native keeps the usual layout. **Clear View** moves the minimap, inventory and chat to the edges of the 3D view. RuneLite’s Stretched Mode controls interface scaling in both styles. **Fixed-style** scales the whole frame. Modern keeps its native controls.
 
@@ -12,15 +12,15 @@
 
 **Keep classic ratio** starts off. Enter a width and height, then press Enter or Tab. Turn it on to calculate the game height from the width at the classic 765 × 503 ratio. The height box keeps your custom value. Uncheck the option to use that height again.
 
-**Turn off the frame.** Choose **Fixed-style** and set **Game scale** to **Off** to restore the original game layout without resetting your other settings.
+**Turn off the frame.** Turn off Reframe in RuneLite’s plugin list to restore the original game layout without resetting your other settings.
 
 **Compact game.** Choose **Fixed-style** in Reframe and **Resizable - Classic Layout** in game. For the classic appearance, turn off **Transparent Chatbox** and **Transparent Side Panel**. Open a chat tab if you previously minimized chat. Disable Letterbox, Fixed Resizable Hybrid and other plugins that move the same widgets. Start with Stretched Mode off.
 
-**Panel positions.** In Clear View and Fixed-style the minimap sits above the inventory and chat sits below the scene. In Clear View the scene ends beside Modern’s inventory, with the same edges in Classic. The minimap orbs and the top of chat hang slightly over it, and so does the edge of Classic’s inventory. In Modern, RuneLite’s Status Bars also hang over the edge of the scene. The bank and other game windows stay clear of chat and the inventory. **Stone backdrop** puts stone behind them in Clear View and Modern Fixed-style. It’s off by default. RuneLite handles your saved positions and Alt-dragging within the game frame. **Alt + right-click** a moved widget to reset it. Green snap targets are shared between overlays and can appear outside the frame.
+**Panel positions.** In Clear View and Fixed-style the minimap sits above the inventory and chat sits below the scene. In Clear View the scene ends beside Modern’s inventory, with the same edges in Classic. The minimap orbs and the top of chat hang slightly over it, and so does the edge of Classic’s inventory. In Modern, RuneLite’s Status Bars also hang over the edge of the scene. The bank and other game windows stay clear of chat and the inventory. **Stone backdrop** puts stone behind them in Clear View and Modern Fixed-style. It’s on by default for new profiles. RuneLite handles your saved positions and Alt-dragging within the game frame. **Alt + right-click** a moved widget to reset it. Green snap targets are shared between overlays and can appear outside the frame.
 
-The Classic Fixed-style frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. The frame is the same size in Modern, which keeps its own minimap, inventory and tabs. There the scene is 558 × 335 and ends beside the inventory. The minimap orbs hang slightly over it, and so do RuneLite’s Status Bars. Choose **Fixed-style Options → Game scale** to scale the entire frame. For a scale of your own from 100% to 400%, choose **Custom** and enter the percentage below. **Auto** picks the largest preset that leaves room for the margins. Your Native and Clear View dimensions stay as they are. In Fixed-style, Reframe temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
+The Classic Fixed-style frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. The frame is the same size in Modern, which keeps its own minimap, inventory and tabs. There the scene is 558 × 335 and ends beside the inventory. The minimap orbs hang slightly over it, and so do RuneLite’s Status Bars. Choose **Frame Settings → Game scale** to scale the entire frame. For a scale of your own from 100% to 400%, choose **Custom** and enter the percentage below. **Auto** picks the largest preset that leaves room for the margins. Your Native and Clear View dimensions stay as they are. In Fixed-style, Reframe temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
 
-**Background.** Under **General Settings**, choose **Black**, **Espresso**, **Walnut** or **Sand**. **Espresso** is the default. Choose **Black** for the original appearance. Changing the background keeps the frame in place.
+**Background.** Under **Position & Appearance**, choose **Black**, **Espresso**, **Walnut** or **Sand**. **Espresso** is the default. Choose **Black** for the original appearance. Changing the background keeps the frame in place.
 
 **Horizontal offset** and **Vertical offset** move the frame. Positive values move right or down. Reset both offsets to **0** to center the layout.
 

@@ -78,7 +78,6 @@ public class OuterFramePlugin extends Plugin
     private volatile OuterFrameConfig.Snap snap = OuterFrameConfig.Snap.BOTTOM;
     private volatile int mapGap;
     private volatile boolean showPanel;
-    private volatile boolean mapOnly;
     private volatile NativeScale scaling;
     private volatile int requested;
     private ClassicLayout layout;
@@ -100,6 +99,14 @@ public class OuterFramePlugin extends Plugin
         {
             manager.setConfiguration(OuterFrameConfig.GROUP, OuterFrameConfig.ALLOW_CHAT_MINIMIZATION, "true");
         }
+        // Older profiles can predate the backdrop setting. Check before seeding the dropdowns.
+        String group = OuterFrameConfig.GROUP;
+        if (manager.getConfiguration(group, "clearViewPanel") == null)
+        {
+            boolean fresh = manager.getConfiguration(group, "preset") == null
+                && manager.getConfiguration(group, OuterFrameConfig.FRAME_STYLE) == null;
+            manager.setConfiguration(group, "clearViewPanel", Boolean.toString(fresh));
+        }
         migrateDock(manager);
         migrateLocalMap(manager);
         ensureDropdownDefaults(manager);
@@ -112,8 +119,9 @@ public class OuterFramePlugin extends Plugin
     {
         OuterFrameConfig defaults = new OuterFrameConfig() {};
         // Read this before populating a new profile's first preset. Earlier versions only had Fixed-style.
-        FrameStyle style = manager.getConfiguration(OuterFrameConfig.GROUP, "preset") == null
-            ? defaults.frameStyle() : FrameStyle.FIXED_STYLE;
+        // The retired Off scale kept the game's own layout, so those profiles move to Native.
+        String scale = manager.getConfiguration(OuterFrameConfig.GROUP, "preset");
+        FrameStyle style = scale == null || "OFF".equals(scale) ? FrameStyle.NATIVE : FrameStyle.FIXED_STYLE;
         ensureDropdown(manager, OuterFrameConfig.FRAME_STYLE, style, FrameStyle.values());
         ensureDropdown(manager, "preset", defaults.preset(), OuterFrameConfig.Preset.values());
         ensureDropdown(manager, OuterFrameConfig.BACKGROUND, defaults.background(), OuterFrameConfig.Background.values());
@@ -180,7 +188,6 @@ public class OuterFramePlugin extends Plugin
         mapGap = config.mapGap();
         snap = OuterFrameConfig.Snap.from(config);
         showPanel = OuterFrameConfig.panelEnabled(config);
-        mapOnly = config.frameStyle() == FrameStyle.FIXED_STYLE && config.preset() == OuterFrameConfig.Preset.OFF;
     }
 
     private void invalidateLayout()
@@ -442,7 +449,7 @@ public class OuterFramePlugin extends Plugin
     @Subscribe(priority = -10)
     public void onPostClientTick(PostClientTick event)
     {
-        if (enabled && !mapOnly && frame != null && layout != null)
+        if (enabled && frame != null && layout != null)
         {
             frame = layout.repairAfterTick();
         }
@@ -461,7 +468,7 @@ public class OuterFramePlugin extends Plugin
         {
             return Mode.MODERN;
         }
-        return mapOnly && id == InterfaceID.TOPLEVEL_OSRS_STRETCH ? Mode.CLASSIC : null;
+        return null;
     }
 
     @Subscribe(priority = 10)
@@ -471,16 +478,7 @@ public class OuterFramePlugin extends Plugin
         {
             menuOpen = client.isMenuOpen();
             GameState state = client.getGameState();
-            if (mapOnly)
-            {
-                // Release the classic HUD once. Margin input and clipping use only this frame.
-                layout.release();
-                frame = null;
-            }
-            else
-            {
-                frame = layout.update();
-            }
+            frame = layout.update();
             PinnedMapHost map = pinned;
             if (map != null && state != GameState.LOADING)
             {

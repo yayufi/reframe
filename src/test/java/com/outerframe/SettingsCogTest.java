@@ -191,8 +191,6 @@ public class SettingsCogTest
             String scaleTitle = OuterFrameConfig.class.getMethod("preset").getAnnotation(ConfigItem.class).name();
             JLabel scaleLabel = controls(scale.getParent(), JLabel.class)
                 .filter(label -> scaleTitle.equals(label.getText())).findFirst().orElseThrow();
-            Container rows = scale.getParent().getParent();
-            assertSame(scale.getParent(), rows.getComponent(0));
             assertFalse(controls(settings, JLabel.class).anyMatch(l -> l.getText().contains("In-game instructions")));
             JComboBox<?> frame = controls(settings, JComboBox.class)
                 .filter(box -> box.getSelectedItem() instanceof OuterFrameConfig.FrameStyle).findFirst().orElseThrow();
@@ -201,29 +199,34 @@ public class SettingsCogTest
             assertEquals(List.of("Native", "Clear View", "Fixed-style"),
                 Arrays.stream(OuterFrameConfig.FrameStyle.values()).map(Object::toString).collect(Collectors.toList()));
             assertEquals(3, frame.getItemCount());
-            assertSame(options.getComponent(5), checkbox(options, "Stone backdrop").getParent());
-            assertEquals(6, options.getComponentCount());
-            Container sizes = checkbox(settings, "Keep classic ratio").getParent().getParent();
-            assertNotSame(options, sizes);
-            assertNotSame(rows, sizes);
-            assertEquals(2, sizes.getComponentCount());
-            assertEquals(2, controls(sizes.getComponent(0), JSpinner.class).count());
-            assertSame(sizes.getComponent(1), checkbox(sizes, "Keep classic ratio").getParent());
-            assertTrue(options.isVisible() && sizes.isVisible());
-            assertEquals(List.of("General Settings", "Native and Clear View Options", "Fixed-style Options"),
+            assertEquals(11, options.getComponentCount());
+            checkSpacing(options, 1, manager, "styleSpacing");
+            checkSpacing(options, 5, manager, "ratioSpacing");
+            assertSame(scale.getParent(), options.getComponent(7));
+            assertEquals(2, controls(options.getComponent(3), JSpinner.class).count());
+            assertSame(options.getComponent(4), checkbox(options, "Keep classic ratio").getParent());
+            assertEquals("<html><b>Native &amp; Clear View</b></html>",
+                controls(options.getComponent(2), JLabel.class).findFirst().orElseThrow().getText());
+            assertEquals("<html><b>Fixed-style</b></html>",
+                controls(options.getComponent(6), JLabel.class).findFirst().orElseThrow().getText());
+            Container appearance = checkbox(settings, "Stone backdrop").getParent().getParent();
+            assertEquals(5, appearance.getComponentCount());
+            assertSame(appearance.getComponent(4), checkbox(appearance, "Stone backdrop").getParent());
+            assertTrue(options.isVisible() && appearance.isVisible());
+            assertEquals(List.of("Frame Settings", "Position & Appearance"),
                 controls(settings, JLabel.class).map(JLabel::getText)
-                    .filter(text -> text.endsWith("Settings") || text.endsWith("Options")).collect(Collectors.toList()));
+                    .filter(text -> text.endsWith("Settings") || text.endsWith("Options") || text.endsWith("Appearance"))
+                    .collect(Collectors.toList()));
             JLabel general = controls(settings, JLabel.class)
-                .filter(l -> "Fixed-style Options".equals(l.getText())).findFirst().orElseThrow();
+                .filter(l -> "Frame Settings".equals(l.getText())).findFirst().orElseThrow();
             JButton button = controls(general.getParent(), JButton.class).findFirst().orElseThrow();
-            assertTrue(rows.isVisible());
-            button.doClick(0);
-            assertFalse(rows.isVisible());
             assertTrue(options.isVisible());
             button.doClick(0);
-            assertTrue(rows.isVisible());
-            assertEquals(5, rows.getComponentCount());
-            JComboBox<?> background = controls(options.getComponent(4), JComboBox.class).findFirst().orElseThrow();
+            assertFalse(options.isVisible());
+            assertTrue(appearance.isVisible());
+            button.doClick(0);
+            assertTrue(options.isVisible());
+            JComboBox<?> background = controls(appearance.getComponent(3), JComboBox.class).findFirst().orElseThrow();
             assertEquals(List.of("Black", "Espresso", "Walnut", "Sand"),
                 Arrays.stream(OuterFrameConfig.Background.values()).map(Object::toString).collect(Collectors.toList()));
             assertEquals(4, background.getItemCount());
@@ -235,21 +238,20 @@ public class SettingsCogTest
                 assertEquals(choice, config.background());
                 assertEquals(choice.name(), manager.getConfiguration(GROUP, OuterFrameConfig.BACKGROUND));
             }
-            checkSpacing(options, 3, manager, "scaleSpacing");
-            assertTrue(controls(options.getComponent(4), JLabel.class).anyMatch(l -> "Background".equals(l.getText())));
-            checkSpacing(rows, 2, manager, "bankSpacing");
-            assertSame(rows.getComponent(3), checkbox(rows, "Large bank").getParent());
-            assertSame(rows.getComponent(4), checkbox(rows, "Minimizable chat").getParent());
-            JLabel custom = controls(rows.getComponent(1), JLabel.class)
+            checkSpacing(appearance, 2, manager, "scaleSpacing");
+            assertTrue(controls(appearance.getComponent(3), JLabel.class).anyMatch(l -> "Background".equals(l.getText())));
+            assertSame(options.getComponent(9), checkbox(options, "Large bank").getParent());
+            assertSame(options.getComponent(10), checkbox(options, "Minimizable chat").getParent());
+            JLabel custom = controls(options.getComponent(8), JLabel.class)
                 .filter(l -> l.getText().endsWith(">Custom scale")).findFirst().orElseThrow();
             assertTooltip(custom, "Custom under Game scale", "100% to 400%");
-            assertTooltip(scaleLabel, "entire game", "Auto", "largest preset", "margins");
+            assertTooltip(scaleLabel, "select a Resizable layout", "instead of Fixed mode");
             String scaleTip = scaleLabel.getToolTipText().toLowerCase(Locale.ROOT);
-            assertFalse(scaleTip.contains("resizable") || scaleTip.contains("chatbox") || scaleTip.contains("click-through") || scaleTip.contains("setup"));
+            assertFalse(scaleTip.contains("chatbox") || scaleTip.contains("click-through") || scaleTip.contains("setup"));
             int last = scale.getItemCount() - 1;
             assertEquals(OuterFrameConfig.Preset.CUSTOM, scale.getItemAt(last - 1));
             assertEquals(OuterFrameConfig.Preset.AUTO, scale.getItemAt(last));
-            assertEquals(List.of("Off", "100% (native)", "110%", "118%", "125%", "150%", "175%", "200%", "250%", "300%", "400%", "Custom", "Auto"),
+            assertEquals(List.of("100% (native)", "110%", "118%", "125%", "150%", "175%", "200%", "250%", "300%", "400%", "Custom", "Auto"),
                 Arrays.stream(OuterFrameConfig.Preset.values()).map(Object::toString).collect(Collectors.toList()));
             if (n == 0)
             {
@@ -362,7 +364,7 @@ public class SettingsCogTest
             {
                 continue;
             }
-            if (List.of("routeNote", "scaleSpacing", "bankSpacing", "zoomSpacing").contains(item.keyName()))
+            if (List.of("routeNote", "styleSpacing", "ratioSpacing", "scaleSpacing", "sizeHeading", "scaleHeading", "zoomSpacing").contains(item.keyName()))
             {
                 assertEquals(Void.class, method.getReturnType());
                 assertNull(method.invoke(defaults));
@@ -393,12 +395,23 @@ public class SettingsCogTest
                 OuterFrameConfig config = plugin.provideConfig(manager);
                 manager.setDefaultConfiguration(config, false);
                 assertEquals(OuterFrameConfig.FrameStyle.FIXED_STYLE, config.frameStyle());
+                assertFalse(config.clearViewPanel());
                 assertEquals(saved, config.preset());
                 assertEquals(137, config.percent());
             }
             // The player's own choice wins from then on.
             manager.setConfiguration(GROUP, "frameStyle", "CLEAR_VIEW");
             assertEquals(OuterFrameConfig.FrameStyle.CLEAR_VIEW, plugin.provideConfig(manager).frameStyle());
+        }
+        ConfigManager off = newProfile();
+        off.setConfiguration(GROUP, "preset", "OFF");
+        for (int start = 0; start < 2; start++)
+        {
+            OuterFrameConfig config = plugin.provideConfig(off);
+            off.setDefaultConfiguration(config, false);
+            assertEquals(OuterFrameConfig.FrameStyle.NATIVE, config.frameStyle());
+            assertEquals(OuterFrameConfig.Preset.CLASSIC, config.preset());
+            assertFalse(config.clearViewPanel());
         }
         ConfigManager fresh = newProfile();
         for (int start = 0; start < 2; start++)
@@ -407,7 +420,9 @@ public class SettingsCogTest
             fresh.setDefaultConfiguration(config, false);
             assertEquals(OuterFrameConfig.FrameStyle.NATIVE, config.frameStyle());
             assertEquals(OuterFrameConfig.Preset.CLASSIC, config.preset());
-            assertEquals(new java.awt.Dimension(765, 503), config.gameSize());
+            assertEquals(new java.awt.Dimension(1024, 673), config.gameSize());
+            assertEquals(start == 0, config.clearViewPanel());
+            fresh.setConfiguration(GROUP, "clearViewPanel", "false");
         }
     }
 

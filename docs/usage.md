@@ -2,17 +2,17 @@
 
 ## Play in Modern
 
-Choose **Resizable - Modern Layout** in OSRS. Choose **Game size** and **Frame style** in Reframe. **Native** keeps the usual layout. **Clear View** pushes the minimap, inventory and chat out of your game. Turn on **Stone backdrop** to put stone behind them. Use RuneLite’s **Stretched Mode** to scale the interface in either style. **Fixed-style** scales the whole frame.
+Choose **Resizable - Modern Layout** in OSRS. Choose **Game size** and **Frame style** in Reframe. **Native** keeps the usual layout. **Clear View** pushes the minimap, inventory and chat out of your game. **Stone backdrop** puts stone behind them. Use RuneLite’s **Stretched Mode** to scale the interface in either style. **Fixed-style** scales the whole frame.
 
 Enter a width and height in **Game size**. Check **Keep classic ratio** to calculate the height from the width. Uncheck it to use the height you entered. Your dimensions return when you enlarge the window.
 
 ## Set up the classic view
 
 1. In OSRS, select **Resizable - Classic Layout**. Turn off **Transparent Chatbox** and **Transparent Side Panel** for the classic look.
-2. In Reframe, choose **Frame style → Fixed-style** and use **Fixed-style Options → Game scale** to choose a comfortable size.
+2. In Reframe, choose **Frame style → Fixed-style** and use **Frame Settings → Game scale** to choose a comfortable size.
 3. Hold **Alt** and drag RuneLite overlays into the margins.
 
-Use **Horizontal offset** and **Vertical offset** to move the game frame. Under **General Settings → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**.
+Use **Horizontal offset** and **Vertical offset** to move the game frame. Under **Position & Appearance → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**.
 
 ## Quick tips
 

@@ -97,13 +97,13 @@ public class PinnedMapHostTest
         ConfigDescriptor desc = manager.getConfigDescriptor(defaults);
         assertEquals("outerframe", desc.getGroup().value());
         var sections = List.copyOf(desc.getSections());
-        assertEquals(3, sections.size());
+        assertEquals(2, sections.size());
         for (var section : sections)
         {
             assertFalse(section.getKey(), section.getSection().closedByDefault());
         }
-        assertEquals("generalSettings", sections.get(0).getKey());
-        assertEquals("General Settings", sections.get(0).getSection().name());
+        assertEquals("frameSettings", sections.get(0).getKey());
+        assertEquals("Frame Settings", sections.get(0).getSection().name());
         Set<String> keys = new HashSet<>();
         Map<String, List<String>> visible = new HashMap<>();
         for (var field : desc.getItems())
@@ -116,9 +116,9 @@ public class PinnedMapHostTest
             }
         }
         assertEquals(Map.of(
-            "generalSettings", List.of("frameStyle", "dx", "dy", "scaleSpacing", "background", "clearViewPanel"),
-            "gameSizeOptions", List.of("gameSize", "keepClassicRatio"),
-            "fixedStyleOptions", List.of("preset", "percent", "bankSpacing", "largeBank", "allowChatMinimization")),
+            "frameSettings", List.of("frameStyle", "styleSpacing", "sizeHeading", "gameSize", "keepClassicRatio",
+                "ratioSpacing", "scaleHeading", "preset", "percent", "largeBank", "allowChatMinimization"),
+            "appearance", List.of("dx", "dy", "scaleSpacing", "background", "clearViewPanel")),
             visible);
         for (String key : List.of(OuterFrameConfig.MAP_OPT_IN, "mapHotkey", "globeExpands", "fullScreenDefault", "defaultZoom",
             "pinMapStrip", "verticalMap", "invertMapSide", "mapGap", "mapSizing", "lockMapSize", "routeStyle"))
@@ -144,7 +144,6 @@ public class PinnedMapHostTest
         assertTrue(defaults.showMapPanel());
         assertEquals(Keybind.NOT_SET, defaults.mapHotkey());
         assertEquals(OuterFrameConfig.Preset.CLASSIC, defaults.preset());
-        assertEquals(-2, OuterFrameConfig.Preset.OFF.percent);
         assertEquals(0, defaults.mapGap());
         assertEquals(OuterFrameConfig.MapSizing.FIT, defaults.mapSizing());
         assertFalse(defaults.verticalMap());

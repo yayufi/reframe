@@ -2,10 +2,10 @@
 
 Extra space for your overlays, in sight and out of the way.
 
-**Future-proof.** Reframe uses the game's own interface and resizing, so your layout is in safe hands.
+**Future-proof.** Reframe uses the game's own interface and resizing.
 
 <p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"><br>
-<em>Reframe works in all screen modes, Modern and Classic.</em></p>
+<em>Reframe works in both Resizable modes, Modern and Classic.</em></p>
 
 <br>
 
@@ -17,15 +17,13 @@ We'd like to thank everyone who has helped with testing and feedback so far.
 
 Reframe preserves the gold-standard **765 × 503** proportions Old School RuneScape was designed around, so the game feels familiar and clicks feel precise.
 
-<p><img src="docs/Classic-Fixed-style.png" alt="Fixed-style in Classic on a Sand background, fighting Brutus, with health and XP Globes above the game and clue notes, boosts and latency to the right" width="760"><br>
-<em>Select <strong>Fixed-style</strong> and use <strong>Resizable - Classic layout</strong> in game.</em></p>
+### Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</ins> in game
 
-<br>
+<p><img src="docs/Classic-Fixed-style.png" alt="Fixed-style in Classic on a Sand background, fighting Brutus, with health and XP Globes above the game and clue notes, boosts and latency to the right" width="760"></p>
 
-<p><img src="docs/Modern-Fixed-style.png" alt="Fixed-style in Modern on an Espresso background, in the Corrupted Gauntlet, with timers to the left, supplies to the right and XP Globes below" width="760"><br>
-<em>Also compatible with <strong>Resizable - Modern layout</strong>.</em></p>
+### Also compatible with <ins>Resizable - Modern layout</ins>
 
-<br>
+<p><img src="docs/Modern-Fixed-style.png" alt="Fixed-style in Modern on an Espresso background, in the Corrupted Gauntlet, with timers to the left, supplies to the right and XP Globes below" width="760"></p>
 
 ## Native mode
 

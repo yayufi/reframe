@@ -779,16 +779,6 @@ public class OnDemandWindowTest {
                 d.check(true, true, true);
                 d.host.escape();
                 d.check(true, true, false);
-                d.prefs.scale = OuterFrameConfig.Preset.OFF;
-                d.host.place();
-                d.check(true, false, false);
-                d.host.expand();
-                d.check(true, true, true);
-                d.host.escape();
-                d.check(true, false, false);
-                d.prefs.scale = OuterFrameConfig.Preset.CLASSIC;
-                d.host.place();
-                d.check(true, true, false);
             }
         });
     }
@@ -1239,7 +1229,7 @@ public class OnDemandWindowTest {
 
     @Test public void fixedHasOneViewEvenWithFullscreenDefaultOrExplicitMapOnly() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            for (var scale : new OuterFrameConfig.Preset[]{OuterFrameConfig.Preset.OFF, OuterFrameConfig.Preset.CLASSIC}) {
+            for (var scale : new OuterFrameConfig.Preset[]{OuterFrameConfig.Preset.CLASSIC}) {
                 try (Desktop d = new Desktop()) {
                     d.prefs.scale = scale;
                     d.prefs.pinned = true;

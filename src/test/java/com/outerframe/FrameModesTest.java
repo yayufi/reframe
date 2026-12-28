@@ -58,7 +58,7 @@ public class FrameModesTest
             b.bind(OuterFrameConfig.class).toInstance(config);
         }).injectMembers(plugin);
         when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.OFF);
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
         plugin.startUp();
     }
 
@@ -94,8 +94,6 @@ public class FrameModesTest
         ArgumentCaptor<MarginOverlay> captor = ArgumentCaptor.forClass(MarginOverlay.class);
         verify(overlays).add(captor.capture());
         MarginOverlay overlay = captor.getValue();
-        render();
-        assertEquals(0, corner(overlay));
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
         when(config.background()).thenReturn(OuterFrameConfig.Background.BLACK);
         change("preset");
@@ -119,9 +117,6 @@ public class FrameModesTest
         plugin.onProfileChanged(new ProfileChanged());
         render();
         assertEquals(Color.BLACK.getRGB(), corner(overlay));
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.OFF);
-        change("preset");
-        assertEquals(0, corner(overlay));
     }
 
     private int corner(MarginOverlay overlay)
@@ -131,31 +126,6 @@ public class FrameModesTest
         assertNull(overlay.render(g));
         g.dispose();
         return sample.getRGB(0, 0);
-    }
-
-    @Test public void offLeavesAllLayoutsAndScalingUntouched() throws Exception
-    {
-        render();
-        render();
-        render();
-        when(client.getCanvasWidth()).thenReturn(0);
-        render();
-        when(client.getCanvasWidth()).thenReturn(765);
-        when(client.getCanvasHeight()).thenReturn(503);
-        when(client.isResized()).thenReturn(false);
-        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL);
-        render();
-        when(client.isResized()).thenReturn(true);
-        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
-        render();
-        verify(client, never()).getWidget(anyInt());
-        verify(client, never()).setStretchedEnabled(anyBoolean());
-        verify(client, never()).setScalingFactor(anyInt());
-        GameStateChanged logout = new GameStateChanged();
-        logout.setGameState(GameState.LOGIN_SCREEN);
-        plugin.onGameStateChanged(logout);
-        flush();
-        verify(client, never()).runScript(any(Object[].class));
     }
 
     @Test public void fixedPreviewScalesModernAndHandsStretchBackWithoutALayoutChange() throws Exception
@@ -365,22 +335,4 @@ public class FrameModesTest
         verify(scene.control.widget, never()).revalidate();
     }
 
-    @Test public void offReleasesFrameAndProfileChangeRestoresSavedOffset() throws Exception
-    {
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
-        when(config.dy()).thenReturn(-134);
-        change("preset");
-        assertEquals(118, scene.game.top);
-        assertEquals(765, scene.game.width);
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.OFF);
-        change("preset");
-        assertEquals(1647, scene.game.width);
-        assertEquals(1008, scene.game.height);
-        assertEquals(0, scene.game.top);
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
-        plugin.onProfileChanged(new ProfileChanged());
-        flush();
-        render();
-        assertEquals(118, scene.game.top);
-    }
 }

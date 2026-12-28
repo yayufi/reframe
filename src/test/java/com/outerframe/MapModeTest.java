@@ -66,7 +66,7 @@ public class MapModeTest
         }).injectMembers(plugin);
         when(config.pinnedMap()).thenReturn(true);
         when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.OFF);
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
         when(config.showMapPanel()).thenReturn(true);
         when(config.mapGap()).thenReturn(15);
         plugin.startUp();
@@ -114,7 +114,6 @@ public class MapModeTest
         verify(overlays).add(captor.capture());
         MarginOverlay overlay = captor.getValue();
         render();
-        assertEquals(0, corner(overlay)); // Off (map only)
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
         when(config.background()).thenReturn(OuterFrameConfig.Background.BLACK);
         change("preset");
@@ -141,9 +140,6 @@ public class MapModeTest
         plugin.onProfileChanged(new ProfileChanged());
         render();
         assertEquals(Color.BLACK.getRGB(), corner(overlay));
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.OFF);
-        change("preset");
-        assertEquals(0, corner(overlay));
     }
 
     private int corner(MarginOverlay overlay)
@@ -153,35 +149,6 @@ public class MapModeTest
         assertNull(overlay.render(g));
         g.dispose();
         return sample.getRGB(0, 0);
-    }
-
-    @Test public void mapOnlyHasNoWidgetOrScalingEffectsAndDoesNotQueueEveryFrame() throws Exception
-    {
-        render();
-        render();
-        render();
-        verify(window).syncFrame(new Rectangle(1647, 1008), new Dimension(1647, 1008), Mode.CLASSIC);
-        when(client.getCanvasWidth()).thenReturn(0);
-        render();
-        verify(window).syncFrame(null, null, null);
-        when(client.getCanvasWidth()).thenReturn(765);
-        when(client.getCanvasHeight()).thenReturn(503);
-        when(client.isResized()).thenReturn(false);
-        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL);
-        render();
-        verify(window).syncFrame(new Rectangle(765, 503), new Dimension(765, 503), Mode.FIXED);
-        when(client.isResized()).thenReturn(true);
-        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
-        render();
-        verify(window).syncFrame(new Rectangle(550, 338), new Dimension(765, 503), Mode.MODERN);
-        verify(client, never()).getWidget(intThat(id -> id != InterfaceID.ToplevelPreEoc.FLOATER));
-        verify(client, never()).setStretchedEnabled(anyBoolean());
-        verify(client, never()).setScalingFactor(anyInt());
-        GameStateChanged logout = new GameStateChanged();
-        logout.setGameState(GameState.LOGIN_SCREEN);
-        plugin.onGameStateChanged(logout);
-        flush();
-        verify(window, times(2)).syncFrame(null, null, null);
     }
 
     @Test public void switchingLayoutsRestoresClassicDockAndScaleWithoutProfileWrites() throws Exception
@@ -310,11 +277,6 @@ public class MapModeTest
         when(client.isResized()).thenReturn(false);
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL);
         render();
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.OFF);
-        when(client.isResized()).thenReturn(true);
-        when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_OSRS_STRETCH);
-        change("preset");
-        assertEquals(1, scene.game.wm);
         verifyNoInteractions(window);
     }
 }

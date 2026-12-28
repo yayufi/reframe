@@ -211,7 +211,7 @@ public class ModernLayoutTest
         assertEquals(765, preview.width);
         assertEquals(503, preview.height);
         assertTrue(preview.outsideHud);
-        assertFalse(preview.backdrop);
+        assertTrue(preview.backdrop);
         assertEquals(558, scene.width);
         assertEquals(335, scene.height);
         verify(client, never()).getWidget(intThat(id -> id != ToplevelPreEoc.CONTROL
