@@ -31,7 +31,6 @@ final class PanelSlot
         movable = id == ToplevelOsrsStretch.MAP_CONTAINER
             || id == ToplevelOsrsStretch.CHAT_CONTAINER
             || id == ToplevelPreEoc.CHAT_CONTAINER
-            || id == ToplevelPreEoc.SIDE_CONTAINER
             || id == ToplevelOsrsStretch.SIDE_MENU;
         this.x = x;
         this.y = y;

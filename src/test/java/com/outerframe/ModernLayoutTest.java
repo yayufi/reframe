@@ -218,7 +218,6 @@ public class ModernLayoutTest
             && id != ToplevelPreEoc.GAMEFRAME && id != ToplevelPreEoc.VIEWPORT
             && id != ToplevelPreEoc.VIEWPORT_TRACKER_FRONT && id != ToplevelPreEoc.VIEWPORT_TRACKER_BACK
             && id != ToplevelPreEoc.HUD_CONTAINER_FRONT && id != ToplevelPreEoc.HUD_CONTAINER_BACK
-            && id != ToplevelPreEoc.SIDE_CONTAINER
             && id != InterfaceID.Bankmain.UNIVERSE));
         verifyNoInteractions(mask.widget, side.widget);
         verify(scene.widget).revalidate();

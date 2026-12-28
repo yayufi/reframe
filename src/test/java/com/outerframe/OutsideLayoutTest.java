@@ -121,13 +121,11 @@ public class OutsideLayoutTest
         size(vp, 558, 335);
         size(layer, 558, 335);
         size(front, 765, 503);
-        assertArrayEquals(new int[]{561, 168, 204, 263}, new int[]{side.left, side.top, side.width, side.height});
-        verifyNoInteractions(tabs.widget, other.widget);
+        verifyNoInteractions(side.widget, tabs.widget, other.widget);
         layout.release();
         assertEquals(1, vp.wm);
         assertEquals(1, layer.hm);
         assertEquals(1, front.wm);
-        assertEquals(1, side.wm);
     }
 
     @Test public void switchingRestoresFixedArtThenHandsItBackToNativeClassic()

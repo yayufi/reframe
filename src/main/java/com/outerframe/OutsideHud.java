@@ -15,7 +15,6 @@ final class OutsideHud
     final BankLayout bank;
     boolean tall;
     private final PanelSlot scene, back, front, backHud, frontHud;
-    private final PanelSlot inventory = new PanelSlot(ToplevelPreEoc.SIDE_CONTAINER, 561, 168, 204, 263);
 
     OutsideHud(Widget viewport, boolean modern, BankLayout bank)
     {
@@ -65,16 +64,12 @@ final class OutsideHud
             {
                 frontHud.fit(client, 0, 0, w, frame.height - Frame.CHAT);
             }
-            // At this height the inventory would cover twelve pixels of the minimap. Trim them from its
-            // empty border. The game centers the 190 x 261 contents, which keep their size.
-            inventory.apply(client);
             bank.positionChat(frame.height, !collapsed && (bank.expanded() || minimized));
         }
     }
 
     void release(Client client, boolean attached)
     {
-        inventory.restore(client, attached);
         frontHud.restore(client, attached);
         backHud.restore(client, attached);
         front.restore(client, attached);
