@@ -31,8 +31,9 @@ public final class SceneClip
         paintMargins(g, f, client, FixedPanels.SCENE_HEIGHT, OuterFrameConfig.Background.ESPRESSO.color, null);
     }
 
-    static void paintMargins(Graphics2D g, Frame f, Client client, int height, Color background, Rectangle dock)
+    static void paintMargins(Graphics2D g, Frame frame, Client client, int height, Color background, Rectangle dock)
     {
+        Frame f = frame.scene();
         Paint saved = g.getPaint();
         Color color = g.getColor();
         try

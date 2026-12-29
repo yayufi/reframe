@@ -10,9 +10,10 @@ public class FrameFitTest
 {
     private static final Mode[] MODES = {Mode.NATIVE_CLASSIC, Mode.MODERN};
     private Dimension requested = new Dimension(1100, 700);
-    private boolean locked;
+    private boolean locked, clear;
     private final OuterFrameConfig config = new OuterFrameConfig()
     {
+        @Override public FrameStyle frameStyle() { return clear ? FrameStyle.CLEAR_VIEW : FrameStyle.NATIVE; }
         @Override public Dimension gameSize() { return requested; }
         @Override public boolean keepClassicRatio() { return locked; }
     };
@@ -41,6 +42,38 @@ public class FrameFitTest
     private static Rectangle game(Frame f)
     {
         return new Rectangle(f.x, f.y, f.width, f.height);
+    }
+
+    @Test public void clearViewAddsTheControlsOutsideGameSizeAndNeverLeavesTheWindow()
+    {
+        clear = true;
+        for (Mode mode : MODES)
+        for (boolean ratio : new boolean[]{false, true})
+        {
+            locked = ratio;
+            for (int w = 765; w < 2000; w += 37)
+            for (int h = 503; h < 1200; h += 29)
+            {
+                requested = new Dimension(956, 629);
+                Frame f = fit(w, h, mode);
+                assertTrue(new Rectangle(w, h).contains(game(f)));
+                assertTrue(f.width >= 765 && f.height >= 503);
+                assertEquals(f.width - 207, f.sceneWidth);
+                assertEquals(f.height - 136, f.sceneHeight);
+                assertTrue(f.sceneWidth <= 956 && f.sceneHeight <= 629);
+                if (w >= 956 + 207 && h >= 629 + 136)
+                {
+                    assertEquals(requested, new Dimension(f.sceneWidth, f.sceneHeight));
+                }
+                else if (ratio && f.width > 765 && f.height > 503)
+                {
+                    assertEquals(f.sceneWidth * 503.0 / 765, f.sceneHeight, 1);
+                }
+            }
+        }
+        Frame stretched = fitResizable(new Dimension(1536, 864), new Dimension(1920, 1080), config, Mode.MODERN);
+        assertEquals(765, stretched.sceneWidth);
+        assertEquals(503, stretched.sceneHeight);
     }
 
     @Test public void portraitNativeReservesSpaceAboveAndBelow()

@@ -1,5 +1,11 @@
 # Reframe verification notes
 
+## 0.9.0 verification notes
+
+The clean build passed 426 tests against RuneLite 1.13.10. They cover Clear View in both Resizable layouts, small windows, switching styles and layouts, and handing the view back when Reframe is turned off.
+
+In simulation, Native and Fixed-style match 0.8.0 over 30,000 steps of random banking, resizing, chat and settings changes on game revisions 243 and 250. These checks do not test a live game session.
+
 ## 0.8.0 verification notes
 
 The clean build passed 419 tests against RuneLite 1.13.10. They cover Native in both Resizable layouts and Fixed-style in Resizable Classic.

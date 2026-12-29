@@ -196,16 +196,16 @@ public class SettingsCogTest
                 .filter(box -> box.getSelectedItem() instanceof OuterFrameConfig.FrameStyle).findFirst().orElseThrow();
             Container options = frame.getParent().getParent();
             assertSame(frame.getParent(), options.getComponent(0));
-            assertEquals(List.of("Native", "Fixed-style"),
+            assertEquals(List.of("Native", "Clear View", "Fixed-style"),
                 Arrays.stream(OuterFrameConfig.FrameStyle.values()).map(Object::toString).collect(Collectors.toList()));
-            assertEquals(2, frame.getItemCount());
+            assertEquals(3, frame.getItemCount());
             assertEquals(11, options.getComponentCount());
             checkSpacing(options, 1, manager, "styleSpacing");
             checkSpacing(options, 5, manager, "ratioSpacing");
             assertSame(scale.getParent(), options.getComponent(7));
             assertEquals(2, controls(options.getComponent(3), JSpinner.class).count());
             assertSame(options.getComponent(4), checkbox(options, "Keep classic ratio").getParent());
-            assertEquals("<html><b>Native</b></html>",
+            assertEquals("<html><b>Native &amp; Clear View</b></html>",
                 controls(options.getComponent(2), JLabel.class).findFirst().orElseThrow().getText());
             assertEquals("<html><b>Fixed-style</b></html>",
                 controls(options.getComponent(6), JLabel.class).findFirst().orElseThrow().getText());
@@ -403,7 +403,7 @@ public class SettingsCogTest
             manager.setConfiguration(GROUP, "frameStyle", "NATIVE");
             assertEquals(OuterFrameConfig.FrameStyle.NATIVE, plugin.provideConfig(manager).frameStyle());
             // A style from a test build that this version doesn't have opens in Native, not Fixed-style.
-            manager.setConfiguration(GROUP, "frameStyle", "CLEAR_VIEW");
+            manager.setConfiguration(GROUP, "frameStyle", "RETIRED_STYLE");
             OuterFrameConfig config = plugin.provideConfig(manager);
             assertEquals("NATIVE", manager.getConfiguration(GROUP, "frameStyle"));
             assertEquals(OuterFrameConfig.FrameStyle.NATIVE, config.frameStyle());

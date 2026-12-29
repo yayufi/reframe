@@ -25,6 +25,12 @@ A familiar layout with room for your overlays on the outside, in Modern or Class
 
 <p><img src="docs/Modern-Native.png" alt="Native style in Modern on a Black background, with overlays above and below the game" width="760"></p>
 
+## Clear View mode
+
+Clear View makes the 3D view smaller, so the minimap, inventory and chat sit beside it instead of covering it.
+
+<p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
+
 ## Large bank
 
 The **Large bank** option automatically minimizes chat for fixed-style enjoyers.

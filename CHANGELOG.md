@@ -2,6 +2,11 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
+## 0.9.0
+
+- New frame style: **Clear View**. It makes the 3D view smaller, so the minimap, inventory and chat sit beside it instead of covering it. It works in Resizable Modern and Resizable Classic.
+- **Game size** sets the size of the 3D view in Clear View.
+
 ## 0.8.0
 
 - Reframe now works in **Resizable Modern** as well as Resizable Classic.

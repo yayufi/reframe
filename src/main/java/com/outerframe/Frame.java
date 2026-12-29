@@ -5,10 +5,16 @@ import net.runelite.api.Constants;
 /** Immutable, in the game's logical canvas coordinates, including after UI scaling. */
 final class Frame
 {
-    final int canvasWidth, canvasHeight, x, y, width, height;
+    final int canvasWidth, canvasHeight, x, y, width, height, sceneWidth, sceneHeight;
     final PinnedMapHost.Mode mode;
 
     Frame(int cw, int ch, int x, int y, int width, int height, PinnedMapHost.Mode mode)
+    {
+        this(cw, ch, x, y, width, height, mode, 0, 0);
+    }
+
+    /** Clear View's 3D view stops short of the frame by a sidebar on the right and a chat area below. */
+    Frame(int cw, int ch, int x, int y, int width, int height, PinnedMapHost.Mode mode, int sidebar, int below)
     {
         this.mode = mode;
         this.canvasWidth = cw;
@@ -17,6 +23,8 @@ final class Frame
         this.y = y;
         this.width = width;
         this.height = height;
+        sceneWidth = width - sidebar;
+        sceneHeight = height - below;
     }
 
     static Frame fit(int cw, int ch, int dx, int dy)
@@ -40,6 +48,12 @@ final class Frame
     boolean outside(int px, int py)
     {
         return px < x || py < y || px >= x + width || py >= y + height;
+    }
+
+    /** The part of the frame that the margin trim surrounds. */
+    Frame scene()
+    {
+        return new Frame(canvasWidth, canvasHeight, x, y, sceneWidth, sceneHeight, mode);
     }
 
     boolean fillsCanvas()

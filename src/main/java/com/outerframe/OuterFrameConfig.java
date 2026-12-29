@@ -262,6 +262,7 @@ public interface OuterFrameConfig extends Config
     enum FrameStyle
     {
         NATIVE("Native"),
+        CLEAR_VIEW("Clear View"),
         FIXED_STYLE("Fixed-style");
 
         private final String label;
@@ -281,8 +282,10 @@ public interface OuterFrameConfig extends Config
     @ConfigItem(position = 0, section = frameSettings, keyName = FRAME_STYLE, name = "Frame style",
         description = "In game, select a Resizable layout, Classic or Modern. Fixed mode isn't supported.<br><br>"
             + "Native keeps the usual game layout.<br>"
+            + "Clear View makes the 3D view smaller, so the minimap, inventory<br>"
+            + "and chat sit beside it instead of covering it.<br>"
             + "Fixed-style uses Resizable - Classic layout to look like Fixed mode.<br>"
-            + "Resizable - Modern layout always uses Native.")
+            + "In Resizable - Modern layout, Fixed-style acts as Native.")
     default FrameStyle frameStyle()
     {
         return FrameStyle.NATIVE;
@@ -295,14 +298,15 @@ public interface OuterFrameConfig extends Config
     }
 
     @ConfigItem(position = 2, section = frameSettings, keyName = "sizeHeading",
-        name = "<html><b>Native</b></html>", description = "")
+        name = "<html><b>Native &amp; Clear View</b></html>", description = "")
     default Void sizeHeading()
     {
         return null;
     }
 
     @ConfigItem(position = 3, section = frameSettings, keyName = "gameSize", name = "Game size",
-        description = "Set the width and height of your game in Native.<br>"
+        description = "Set the width and height of your game in Native or Clear View.<br>"
+            + "Clear View adds the controls outside this area.<br>"
             + "Resizable - Modern layout always uses this size.<br>"
             + "Your size returns when the window has room.<br>"
             + "For Fixed-style, use Game scale.")

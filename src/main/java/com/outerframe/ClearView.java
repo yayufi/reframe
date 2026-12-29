@@ -1,0 +1,54 @@
+package com.outerframe;
+
+import com.outerframe.PinnedMapHost.Mode;
+import net.runelite.api.Client;
+import net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch;
+import net.runelite.api.gameval.InterfaceID.ToplevelPreEoc;
+import net.runelite.api.widgets.Widget;
+
+/** Makes the 3D view smaller, beside the minimap, inventory and chat. Those keep their own places and sizes. */
+final class ClearView
+{
+    // The widest column of controls, the Classic inventory and its tabs. The full height of chat.
+    private static final int CONTROLS = 252, CHAT = 168;
+
+    final Widget viewport;
+    private final PanelSlot scene, back, front, backHud, frontHud;
+
+    ClearView(Widget viewport, boolean modern)
+    {
+        this.viewport = viewport;
+        scene = new PanelSlot(modern ? ToplevelPreEoc.VIEWPORT : ToplevelOsrsStretch.VIEWPORT);
+        back = new PanelSlot(modern ? ToplevelPreEoc.VIEWPORT_TRACKER_BACK : ToplevelOsrsStretch.VIEWPORT_TRACKER_BACK);
+        front = new PanelSlot(modern ? ToplevelPreEoc.VIEWPORT_TRACKER_FRONT : ToplevelOsrsStretch.VIEWPORT_TRACKER_FRONT);
+        backHud = new PanelSlot(modern ? ToplevelPreEoc.HUD_CONTAINER_BACK : ToplevelOsrsStretch.HUD_CONTAINER_BACK);
+        frontHud = new PanelSlot(modern ? ToplevelPreEoc.HUD_CONTAINER_FRONT : ToplevelOsrsStretch.HUD_CONTAINER_FRONT);
+    }
+
+    boolean needsRepair(Client client)
+    {
+        return front.needsRepair(client) || frontHud.needsRepair(client) || scene.needsRepair(client);
+    }
+
+    void apply(Client client, Frame f)
+    {
+        scene.fit(client, 0, 0, f.sceneWidth, f.sceneHeight);
+        // The game's health bar HUD reserves the chat and sidebar itself. Keep the tracker parents
+        // full-size, including after OSRS refreshes them from the smaller viewport.
+        back.fit(client, 0, 0, f.width, f.height);
+        front.fit(client, 0, 0, f.width, f.height);
+        // Keep the game's own windows clear of the controls that hang over the 3D view.
+        int w = f.mode == Mode.NATIVE_CLASSIC ? f.width - CONTROLS : f.sceneWidth;
+        backHud.fit(client, 0, 0, w, f.height - CHAT);
+        frontHud.fit(client, 0, 0, w, f.height - CHAT);
+    }
+
+    void release(Client client, boolean attached)
+    {
+        frontHud.restore(client, attached);
+        backHud.restore(client, attached);
+        front.restore(client, attached);
+        back.restore(client, attached);
+        scene.restore(client, attached);
+    }
+}

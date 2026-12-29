@@ -153,9 +153,13 @@ public class ChatTabsTest
         bus.post(new BeforeRender());
     }
 
-    @Test public void nativeStyleUsesNativeChatEvenWithTheClassicMinimizeOptionOff()
+    @Test public void otherStylesUseNativeChatEvenWithTheClassicMinimizeOptionOff()
     {
         assertTrue(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        style = OuterFrameConfig.FrameStyle.CLEAR_VIEW;
+        settingsChanged("frameStyle");
+        assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
+        assertEquals(1, chat.hm);
         style = OuterFrameConfig.FrameStyle.NATIVE;
         settingsChanged("frameStyle");
         assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));

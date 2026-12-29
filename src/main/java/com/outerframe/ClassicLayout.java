@@ -53,6 +53,8 @@ final class ClassicLayout
     private boolean resizeFailed;
     // Fixed-style works in Classic only. In Modern the game keeps its usual layout.
     private boolean fixed;
+    private boolean clear;
+    private ClearView clearView;
     private boolean largeBank;
     private boolean allowMinimization;
 
@@ -85,11 +87,13 @@ final class ClassicLayout
         if (game == null || target == null || dirty || fault || client.getGameState() != GameState.LOGGED_IN
             || hud != currentHud() || client.getCanvasWidth() != target.canvasWidth
             || client.getCanvasHeight() != target.canvasHeight
-            || game.widget != client.getWidget(hud.game) || control.widget != client.getWidget(hud.control))
+            || game.widget != client.getWidget(hud.game) || control.widget != client.getWidget(hud.control)
+            || clearView != null && clearView.viewport != client.getWidget(hud.viewport))
         {
             return target;
         }
-        if (!game.matches(target) || !control.matches(target) || fixed && panels.needsRepair())
+        if (!game.matches(target) || !control.matches(target) || fixed && panels.needsRepair()
+            || clearView != null && clearView.needsRepair(client))
         {
             return update();
         }
@@ -142,7 +146,8 @@ final class ClassicLayout
 
         Widget root = client.getWidget(hud.game);
         Widget ctl = client.getWidget(hud.control);
-        if (game != null && (game.widget != root || control.widget != ctl))
+        if (game != null && (game.widget != root || control.widget != ctl
+            || clearView != null && clearView.viewport != client.getWidget(hud.viewport)))
         {
             release();
         }
@@ -161,9 +166,11 @@ final class ClassicLayout
             || vw != viewWidth || vh != viewHeight)
         {
             boolean next = hud == Hud.CLASSIC && config.frameStyle() == FrameStyle.FIXED_STYLE;
+            boolean nextClear = config.frameStyle() == FrameStyle.CLEAR_VIEW;
             // Restore the old style's widgets before reusing even identical root bounds.
-            if (game != null && fixed != next) release();
+            if (game != null && (fixed != next || clear != nextClear)) release();
             fixed = next;
+            clear = nextClear;
             target = fixed ? Frame.fit(cw, ch, config.dx(), config.dy())
                 : FrameFit.fit(new Dimension(cw, ch), new Dimension(vw, vh), config, hud == Hud.MODERN);
             viewWidth = vw;
@@ -194,6 +201,7 @@ final class ClassicLayout
             }
             control = new RootBounds(ctl);
             game = new RootBounds(root);
+            if (clear) clearView = new ClearView(vp, hud == Hud.MODERN);
         }
         // Clientscripts set some HUD trackers to absolute sizes. Re-run the game's own
         // resize handler after changing both roots, never from a script callback.
@@ -201,6 +209,8 @@ final class ClassicLayout
         {
             LOG.debug("Reframe: canvas {}x{}, game {}x{} at ({}, {})", cw, ch,
                 target.width, target.height, target.x, target.y);
+            // The resize script measures the native viewport when it arranges the controls.
+            if (clearView != null) clearView.release(client, true);
             game.apply(target);
             control.apply(target);
             resizeHud();
@@ -210,6 +220,7 @@ final class ClassicLayout
             }
         }
         if (fixed) panels.apply(largeBank, allowMinimization);
+        if (clearView != null) clearView.apply(client, target);
         return target;
     }
 
@@ -246,6 +257,8 @@ final class ClassicLayout
         }
         RootBounds prevGame = game;
         RootBounds prevControl = control;
+        ClearView prevView = clearView;
+        clearView = null;
         game = null;
         control = null;
         try
@@ -258,6 +271,7 @@ final class ClassicLayout
                 try
                 {
                     if (fixed) panels.release(frameLive);
+                    if (prevView != null) prevView.release(client, frameLive);
                 }
                 finally
                 {
