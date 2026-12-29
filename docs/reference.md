@@ -8,7 +8,7 @@
 
 **Frame style.** Native keeps the usual layout. **Clear View** makes the 3D view smaller, so the minimap, inventory and chat sit beside it. RuneLite’s Stretched Mode controls interface scaling in both. **Fixed-style** looks like Fixed Mode in Resizable Classic and scales the whole frame.
 
-**Game size** sets the width and height in Native and Clear View, and always in Modern. Clear View adds the minimap, inventory and chat outside this area. The game fits the available space and returns to your saved size when there’s room. Stretched Mode can increase the minimum size.
+**Game size** sets the width and height in Native and Clear View, and always in Modern. In Clear View, this is the size of the 3D view. The game fits the available space and returns to your saved size when there’s room. Stretched Mode can increase the minimum size.
 
 **Keep classic ratio** starts off. Enter a width and height, then press Enter or Tab. Turn it on to calculate the game height from the width at the classic 765 × 503 ratio. The height box keeps your custom value. Uncheck the option to use that height again.
 
