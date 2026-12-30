@@ -9,7 +9,7 @@ Extra space for your overlays, in sight and out of the way.
 
 We'd like to thank everyone who has helped with testing and feedback so far.
 
-[User guide](docs/usage.md) · [Large bank](#large-bank) · [Patch notes](CHANGELOG.md) · [Build and test](#development)
+[Patch notes](#patch-notes)
 
 <br>
 
@@ -107,3 +107,5 @@ Created using intellectual property belonging to Jagex Limited under the terms o
 ## Tip from the Reframe devs
 
 Shift + right-click an overlay and set its **Overlay Origin** to **Minimap** or **Sidepanel**, whichever is closest. This keeps your overlays in position as you resize the game.
+
+<a id="patch-notes"></a>[All patch notes](CHANGELOG.md)
