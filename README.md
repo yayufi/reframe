@@ -11,11 +11,11 @@ Extra space for your overlays, in sight and out of the way.
 
 ## Fixed-style mode
 
-Keeps the gold-standard **765 × 503** proportions the game was designed around, at every scale. Use **Game scale** to make it bigger.
+Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</ins> in game.
 
 <p><img src="docs/Classic-Fixed-style.png" alt="Fixed-style on a Sand background, with overlays above the game and to the right" width="760"></p>
 
-Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</ins> in game.
+Keeps the gold-standard **765 × 503** proportions the game was designed around, at every scale. Use **Game scale** to make it bigger.
 
 <br>
 <br>
