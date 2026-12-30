@@ -15,7 +15,7 @@ Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</in
 
 <p><img src="docs/Classic-Fixed-style.png" alt="Fixed-style on a Sand background, with overlays above the game and to the right" width="760"></p>
 
-Keeps the gold-standard **765 × 503** proportions the game was designed around, at every scale. Use **Game scale** to make it bigger.
+Keeps the gold-standard **765 × 503** proportions the game was designed around. Use **Game scale** to make it bigger.
 
 <br>
 <br>
@@ -36,6 +36,8 @@ Clear View makes the 3D view smaller, so the minimap, inventory and chat sit bes
 <p><img src="docs/Modern-Clear-View.png" alt="Clear View in Modern on a Walnut background, mining, with stone behind the minimap, inventory and chat" width="760"></p>
 
 Turn off **Stone backdrop** for a cleaner look.
+
+<p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background with Stone backdrop off, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
 
 <br>
 <br>
