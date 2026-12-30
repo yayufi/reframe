@@ -5,10 +5,6 @@ Extra space for your overlays, in sight and out of the way.
 <p><img src="docs/Native.webp" alt="Fixed-style on an Espresso background, cooking by the water, with overlays above the game and on both sides" width="760"><br>
 <em>Reframe works in both Resizable modes, Modern and Classic.</em></p>
 
-<br>
-
-We'd like to thank everyone who has helped with testing and feedback so far.
-
 [Patch notes](#patch-notes)
 
 <br>
@@ -54,6 +50,8 @@ The **Large bank** option automatically minimizes chat for fixed-style enjoyers.
 ## Feedback
 
 Found a bug, have an idea or want Reframe to support your plugin? Message **yayufi** on Discord or **Yayufi** in game.
+
+We'd like to thank everyone who has helped with testing and feedback so far.
 
 <br>
 
