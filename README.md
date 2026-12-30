@@ -11,13 +11,18 @@ We'd like to thank everyone who has helped with testing and feedback so far.
 
 [User guide](docs/usage.md) · [Large bank](#large-bank) · [Patch notes](CHANGELOG.md) · [Build and test](#development)
 
+<br>
+
 ## Fixed-style mode
 
 Reframe preserves the gold-standard **765 × 503** proportions Old School RuneScape was designed around, so the game feels familiar and clicks feel precise.
 
-### Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</ins> in game
-
 <p><img src="docs/Classic-Fixed-style.png" alt="Fixed-style on a Sand background, with overlays above the game and to the right" width="760"></p>
+
+Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</ins> in game.
+
+<br>
+<br>
 
 ## Native mode
 
@@ -25,11 +30,17 @@ A familiar layout with room for your overlays on the outside, in Modern or Class
 
 <p><img src="docs/Modern-Native.png" alt="Native style in Modern on a Black background, with overlays above and below the game" width="760"></p>
 
+<br>
+<br>
+
 ## Clear View mode
 
 Clear View makes the 3D view smaller, so the minimap, inventory and chat sit beside it instead of covering it. Turn on **Stone backdrop** to add stone behind them.
 
 <p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
+
+<br>
+<br>
 
 ## Large bank
 
@@ -37,9 +48,14 @@ The **Large bank** option automatically minimizes chat for fixed-style enjoyers.
 
 <p><img src="docs/Large-bank.webp" alt="Large bank with chat minimized and extra rows visible" width="760"></p>
 
+<br>
+<br>
+
 ## Feedback
 
 Found a bug, have an idea or want Reframe to support your plugin? Message **yayufi** on Discord or **Yayufi** in game.
+
+<br>
 
 ## Development
 
@@ -69,6 +85,8 @@ See the [verification notes](docs/verification.md) for build details and known l
 
 </details>
 
+<br>
+
 ## Credits and licensing
 
 Reframe’s source code is licensed under the [BSD 2-Clause license](LICENSE). Game artwork and third-party data have [separate terms](src/main/resources/META-INF/map-notices.md).
@@ -83,6 +101,8 @@ Created using intellectual property belonging to Jagex Limited under the terms o
 - The wrapper is distributed under the [Gradle license](gradle/GRADLE-LICENSE.txt) and [notice](gradle/GRADLE-NOTICE.txt).
 
 </details>
+
+<br>
 
 ## Tip from the Reframe devs
 
