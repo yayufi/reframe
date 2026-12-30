@@ -22,6 +22,8 @@ The Fixed-style frame is 765 × 503 logical pixels, including a 512 × 334 scene
 
 **Background.** Under **Position & Appearance**, choose **Black**, **Espresso**, **Walnut** or **Sand**. **Espresso** is the default. Choose **Black** for the original appearance. Changing the background keeps the frame in place.
 
+**Stone backdrop** starts off. In Clear View, it adds stone behind the minimap, inventory and chat. It only paints behind them and doesn’t move or resize anything. The other frame styles ignore it.
+
 **Horizontal offset** and **Vertical offset** move the frame. Positive values move right or down. Reset both offsets to **0** to center the layout.
 
 - **Alt + left-drag** moves a movable RuneLite overlay into a margin. **Alt + right-click** resets it. To move an individual infobox, use **Shift + right-click → Detach** when offered, then move the detached group. Fixed drawings and game widgets have their own positioning rules.

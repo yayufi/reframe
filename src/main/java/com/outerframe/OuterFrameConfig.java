@@ -22,6 +22,7 @@ public interface OuterFrameConfig extends Config
     String GROUP = "outerframe";
     String FRAME_STYLE = "frameStyle";
     String BACKGROUND = "background";
+    String STONE_BACKDROP = "stoneBackdrop";
     String ALLOW_CHAT_MINIMIZATION = "allowChatMinimization";
     Color DEFAULT_WALK_COLOR = new Color(255, 233, 28);
     Color DEFAULT_JUMP_COLOR = new Color(190, 120, 255);
@@ -403,6 +404,13 @@ public interface OuterFrameConfig extends Config
     default Background background()
     {
         return Background.ESPRESSO;
+    }
+
+    @ConfigItem(position = 4, section = appearance, keyName = STONE_BACKDROP, name = "Stone backdrop",
+        description = "Adds stone behind the minimap, inventory and chat in Clear View.")
+    default boolean stoneBackdrop()
+    {
+        return false;
     }
 
     @ConfigItem(position = 9, section = frameSettings, keyName = "largeBank", name = "Large bank",

@@ -156,6 +156,62 @@ public class ClearViewTest
         verify(replacement.widget, never()).revalidate();
     }
 
+    @Test public void stoneFillsOnlyTheSpaceBesideTheViewInClearView()
+    {
+        for (boolean modern : new boolean[]{false, true})
+        {
+            if (modern) modern();
+            for (FrameStyle style : FrameStyle.values())
+            {
+                choose(style);
+                Frame f = layout.update();
+                for (Background color : Background.values())
+                {
+                    BufferedImage plain = paint(f, color, false), stone = paint(f, color, true);
+                    int right = f.x + f.sceneWidth, bottom = f.y + f.sceneHeight;
+                    int changed = 0;
+                    for (int y = 0; y < f.canvasHeight; y++)
+                    {
+                        for (int x = 0; x < f.canvasWidth; x++)
+                        {
+                            boolean same = plain.getRGB(x, y) == stone.getRGB(x, y);
+                            if (style != FrameStyle.CLEAR_VIEW || x >= f.x && x < right && y >= f.y && y < bottom)
+                            {
+                                assertTrue(same);
+                            }
+                            boolean beside = !f.outside(x, y) && (x >= right + 3 || y >= bottom + 3);
+                            if (style == FrameStyle.CLEAR_VIEW && beside)
+                            {
+                                assertEquals(PanelSkin.STONE.getImage().getRGB(x & 63, y & 63), stone.getRGB(x, y));
+                                changed++;
+                            }
+                        }
+                    }
+                    assertEquals(style == FrameStyle.CLEAR_VIEW, changed > 0);
+                    // The trim still runs around the 3D view, and now around the whole frame too.
+                    assertEquals(0xff211b16, stone.getRGB(right, f.y + 80));
+                    assertEquals(0xff211b16, stone.getRGB(f.x + 80, bottom));
+                    assertEquals(0xff211b16, stone.getRGB(f.x + f.width, f.y + 80));
+                    assertEquals(0xff211b16, stone.getRGB(f.x + 80, f.y + f.height));
+                }
+            }
+        }
+    }
+
+    private BufferedImage paint(Frame f, Background color, boolean backdrop)
+    {
+        BufferedImage image = new BufferedImage(f.canvasWidth, f.canvasHeight, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = image.createGraphics();
+        g.setColor(Color.MAGENTA);
+        g.fillRect(0, 0, f.canvasWidth, f.canvasHeight);
+        MarginOverlay overlay = new MarginOverlay(() -> f, () -> client, () -> false);
+        overlay.setBackground(color);
+        overlay.setBackdrop(backdrop);
+        overlay.render(g);
+        g.dispose();
+        return image;
+    }
+
     @Test public void trimSurroundsTheViewAndTheControlsStayClickable()
     {
         int[] trim = {0xff211b16, 0xff5b5040, 0xff141210};

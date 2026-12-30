@@ -27,7 +27,7 @@ A familiar layout with room for your overlays on the outside, in Modern or Class
 
 ## Clear View mode
 
-Clear View makes the 3D view smaller, so the minimap, inventory and chat sit beside it instead of covering it.
+Clear View makes the 3D view smaller, so the minimap, inventory and chat sit beside it instead of covering it. Turn on **Stone backdrop** to add stone behind them.
 
 <p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
 

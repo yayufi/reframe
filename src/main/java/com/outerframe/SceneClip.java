@@ -28,18 +28,26 @@ public final class SceneClip
 
     static void paintMargins(Graphics2D g, Frame f, Client client)
     {
-        paintMargins(g, f, client, FixedPanels.SCENE_HEIGHT, OuterFrameConfig.Background.ESPRESSO.color, null);
+        paintMargins(g, f, client, FixedPanels.SCENE_HEIGHT, OuterFrameConfig.Background.ESPRESSO.color, null, false);
     }
 
-    static void paintMargins(Graphics2D g, Frame frame, Client client, int height, Color background, Rectangle dock)
+    static void paintMargins(Graphics2D g, Frame frame, Client client, int height, Color background, Rectangle dock,
+                             boolean backdrop)
     {
         Frame f = frame.scene();
+        Frame outer = backdrop ? frame : f;
         Paint saved = g.getPaint();
         Color color = g.getColor();
         try
         {
-            surround(g, background, 0, 0, f.canvasWidth, f.canvasHeight, f.x, f.y, f.width, f.height);
-            border(g, f, background, dock);
+            surround(g, background, 0, 0, f.canvasWidth, f.canvasHeight, outer.x, outer.y, outer.width, outer.height);
+            if (backdrop)
+            {
+                // Fill only the space that Clear View leaves beside and below the 3D view.
+                surround(g, PanelSkin.STONE, outer.x, outer.y, outer.width, outer.height, f.x, f.y, f.width, f.height);
+                trim(g, f.x, f.y, f.width, f.height);
+            }
+            border(g, outer, background, dock);
             if (client != null && f.mode == PinnedMapHost.Mode.CLASSIC)
             {
                 cameraBars(g, f, client, height);
@@ -129,6 +137,11 @@ public final class SceneClip
         {
             FrameShadow.paint(g, x, y, w, h, background, blend);
         }
+        trim(g, x, y, w, h);
+    }
+
+    private static void trim(Graphics2D g, int x, int y, int w, int h)
+    {
         // Paint outwards in one-pixel bands without changing the scene, hitboxes or stroke.
         for (Color line : TRIM)
         {
@@ -161,12 +174,12 @@ public final class SceneClip
         }
     }
 
-    private static void surround(Graphics2D g, Color color, int x, int y, int width, int height,
+    private static void surround(Graphics2D g, Paint paint, int x, int y, int width, int height,
         int left, int top, int w, int h)
     {
         int bottom = top + h;
         int right = left + w;
-        g.setColor(color);
+        g.setPaint(paint);
         g.fillRect(x, y, width, top - y);
         g.fillRect(x, bottom, width, y + height - bottom);
         g.fillRect(x, top, left - x, h);

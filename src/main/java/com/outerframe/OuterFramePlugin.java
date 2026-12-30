@@ -184,6 +184,7 @@ public class OuterFramePlugin extends Plugin
     private void refreshLayoutSettings()
     {
         background.setBackground(config.background());
+        background.setBackdrop(config.stoneBackdrop());
         requested = ScalePlan.request(config);
         mapGap = config.mapGap();
         snap = OuterFrameConfig.Snap.from(config);
@@ -314,6 +315,11 @@ public class OuterFramePlugin extends Plugin
             if (OuterFrameConfig.BACKGROUND.equals(key))
             {
                 background.setBackground(config.background());
+                return;
+            }
+            if (OuterFrameConfig.STONE_BACKDROP.equals(key))
+            {
+                background.setBackdrop(config.stoneBackdrop());
                 return;
             }
             boolean placement = "verticalMap".equals(key) || "invertMapSide".equals(key)

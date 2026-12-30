@@ -123,7 +123,7 @@ public class MarginBackgroundTest
             Graphics2D g = image.createGraphics();
             try
             {
-                SceneClip.paintMargins(g, f, null, FixedPanels.SCENE_HEIGHT, bg.color, null);
+                SceneClip.paintMargins(g, f, null, FixedPanels.SCENE_HEIGHT, bg.color, null, false);
                 int bottom = image.getRGB(x, y + 3) & 255;
                 if (bg != Background.BLACK)
                 {
@@ -157,13 +157,13 @@ public class MarginBackgroundTest
         try
         {
             Color bg = Background.WALNUT.color;
-            SceneClip.paintMargins(g, f, null, FixedPanels.SCENE_HEIGHT, bg, dock);
+            SceneClip.paintMargins(g, f, null, FixedPanels.SCENE_HEIGHT, bg, dock, false);
             int x = f.x + f.width + 4;
             assertEquals(image.getRGB(x, f.y + 100), image.getRGB(x, dock.y + 100));
             assertNotEquals(bg.getRGB(), image.getRGB(x, dock.y + 100));
             assertNotEquals(bg.getRGB(), image.getRGB(f.x + 60, dock.y - 8));
             assertEquals(0xff141210, image.getRGB(f.x + 60, dock.y - 3));
-            SceneClip.paintMargins(g, f, null, FixedPanels.SCENE_HEIGHT, bg, null);
+            SceneClip.paintMargins(g, f, null, FixedPanels.SCENE_HEIGHT, bg, null, false);
             assertEquals(bg.getRGB(), image.getRGB(x, dock.y + 100));
             assertEquals(bg.getRGB(), image.getRGB(dock.x - 1, dock.y + 100));
             assertNotEquals(bg.getRGB(), image.getRGB(x, f.y + 100));
@@ -196,7 +196,7 @@ public class MarginBackgroundTest
             }
             else
             {
-                SceneClip.paintMargins(g, f, null, FixedPanels.SCENE_HEIGHT, bg.color, dock);
+                SceneClip.paintMargins(g, f, null, FixedPanels.SCENE_HEIGHT, bg.color, dock, false);
             }
         }
         finally

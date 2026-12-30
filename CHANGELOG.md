@@ -2,6 +2,10 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
+## 0.9.1
+
+- New setting: **Stone backdrop**. It adds stone behind the minimap, inventory and chat in Clear View. It starts off.
+
 ## 0.9.0
 
 - New frame style: **Clear View**. It makes the 3D view smaller, so the minimap, inventory and chat sit beside it instead of covering it. It works in Resizable Modern and Resizable Classic.

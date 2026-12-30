@@ -1,5 +1,9 @@
 # Reframe verification notes
 
+## 0.9.1 verification notes
+
+The clean build passed 427 tests against RuneLite 1.13.10. A new check paints every frame style in both Resizable layouts with each background, with Stone backdrop off and on. The stone fills only the space beside and below Clear View's 3D view. Native and Fixed-style look the same with it on. These checks do not test a live game session.
+
 ## 0.9.0 verification notes
 
 The clean build passed 426 tests against RuneLite 1.13.10. They cover Clear View in both Resizable layouts, small windows, switching styles and layouts, and handing the view back when Reframe is turned off.
