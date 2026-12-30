@@ -5,19 +5,20 @@ Extra space for your overlays, in sight and out of the way.
 <p><img src="docs/Native.webp" alt="Fixed-style on an Espresso background, cooking by the water, with overlays above the game and on both sides" width="760"><br>
 <em>Reframe works in both Resizable modes, Modern and Classic.</em></p>
 
+[Patch notes](#patch-notes)
+
 <br>
-
-We'd like to thank everyone who has helped with testing and feedback so far.
-
-[User guide](docs/usage.md) · [Large bank](#large-bank) · [Patch notes](CHANGELOG.md) · [Build and test](#development)
 
 ## Fixed-style mode
 
-Reframe preserves the gold-standard **765 × 503** proportions Old School RuneScape was designed around, so the game feels familiar and clicks feel precise.
-
-### Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</ins> in game
+Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</ins> in game.
 
 <p><img src="docs/Classic-Fixed-style.png" alt="Fixed-style on a Sand background, with overlays above the game and to the right" width="760"></p>
+
+Keeps the gold-standard **765 × 503** proportions the game was designed for. Use **Game scale** to make it bigger.
+
+<br>
+<br>
 
 ## Native mode
 
@@ -25,11 +26,17 @@ A familiar layout with room for your overlays on the outside, in Modern or Class
 
 <p><img src="docs/Modern-Native.png" alt="Native style in Modern on a Black background, with overlays above and below the game" width="760"></p>
 
+<br>
+<br>
+
 ## Clear View mode
 
-Clear View makes the 3D view smaller, so the minimap, inventory and chat sit beside it instead of covering it.
+Clear View makes the 3D view smaller, so the minimap, inventory and chat sit beside it.
 
 <p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
+
+<br>
+<br>
 
 ## Large bank
 
@@ -37,9 +44,16 @@ The **Large bank** option automatically minimizes chat for fixed-style enjoyers.
 
 <p><img src="docs/Large-bank.webp" alt="Large bank with chat minimized and extra rows visible" width="760"></p>
 
+<br>
+<br>
+
 ## Feedback
 
 Found a bug, have an idea or want Reframe to support your plugin? Message **yayufi** on Discord or **Yayufi** in game.
+
+We'd like to thank everyone who has helped with testing and feedback so far.
+
+<br>
 
 ## Development
 
@@ -69,6 +83,8 @@ See the [verification notes](docs/verification.md) for build details and known l
 
 </details>
 
+<br>
+
 ## Credits and licensing
 
 Reframe’s source code is licensed under the [BSD 2-Clause license](LICENSE). Game artwork and third-party data have [separate terms](src/main/resources/META-INF/map-notices.md).
@@ -84,6 +100,10 @@ Created using intellectual property belonging to Jagex Limited under the terms o
 
 </details>
 
+<br>
+
 ## Tip from the Reframe devs
 
 Shift + right-click an overlay and set its **Overlay Origin** to **Minimap** or **Sidepanel**, whichever is closest. This keeps your overlays in position as you resize the game.
+
+<a id="patch-notes"></a>[All patch notes](CHANGELOG.md)
