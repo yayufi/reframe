@@ -4,7 +4,7 @@
 
 ## 0.9.1
 
-- New setting: **Stone backdrop**. It adds stone behind the minimap, inventory and chat in Clear View. It starts off.
+- New setting: **Stone backdrop**. It adds stone behind the minimap, inventory and chat in Clear View. It’s on by default. Turn it off for a cleaner look.
 
 ## 0.9.0
 

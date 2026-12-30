@@ -11,7 +11,7 @@ Extra space for your overlays, in sight and out of the way.
 
 ## Fixed-style mode
 
-Reframe preserves the gold-standard **765 × 503** proportions Old School RuneScape was designed around, so the game feels familiar and clicks feel precise.
+Keeps the gold-standard **765 × 503** proportions the game was designed around, at every scale. Use **Game scale** to make it bigger.
 
 <p><img src="docs/Classic-Fixed-style.png" alt="Fixed-style on a Sand background, with overlays above the game and to the right" width="760"></p>
 
@@ -31,9 +31,11 @@ A familiar layout with room for your overlays on the outside, in Modern or Class
 
 ## Clear View mode
 
-Clear View makes the 3D view smaller, so the minimap, inventory and chat sit beside it instead of covering it. Turn on **Stone backdrop** to add stone behind them.
+Clear View makes the 3D view smaller, so the minimap, inventory and chat sit beside it.
 
-<p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
+<p><img src="docs/Modern-Clear-View.png" alt="Clear View in Modern on a Walnut background, mining, with stone behind the minimap, inventory and chat" width="760"></p>
+
+Turn off **Stone backdrop** for a cleaner look.
 
 <br>
 <br>

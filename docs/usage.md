@@ -12,7 +12,7 @@ Enter a width and height in **Game size**. Check **Keep classic ratio** to calcu
 2. In Reframe, choose **Frame style → Fixed-style** and use **Frame Settings → Game scale** to choose a comfortable size.
 3. Hold **Alt** and drag RuneLite overlays into the margins.
 
-Use **Horizontal offset** and **Vertical offset** to move the game frame. Under **Position & Appearance → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**. In **Clear View**, turn on **Stone backdrop** to add stone behind the minimap, inventory and chat.
+Use **Horizontal offset** and **Vertical offset** to move the game frame. Under **Position & Appearance → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**. In **Clear View**, **Stone backdrop** adds stone behind the minimap, inventory and chat. Turn it off for a cleaner look.
 
 ## Quick tips
 

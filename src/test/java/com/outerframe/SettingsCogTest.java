@@ -215,11 +215,11 @@ public class SettingsCogTest
             assertEquals(5, appearance.getComponentCount());
             JCheckBox stone = checkbox(settings, "Stone backdrop");
             assertSame(appearance.getComponent(4), stone.getParent());
-            assertFalse(stone.isSelected());
-            stone.doClick(0);
-            assertTrue(config.stoneBackdrop());
+            assertTrue(stone.isSelected());
             stone.doClick(0);
             assertFalse(config.stoneBackdrop());
+            stone.doClick(0);
+            assertTrue(config.stoneBackdrop());
             assertTrue(options.isVisible() && appearance.isVisible());
             assertEquals(List.of("Frame Settings", "Position & Appearance"),
                 controls(settings, JLabel.class).map(JLabel::getText)

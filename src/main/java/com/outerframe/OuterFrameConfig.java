@@ -410,7 +410,7 @@ public interface OuterFrameConfig extends Config
         description = "Adds stone behind the minimap, inventory and chat in Clear View.")
     default boolean stoneBackdrop()
     {
-        return false;
+        return true;
     }
 
     @ConfigItem(position = 9, section = frameSettings, keyName = "largeBank", name = "Large bank",

@@ -22,7 +22,7 @@ The Fixed-style frame is 765 × 503 logical pixels, including a 512 × 334 scene
 
 **Background.** Under **Position & Appearance**, choose **Black**, **Espresso**, **Walnut** or **Sand**. **Espresso** is the default. Choose **Black** for the original appearance. Changing the background keeps the frame in place.
 
-**Stone backdrop** starts off. In Clear View, it adds stone behind the minimap, inventory and chat. It only paints behind them and doesn’t move or resize anything. The other frame styles ignore it.
+**Stone backdrop** is on by default. In Clear View, it adds stone behind the minimap, inventory and chat. It only paints behind them and doesn’t move or resize anything. The other frame styles ignore it.
 
 **Horizontal offset** and **Vertical offset** move the frame. Positive values move right or down. Reset both offsets to **0** to center the layout.
 
