@@ -219,9 +219,9 @@ public class SettingsCogTest
             assertSame(options.getComponent(5), compact.getParent());
             assertFalse(compact.isSelected());
             compact.doClick(0);
-            assertTrue(config.compactMargins());
+            assertTrue(config.compactClearView());
             compact.doClick(0);
-            assertFalse(config.compactMargins());
+            assertFalse(config.compactClearView());
             assertTrue(options.isVisible() && appearance.isVisible());
             assertEquals(List.of("Position & Appearance"),
                 controls(settings, JLabel.class).map(JLabel::getText)

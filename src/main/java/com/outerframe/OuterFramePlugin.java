@@ -55,7 +55,7 @@ public class OuterFramePlugin extends Plugin
     private static final Set<Integer> TUTORIAL_ISLAND = Set.of(12336, 12335, 12592, 12080, 12079, 12436);
     private static final String OVERLAY_TIP = new ChatMessageBuilder()
         .append(ChatColorType.HIGHLIGHT).append("[Reframe]")
-        .append(ChatColorType.NORMAL).append(" Did you know? Green anchor boxes aren't the only way to anchor overlays. ")
+        .append(ChatColorType.NORMAL).append(" Did you know? Overlays can stay in place without the green boxes. ")
         .append("Shift + right-click an overlay and set ")
         .append(ChatColorType.HIGHLIGHT).append("Overlay Origin")
         .append(ChatColorType.NORMAL).append(" to the closest: ")
@@ -328,7 +328,7 @@ public class OuterFramePlugin extends Plugin
                 refreshMap();
             }
             boolean framing = OuterFrameConfig.FRAME_STYLE.equals(key) || "gameSize".equals(key)
-                || "keepClassicRatio".equals(key) || OuterFrameConfig.COMPACT_MARGINS.equals(key);
+                || "keepClassicRatio".equals(key) || OuterFrameConfig.COMPACT_CLEAR_VIEW.equals(key);
             if (!placement && !visibility && !framing
                 && !"preset".equals(key) && !"percent".equals(key)
                 && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key)

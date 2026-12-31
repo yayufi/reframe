@@ -46,7 +46,7 @@ final class FrameFit
         int side = 0, below = 0;
         if (config.frameStyle() == FrameStyle.CLEAR_VIEW)
         {
-            boolean compact = config.compactMargins();
+            boolean compact = config.compactClearView();
             side = compact ? COMPACT_SIDE : modern ? MODERN_SIDE : CLASSIC_SIDE;
             below = compact ? COMPACT_CHAT : CHAT;
         }

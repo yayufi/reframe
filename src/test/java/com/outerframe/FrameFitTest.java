@@ -16,7 +16,7 @@ public class FrameFitTest
         @Override public FrameStyle frameStyle() { return clear ? FrameStyle.CLEAR_VIEW : FrameStyle.NATIVE; }
         @Override public Dimension gameSize() { return requested; }
         @Override public boolean keepClassicRatio() { return locked; }
-        @Override public boolean compactMargins() { return compact; }
+        @Override public boolean compactClearView() { return compact; }
     };
 
     static Dimension size(int percent)
@@ -76,7 +76,7 @@ public class FrameFitTest
         }
     }
 
-    @Test public void compactMarginsOnlyChangeClearView()
+    @Test public void compactOnlyChangesClearView()
     {
         for (Mode mode : MODES)
         {

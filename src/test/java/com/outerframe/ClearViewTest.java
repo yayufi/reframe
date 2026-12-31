@@ -30,7 +30,7 @@ public class ClearViewTest
     {
         @Override public FrameStyle frameStyle() { return style; }
         @Override public Dimension gameSize() { return size; }
-        @Override public boolean compactMargins() { return compact; }
+        @Override public boolean compactClearView() { return compact; }
     });
 
     private Root root(int id)
@@ -72,7 +72,7 @@ public class ClearViewTest
         assertEquals(1, r.hm);
     }
 
-    @Test public void classicMovesOnlyTheViewAndLeavesTheControlsAlone()
+    @Test public void classicResizesOnlyTheViewAndLeavesTheControlsAlone()
     {
         compact = true;
         Root back = root(ToplevelOsrsStretch.VIEWPORT_TRACKER_BACK);
@@ -125,7 +125,7 @@ public class ClearViewTest
         verify(client, never()).setStretchedEnabled(anyBoolean());
     }
 
-    @Test public void defaultMarginsClearTheControlsAndSwitchLive()
+    @Test public void defaultViewClearsTheControlsAndSwitchesLive()
     {
         for (boolean modern : new boolean[]{false, true})
         for (boolean full : new boolean[]{false, true})

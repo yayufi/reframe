@@ -22,7 +22,7 @@ public interface OuterFrameConfig extends Config
     String GROUP = "outerframe";
     String FRAME_STYLE = "frameStyle";
     String BACKGROUND = "background";
-    String COMPACT_MARGINS = "compactMargins";
+    String COMPACT_CLEAR_VIEW = "compactClearView";
     String ALLOW_CHAT_MINIMIZATION = "allowChatMinimization";
     Color DEFAULT_WALK_COLOR = new Color(255, 233, 28);
     Color DEFAULT_JUMP_COLOR = new Color(190, 120, 255);
@@ -321,9 +321,9 @@ public interface OuterFrameConfig extends Config
         return false;
     }
 
-    @ConfigItem(position = 5, keyName = COMPACT_MARGINS, name = "Compact Clear View",
-        description = "Brings the map, inventory and chat closer in Clear View.<br>The overlap is intentional.")
-    default boolean compactMargins()
+    @ConfigItem(position = 5, keyName = COMPACT_CLEAR_VIEW, name = "Compact Clear View",
+        description = "A tighter fit for Clear View.<br>The overlap is intentional.")
+    default boolean compactClearView()
     {
         return false;
     }
