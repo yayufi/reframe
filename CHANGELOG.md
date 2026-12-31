@@ -4,8 +4,7 @@
 
 ## 0.9.1
 
-- Fixed split private chat appearing too high in Fixed-style. Whispers are now shown directly above the chat box, or above the chat buttons when chat is minimized.
-- Fixed poll notifications, broadcasts and system update timers, which share the same space.
+- Fixed an issue in Fixed-style where split private chat, poll notifications, broadcasts and update timers were out of place. They now appear directly above the chat box.
 - Updated README layout.
 
 ## 0.9.0
