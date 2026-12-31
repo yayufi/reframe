@@ -1,7 +1,10 @@
 package com.outerframe;
 
-import com.google.gson.Gson;
+import com.google.inject.Binder;
 import com.google.inject.Guice;
+import com.google.inject.Injector;
+import com.google.inject.Provider;
+import com.google.inject.name.Names;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.EventQueue;
@@ -10,18 +13,14 @@ import java.awt.event.FocusEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
-import java.io.File;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.ScheduledExecutorService;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import javax.inject.Provider;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -31,48 +30,92 @@ import javax.swing.JToolTip;
 import javax.swing.plaf.basic.BasicHTML;
 import javax.swing.text.View;
 import net.runelite.api.Client;
+import net.runelite.client.account.SessionManager;
 import net.runelite.client.callback.ClientThread;
-import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ChatColorConfig;
+import net.runelite.client.config.ConfigClient;
+import net.runelite.client.config.ConfigItemDescriptor;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.ConfigProfile;
 import net.runelite.client.config.Keybind;
+import net.runelite.client.config.ProfileManager;
+import net.runelite.client.config.RuneLiteConfig;
 import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.externalplugins.ExternalPluginClient;
+import net.runelite.client.externalplugins.ExternalPluginManager;
 import net.runelite.client.input.MouseManager;
 import net.runelite.client.plugins.PluginManager;
+import net.runelite.client.plugins.config.ConfigPlugin;
+import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.MultiplexingPluginPanel;
+import net.runelite.client.ui.NavigationButton;
+import net.runelite.client.ui.components.colorpicker.ColorPickerManager;
 import net.runelite.client.ui.overlay.OverlayManager;
-import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
+import org.mockito.ArgumentCaptor;
 import static org.junit.Assert.*;
 import static org.mockito.Mockito.*;
 
 /**
  * Exercise the actual RuneLite button, list and ConfigPanel on the Swing thread.
- * Only this test accesses package-private RuneLite UI classes. The plugin uses public APIs.
  */
 public class SettingsCogTest
 {
-    @Rule public TemporaryFolder scratch = new TemporaryFolder();
     private final EventBus bus = new EventBus();
     private static final String GROUP = "outerframe";
+    private static final List<String> CAPTIONS = List.of("routeNote", "styleSpacing", "ratioSpacing", "scaleSpacing",
+        "sizeHeading", "scaleHeading", "zoomSpacing");
 
-    private ConfigManager newProfile() throws Exception
+    private Injector injector;
+
+    private ConfigManager newProfile()
     {
-        return newProfile(scratch.newFile(), bus);
+        injector = runeLite(bus);
+        return injector.getInstance(ConfigManager.class);
     }
 
-    static ConfigManager newProfile(File file, EventBus bus) throws Exception
+    /** RuneLite's own settings store with an empty profile. Nothing is read from or written to the player's folder. */
+    static Injector runeLite(EventBus bus)
     {
-        Constructor<?> ctor = ConfigManager.class.getDeclaredConstructors()[0];
-        ctor.setAccessible(true);
-        ConfigManager manager = (ConfigManager) ctor.newInstance(null, mock(ScheduledExecutorService.class),
-            bus, null, new Gson(), null, null, null);
-        Field profile = ConfigManager.class.getDeclaredField("configProfile");
-        Constructor<?> data = profile.getType().getDeclaredConstructor(File.class);
-        data.setAccessible(true);
-        profile.setAccessible(true);
-        profile.set(manager, data.newInstance(file));
-        return manager;
+        ConfigProfile empty = mock(ConfigProfile.class);
+        when(empty.getName()).thenReturn("reframe-test");
+        ProfileManager.Lock lock = mock(ProfileManager.Lock.class);
+        when(lock.getProfiles()).thenReturn(List.of(empty));
+        when(lock.findProfile(any(Predicate.class))).thenReturn(empty);
+        when(lock.createProfile(anyString(), anyLong())).thenReturn(empty);
+        ProfileManager profiles = mock(ProfileManager.class);
+        when(profiles.lock()).thenReturn(lock);
+        Injector injector = Guice.createInjector(b -> {
+            b.bind(String.class).annotatedWith(Names.named("profile")).toProvider(() -> null);
+            fake(b, ScheduledExecutorService.class);
+            b.bind(EventBus.class).toInstance(bus);
+            fake(b, Client.class);
+            fake(b, ConfigClient.class);
+            b.bind(ProfileManager.class).toProvider(() -> profiles);
+            fake(b, SessionManager.class);
+            fake(b, PluginManager.class);
+            fake(b, ExternalPluginManager.class);
+            fake(b, ColorPickerManager.class);
+            fake(b, ClientToolbar.class);
+            fake(b, ExternalPluginClient.class);
+            Provider<ConfigManager> manager = b.getProvider(ConfigManager.class);
+            b.bind(RuneLiteConfig.class).toProvider(() -> manager.get().getConfig(RuneLiteConfig.class));
+            b.bind(ChatColorConfig.class).toProvider(() -> manager.get().getConfig(ChatColorConfig.class));
+        });
+        injector.getInstance(ConfigManager.class).load();
+        return injector;
+    }
+
+    private static <T> void fake(Binder binder, Class<T> type)
+    {
+        T fake = mock(type);
+        binder.bind(type).toProvider(() -> fake);
+    }
+
+    /** RuneLite's Configuration plugin builds the plugin list and the settings behind the cog. */
+    private static class Cogs extends ConfigPlugin
+    {
+        @Override protected void startUp() throws Exception { super.startUp(); }
     }
 
     private static Stream<Component> children(Component root)
@@ -140,46 +183,29 @@ public class SettingsCogTest
     private void checkPanel(ConfigManager manager, OuterFrameConfig config) throws Exception
     {
         OuterFramePlugin plugin = new OuterFramePlugin();
-        assertEquals("Reframe",
-            OuterFramePlugin.class.getAnnotation(net.runelite.client.plugins.PluginDescriptor.class).name());
-        PluginManager plugins = mock(PluginManager.class);
+        assertEquals("Reframe", plugin.getName());
+        PluginManager plugins = injector.getInstance(PluginManager.class);
         when(plugins.getPlugins()).thenReturn(Collections.singletonList(plugin));
         when(plugins.getPluginConfigProxy(plugin)).thenAnswer(invocation -> plugin.provideConfig(manager));
-        String prefix = "net.runelite.client.plugins.config.";
-        Class<?> listClass = Class.forName(prefix + "PluginListPanel");
-        Class<?> panelClass = Class.forName(prefix + "ConfigPanel");
-        Constructor<?> makePanel = panelClass.getDeclaredConstructors()[0];
-        Constructor<?> makeList = listClass.getDeclaredConstructors()[0];
-        makePanel.setAccessible(true);
-        makeList.setAccessible(true);
-        Container[] list = new Container[1];
-        Provider<Object> panels = () -> {
-            try
-            {
-                return makePanel.newInstance(list[0], manager, plugins, null, null, null, null);
-            }
-            catch (ReflectiveOperationException e)
-            {
-                throw new AssertionError(e);
-            }
-        };
-        list[0] = (Container) makeList.newInstance(manager, plugins, null, bus, panels);
-        Method populate = listClass.getDeclaredMethod("rebuildPluginList");
-        populate.setAccessible(true);
-        populate.invoke(list[0]);
-        MultiplexingPluginPanel muxer = (MultiplexingPluginPanel) list[0].getParent();
-        JLabel pluginName = controls(list[0], JLabel.class)
+        Cogs cogs = new Cogs();
+        injector.injectMembers(cogs);
+        cogs.startUp();
+        ArgumentCaptor<NavigationButton> tab = ArgumentCaptor.forClass(NavigationButton.class);
+        verify(injector.getInstance(ClientToolbar.class)).addNavigation(tab.capture());
+        MultiplexingPluginPanel muxer = controls(tab.getValue().getPanel(), MultiplexingPluginPanel.class)
+            .findFirst().orElseThrow();
+        JLabel pluginName = controls(muxer, JLabel.class)
             .filter(label -> "Reframe".equals(label.getText())).findFirst().orElseThrow();
         assertTooltip(pluginName, "Extra space for overlays", "in Classic and Modern");
         OuterFrameConfig.Preset initialPreset = config.preset();
-        JButton cog = controls(list[0], JButton.class)
+        JButton cog = controls(pluginName.getParent(), JButton.class)
             .filter(b -> "Edit plugin configuration".equals(b.getToolTipText())).findFirst().orElseThrow();
         for (int n = 0; n < 2; n++)
         {
             cog.doClick(0);
             assertEquals(2, muxer.getComponentCount());
             Component settings = muxer.getComponent(1);
-            assertTrue(panelClass.isInstance(settings));
+            assertEquals("ConfigPanel", settings.getClass().getSimpleName());
             List<String> selected = controls(settings, JComboBox.class)
                 .map(b -> ((Enum<?>) b.getSelectedItem()).name()).collect(Collectors.toList());
             assertEquals(3, selected.size());
@@ -188,9 +214,8 @@ public class SettingsCogTest
             assertTrue(selected.contains(config.preset().name()));
             JComboBox<?> scale = controls(settings, JComboBox.class)
                 .filter(box -> box.getSelectedItem() instanceof OuterFrameConfig.Preset).findFirst().orElseThrow();
-            String scaleTitle = OuterFrameConfig.class.getMethod("preset").getAnnotation(ConfigItem.class).name();
             JLabel scaleLabel = controls(scale.getParent(), JLabel.class)
-                .filter(label -> scaleTitle.equals(label.getText())).findFirst().orElseThrow();
+                .filter(label -> "Game scale".equals(label.getText())).findFirst().orElseThrow();
             assertFalse(controls(settings, JLabel.class).anyMatch(l -> l.getText().contains("In-game instructions")));
             JComboBox<?> frame = controls(settings, JComboBox.class)
                 .filter(box -> box.getSelectedItem() instanceof OuterFrameConfig.FrameStyle).findFirst().orElseThrow();
@@ -357,27 +382,19 @@ public class SettingsCogTest
         assertEquals(existing ? "583" : null, manager.getConfiguration(GROUP, "customMapWidth"));
         assertEquals(existing ? "503" : null, manager.getConfiguration(GROUP, "customMapHeight"));
         manager.setDefaultConfiguration(config, true);
-        OuterFrameConfig defaults = new OuterFrameConfig() {};
-        for (Method method : OuterFrameConfig.class.getMethods())
+        // Reset gives every setting its default. Captions and gaps never save anything.
+        ConfigManager fresh = newProfile();
+        OuterFrameConfig defaults = fresh.getConfig(OuterFrameConfig.class);
+        fresh.setDefaultConfiguration(defaults, true);
+        for (ConfigItemDescriptor item : manager.getConfigDescriptor(config).getItems())
         {
-            ConfigItem item = method.getAnnotation(ConfigItem.class);
-            if (item == null)
+            String key = item.key();
+            boolean caption = CAPTIONS.contains(key);
+            assertEquals(key, caption, item.getType() == Void.class);
+            assertEquals(key, fresh.getConfiguration(GROUP, key), manager.getConfiguration(GROUP, key));
+            if (caption || !item.getItem().hidden())
             {
-                continue;
-            }
-            if (List.of("routeNote", "styleSpacing", "ratioSpacing", "scaleSpacing", "sizeHeading", "scaleHeading", "zoomSpacing").contains(item.keyName()))
-            {
-                assertEquals(Void.class, method.getReturnType());
-                assertNull(method.invoke(defaults));
-                assertNull(method.invoke(config));
-                assertNull(manager.getConfiguration(GROUP, item.keyName()));
-                continue;
-            }
-            assertNotEquals(void.class, method.getReturnType());
-            assertEquals(item.keyName(), method.invoke(defaults), method.invoke(config));
-            if (!"".equals(method.invoke(defaults)))
-            {
-                assertNotNull(item.keyName(), manager.getConfiguration(GROUP, item.keyName()));
+                assertEquals(key, caption, manager.getConfiguration(GROUP, key) == null);
             }
         }
     }
