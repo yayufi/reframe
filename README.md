@@ -5,19 +5,20 @@ Extra space for your overlays, in sight and out of the way.
 <p><img src="docs/Native.webp" alt="Fixed-style on an Espresso background, cooking by the water, with overlays above the game and on both sides" width="760"><br>
 <em>Reframe works in both Resizable modes, Modern and Classic.</em></p>
 
+[Known issues](#issues) · [Patch notes](#patch-notes)
+
 <br>
-
-We'd like to thank everyone who has helped with testing and feedback so far.
-
-[User guide](docs/usage.md) · [Large bank](#large-bank) · [Patch notes](CHANGELOG.md) · [Build and test](#development)
 
 ## Fixed-style mode
 
-Reframe preserves the gold-standard **765 × 503** proportions Old School RuneScape was designed around, so the game feels familiar and clicks feel precise.
-
-### Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</ins> in game
+Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</ins> in game.
 
 <p><img src="docs/Classic-Fixed-style.png" alt="Fixed-style on a Sand background, with overlays above the game and to the right" width="760"></p>
+
+Keeps the gold-standard 765 × 503 proportions the game was designed for. Use <ins>Game size</ins> to make it bigger.
+
+<br>
+<br>
 
 ## Native mode
 
@@ -25,21 +26,34 @@ A familiar layout with room for your overlays on the outside, in Modern or Class
 
 <p><img src="docs/Modern-Native.png" alt="Native style in Modern on a Black background, with overlays above and below the game" width="760"></p>
 
-## Clear View mode
+<br>
+<br>
 
-Clear View makes the 3D view smaller, so the minimap, inventory and chat sit beside it instead of covering it.
+## Balanced mode
 
-<p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
+A less obstructed view of the game. More customization coming later.
+
+<p><img src="docs/Classic-Clear-View.png" alt="Balanced in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
+
+<br>
+<br>
 
 ## Large bank
 
-The **Large bank** option automatically minimizes chat for fixed-style enjoyers.
+The <ins>Large bank</ins> option automatically minimizes chat for fixed-style enjoyers.
 
 <p><img src="docs/Large-bank.webp" alt="Large bank with chat minimized and extra rows visible" width="760"></p>
 
+<br>
+<br>
+
 ## Feedback
 
-Found a bug, have an idea or want Reframe to support your plugin? Message **yayufi** on Discord or **Yayufi** in game.
+Found a bug, have an idea or want Reframe to support your plugin? Message yayufi on Discord or Yayufi in game.
+
+We'd like to thank everyone who has helped with testing and feedback so far.
+
+<br>
 
 ## Development
 
@@ -64,10 +78,12 @@ See the [verification notes](docs/verification.md) for build details and known l
 <details>
 <summary>Troubleshooting</summary>
 
-- **Launch fails.** Check that `JAVA_HOME` points to a JDK with `javac` and that the entire project has been extracted.
-- **Files in use on Windows.** Close the development client first. If files stay locked, finish any other Gradle 8.10 builds before using the manual `Stop-Gradle.cmd` helper.
+- Launch fails. Check that `JAVA_HOME` points to a JDK with `javac` and that the entire project has been extracted.
+- Files in use on Windows. Close the development client first. If files stay locked, finish any other Gradle 8.10 builds before using the manual `Stop-Gradle.cmd` helper.
 
 </details>
+
+<br>
 
 ## Credits and licensing
 
@@ -84,6 +100,17 @@ Created using intellectual property belonging to Jagex Limited under the terms o
 
 </details>
 
+<br>
+
 ## Tip from the Reframe devs
 
-Shift + right-click an overlay and set its **Overlay Origin** to **Minimap** or **Sidepanel**, whichever is closest. This keeps your overlays in position as you resize the game.
+Shift + right-click an overlay and set its <ins>Overlay Origin</ins> to <ins>Minimap</ins> or <ins>Sidepanel</ins>, whichever is closest. This keeps your overlays in position as you resize the game.
+
+<a id="issues"></a><br>
+
+## Known issues
+
+- Whispers and polls are too high in Fixed-style. For whispers, turn off <ins>Split friends private chat</ins> until the next update.
+- Not compatible with other plugins that change the game's layout. Turn them off, then restart Reframe.
+
+<a id="patch-notes"></a>[All patch notes](CHANGELOG.md)

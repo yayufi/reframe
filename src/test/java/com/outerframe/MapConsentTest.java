@@ -2,20 +2,16 @@ package com.outerframe;
 
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
-import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
 import static com.outerframe.OuterFrameConfig.*;
 import static org.junit.Assert.*;
 
 /** A local map setting must stay independent of network permissions in earlier releases. */
 public class MapConsentTest
 {
-    @Rule public TemporaryFolder files = new TemporaryFolder();
-
     private ConfigManager profile(String request, String permission) throws Exception
     {
-        ConfigManager manager = SettingsCogTest.newProfile(files.newFile(), new EventBus());
+        ConfigManager manager = SettingsCogTest.runeLite(new EventBus()).getInstance(ConfigManager.class);
         if (request != null) manager.setConfiguration(GROUP, "pinnedMapRequested", request);
         if (permission != null) manager.setConfiguration(GROUP, "pinnedMapConsentV1", permission);
         return manager;

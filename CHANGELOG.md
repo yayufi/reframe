@@ -2,6 +2,16 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
+## 0.9.1
+
+- Fixed Clear View being limited to a larger minimum size than Native. Both now go down to 765 × 503.
+- Renamed Clear View to **Balanced**. Its margins are unchanged.
+- **Game size** now sets the full size of every frame style. Fixed-style only uses the width.
+- Removed **Game scale** and **Custom scale**. Saved sizes are converted to match.
+- Moved **Game size** and **Keep classic ratio** below Frame style, without a menu around them.
+- Shortened the hover text on every setting.
+- Updated README layout and added known issues.
+
 ## 0.9.0
 
 - New frame style: **Clear View**. It makes the 3D view smaller, so the minimap, inventory and chat sit beside it instead of covering it. It works in Resizable Modern and Resizable Classic.

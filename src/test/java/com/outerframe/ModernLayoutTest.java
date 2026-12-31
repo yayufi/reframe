@@ -28,8 +28,7 @@ public class ModernLayoutTest
     private final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig()
     {
         @Override public FrameStyle frameStyle() { return style; }
-        @Override public Preset preset() { return Preset.MEDIUM; }
-        @Override public Dimension gameSize() { return FrameFitTest.size(ScalePlan.request(this)); }
+        @Override public Dimension gameSize() { return FrameFitTest.size(150); }
         @Override public boolean keepClassicRatio() { return true; }
     });
 

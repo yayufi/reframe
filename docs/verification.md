@@ -1,5 +1,9 @@
 # Reframe verification notes
 
+## 0.9.1 verification notes
+
+The clean build passed 429 tests against RuneLite 1.13.10. New checks compare Balanced’s frame with Native’s in both Resizable layouts, in windows of many sizes, with and without stretching, down to 765 × 503, and make sure saved Balanced sizes and every old Game scale, including Auto and Custom from 100% to 400%, are converted once. These checks do not test a live game session.
+
 ## 0.9.0 verification notes
 
 The clean build passed 426 tests against RuneLite 1.13.10. They cover Clear View in both Resizable layouts, small windows, switching styles and layouts, and handing the view back when Reframe is turned off.

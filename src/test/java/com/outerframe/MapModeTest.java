@@ -9,7 +9,6 @@ import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
-import java.lang.reflect.Field;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.events.BeforeRender;
@@ -66,19 +65,11 @@ public class MapModeTest
         }).injectMembers(plugin);
         when(config.pinnedMap()).thenReturn(true);
         when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
         when(config.showMapPanel()).thenReturn(true);
         when(config.mapGap()).thenReturn(15);
         plugin.startUp();
         // The plugin never opens the map in this version. Connect one to keep its code covered.
-        connect(new PinnedMapHost(plugin::openMap, true));
-    }
-
-    private void connect(PinnedMapHost host) throws Exception
-    {
-        Field pinned = OuterFramePlugin.class.getDeclaredField("pinned");
-        pinned.setAccessible(true);
-        pinned.set(plugin, host);
+        plugin.pinned = new PinnedMapHost(plugin::openMap, true);
     }
 
     @After public void stop() throws Exception
@@ -114,9 +105,8 @@ public class MapModeTest
         verify(overlays).add(captor.capture());
         MarginOverlay overlay = captor.getValue();
         render();
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
         when(config.background()).thenReturn(OuterFrameConfig.Background.BLACK);
-        change("preset");
+        change("gameSize");
         assertEquals(Color.BLACK.getRGB(), corner(overlay));
         int top = scene.game.top;
         clearInvocations(window);
@@ -158,11 +148,10 @@ public class MapModeTest
         host.setSize(1647, 1008);
         host.add(canvas);
         when(client.getCanvas()).thenReturn(canvas);
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CUSTOM);
-        when(config.percent()).thenReturn(117);
+        when(config.gameSize()).thenReturn(new Dimension(895, 589));
         when(config.invertMapSide()).thenReturn(true);
         when(config.dy()).thenReturn(-134);
-        change("preset");
+        change("gameSize");
         assertEquals(118, scene.game.top);
         Rectangle docked = new Rectangle(441, scene.game.top, 765, 503);
         verify(window).syncFrame(docked, host.getSize(), Mode.CLASSIC);
@@ -198,9 +187,8 @@ public class MapModeTest
 
     @Test public void missingClassicFrameAndUnknownInterfacesDoNotStartStandaloneMap() throws Exception
     {
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
         when(scene.game.widget.isHidden()).thenReturn(true);
-        change("preset");
+        change("gameSize");
         when(client.getTopLevelInterfaceId()).thenReturn(-1);
         render();
         when(client.isResized()).thenReturn(false);
@@ -215,7 +203,6 @@ public class MapModeTest
 
     @Test public void automaticStandaloneMapRespectsMapOptIn() throws Exception
     {
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
         when(config.pinnedMap()).thenReturn(false);
         when(client.isResized()).thenReturn(false);
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL);
@@ -255,10 +242,9 @@ public class MapModeTest
 
     @Test public void savedMapSettingsNeverOpenTheMapOrMoveTheGame() throws Exception
     {
-        connect(null); // The plugin as it ships.
+        plugin.pinned = null; // The plugin as it ships.
         when(config.mapGap()).thenReturn(48);
         when(config.globeExpands()).thenReturn(true);
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
         for (boolean vertical : new boolean[]{false, true})
         {
             for (boolean invert : new boolean[]{false, true})
