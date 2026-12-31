@@ -5,7 +5,12 @@
 ## 0.9.1
 
 - Fixed split private chat, poll notifications, broadcasts and update timers appearing too high in Fixed-style. They now appear directly above the chat box.
-- Renamed Clear View to **Balanced**. Its layout is unchanged.
+- Fixed Clear View being limited to a larger minimum size than Native. Both now go down to 765 × 503.
+- Renamed Clear View to **Balanced**. Its margins are unchanged.
+- **Game size** now sets the full size of every frame style. Fixed-style only uses the width.
+- Removed **Game scale** and **Custom scale**. Saved sizes are converted to match.
+- Moved **Game size** and **Keep classic ratio** below Frame style, without a menu around them.
+- Shortened the hover text on every setting.
 - Updated README layout and added a known issue with the Interface Layout plugin.
 
 ## 0.9.0

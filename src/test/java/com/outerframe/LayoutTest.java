@@ -19,10 +19,10 @@ import static org.mockito.Mockito.*;
 public class LayoutTest
 {
     @Test
-    public void nativePresetAndScreenshotGeometry()
+    public void defaultSizeAndScreenshotGeometry()
     {
         OuterFrameConfig cfg = new OuterFrameConfig() {};
-        assertEquals(100, ScalePlan.request(cfg));
+        assertEquals(134, ScalePlan.request(cfg));
         Frame f = Frame.fit(1647, 1008, 0, 0);
         assertEquals(441, f.x);
         assertEquals(252, f.y);
@@ -437,14 +437,13 @@ public class LayoutTest
         Scene s = new Scene();
         OuterFrameConfig cfg = mock(OuterFrameConfig.class);
         when(cfg.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
-        when(cfg.preset()).thenReturn(OuterFrameConfig.Preset.ROOMY);
+        when(cfg.gameSize()).thenReturn(FrameFitTest.size(125));
         ClassicLayout custom = new ClassicLayout(s.client, cfg);
         assertEquals(765, custom.update().width);
         s.game.w = 1234;
         assertEquals(765, custom.update().width);
         assertEquals(765, s.game.w);
-        when(cfg.preset()).thenReturn(OuterFrameConfig.Preset.CUSTOM);
-        when(cfg.percent()).thenReturn(180);
+        when(cfg.gameSize()).thenReturn(FrameFitTest.size(180));
         when(cfg.dx()).thenReturn(50);
         custom.invalidate();
         assertEquals(491, custom.update().x);

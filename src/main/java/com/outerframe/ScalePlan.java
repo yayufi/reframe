@@ -1,6 +1,7 @@
 package com.outerframe;
 
 import com.outerframe.atlas.MapPlacement;
+import java.awt.Dimension;
 import net.runelite.api.Constants;
 
 /** Total magnification, in percent. The outer game frame has exactly one logical size. */
@@ -15,11 +16,13 @@ final class ScalePlan
 
     private ScalePlan() {}
 
+    /** Game size's width as a percentage of the classic frame. The height box isn't used. */
     static int request(OuterFrameConfig cfg)
     {
-        OuterFrameConfig.Preset preset = cfg.preset();
-        return preset == OuterFrameConfig.Preset.CUSTOM
-            ? Math.max(100, Math.min(400, cfg.percent())) : preset.percent;
+        if ("FIT".equals(cfg.preset())) return 0;
+        Dimension size = cfg.gameSize();
+        if (size == null) return 100;
+        return (int) Math.max(100, Math.round(100.0 * size.width / W));
     }
 
     static int fit(int requested, int availableWidth, int availableHeight)
