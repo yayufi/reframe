@@ -4,8 +4,9 @@
 
 ## 0.9.1
 
-- Fixed an issue in Fixed-style where split private chat, poll notifications, broadcasts and update timers were out of place. They now appear directly above the chat box.
-- Updated README layout.
+- Fixed split private chat, poll notifications, broadcasts and update timers appearing too high in Fixed-style. They now appear directly above the chat box.
+- Renamed Clear View to **Balanced**. Its layout is unchanged.
+- Updated README layout and added a known issue with the Interface Layout plugin.
 
 ## 0.9.0
 

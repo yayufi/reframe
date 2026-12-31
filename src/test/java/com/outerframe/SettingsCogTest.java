@@ -196,7 +196,7 @@ public class SettingsCogTest
                 .filter(box -> box.getSelectedItem() instanceof OuterFrameConfig.FrameStyle).findFirst().orElseThrow();
             Container options = frame.getParent().getParent();
             assertSame(frame.getParent(), options.getComponent(0));
-            assertEquals(List.of("Native", "Clear View", "Fixed-style"),
+            assertEquals(List.of("Native", "Balanced", "Fixed-style"),
                 Arrays.stream(OuterFrameConfig.FrameStyle.values()).map(Object::toString).collect(Collectors.toList()));
             assertEquals(3, frame.getItemCount());
             assertEquals(11, options.getComponentCount());
@@ -205,7 +205,7 @@ public class SettingsCogTest
             assertSame(scale.getParent(), options.getComponent(7));
             assertEquals(2, controls(options.getComponent(3), JSpinner.class).count());
             assertSame(options.getComponent(4), checkbox(options, "Keep classic ratio").getParent());
-            assertEquals("<html><b>Native &amp; Clear View</b></html>",
+            assertEquals("<html><b>Native &amp; Balanced</b></html>",
                 controls(options.getComponent(2), JLabel.class).findFirst().orElseThrow().getText());
             assertEquals("<html><b>Fixed-style</b></html>",
                 controls(options.getComponent(6), JLabel.class).findFirst().orElseThrow().getText());

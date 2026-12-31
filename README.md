@@ -2,6 +2,8 @@
 
 Extra space for your overlays, in sight and out of the way.
 
+**Known issue:** Not compatible with [Interface Layout](https://runelite.net/plugin-hub/show/interface-layout) or other plugins that resize the game's layout. Turn the other plugin off, then turn Reframe off and on again.
+
 <p><img src="docs/Native.webp" alt="Fixed-style on an Espresso background, cooking by the water, with overlays above the game and on both sides" width="760"><br>
 <em>Reframe works in both Resizable modes, Modern and Classic.</em></p>
 
@@ -29,11 +31,11 @@ A familiar layout with room for your overlays on the outside, in Modern or Class
 <br>
 <br>
 
-## Clear View mode
+## Balanced mode
 
-Clear View makes the 3D view smaller, so the minimap, inventory and chat sit beside it.
+A less obstructed view of the game. More customization coming later.
 
-<p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
+<p><img src="docs/Classic-Clear-View.png" alt="Balanced in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
 
 <br>
 <br>
