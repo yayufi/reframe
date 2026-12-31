@@ -24,10 +24,13 @@ public class ClearViewTest
     private final Scene classic = new Scene();
     private final Client client = classic.client;
     private FrameStyle style = FrameStyle.CLEAR_VIEW;
+    private boolean compact;
+    private Dimension size = new Dimension(1355, 891);
     private final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig()
     {
         @Override public FrameStyle frameStyle() { return style; }
-        @Override public Dimension gameSize() { return new Dimension(1148, 755); }
+        @Override public Dimension gameSize() { return size; }
+        @Override public boolean compactMargins() { return compact; }
     });
 
     private Root root(int id)
@@ -71,6 +74,7 @@ public class ClearViewTest
 
     @Test public void classicMovesOnlyTheViewAndLeavesTheControlsAlone()
     {
+        compact = true;
         Root back = root(ToplevelOsrsStretch.VIEWPORT_TRACKER_BACK);
         Root layer = root(ToplevelOsrsStretch.HUD_CONTAINER_BACK);
         Root map = root(ToplevelOsrsStretch.MAP_CONTAINER);
@@ -96,6 +100,7 @@ public class ClearViewTest
 
     @Test public void modernEndsAtTheInventoryAndLeavesTheControlsAlone()
     {
+        compact = true;
         Root vp = modern();
         Root front = root(ToplevelPreEoc.VIEWPORT_TRACKER_FRONT);
         Root layer = root(ToplevelPreEoc.HUD_CONTAINER_FRONT);
@@ -120,8 +125,44 @@ public class ClearViewTest
         verify(client, never()).setStretchedEnabled(anyBoolean());
     }
 
+    @Test public void defaultMarginsClearTheControlsAndSwitchLive()
+    {
+        for (boolean modern : new boolean[]{false, true})
+        for (boolean full : new boolean[]{false, true})
+        {
+            size = full ? new Dimension(4000, 4000) : new Dimension(1355, 891);
+            compact = true;
+            Root vp = modern ? modern() : classic.world;
+            Root layer = root(modern ? ToplevelPreEoc.HUD_CONTAINER_FRONT : ToplevelOsrsStretch.HUD_CONTAINER_FRONT);
+            Root inv = root(modern ? ToplevelPreEoc.SIDE_CONTAINER : ToplevelOsrsStretch.SIDE_MENU);
+            Root chat = root(modern ? ToplevelPreEoc.CHAT_CONTAINER : ToplevelOsrsStretch.CHAT_CONTAINER);
+            Frame before = choose(FrameStyle.CLEAR_VIEW);
+            size(vp, before.width - 207, before.height - 136);
+            compact = false;
+            Frame f = choose(FrameStyle.CLEAR_VIEW);
+            int side = modern ? 217 : 244;
+            size(vp, f.width - side, f.height - 168);
+            // The game's own windows stay inside the view and above chat.
+            size(layer, f.width - (modern ? side : 252), f.height - 168);
+            // Only the view changes. The whole game keeps its size and place.
+            assertEquals(before.width, f.width);
+            assertEquals(before.height, f.height);
+            assertEquals(before.x, f.x);
+            assertEquals(before.y, f.y);
+            assertSame(f, layout.update());
+            assertSame(f, layout.repairAfterTick());
+            compact = true;
+            choose(FrameStyle.CLEAR_VIEW);
+            size(vp, before.width - 207, before.height - 136);
+            verifyNoInteractions(inv.widget, chat.widget);
+            choose(FrameStyle.NATIVE);
+            released(vp);
+        }
+    }
+
     @Test public void switchingStylesAndLayoutsAlwaysHandsTheViewBack()
     {
+        compact = true;
         layout.update();
         choose(FrameStyle.NATIVE);
         released(classic.world);

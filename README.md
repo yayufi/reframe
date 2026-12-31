@@ -35,6 +35,8 @@ Clear View makes the 3D view smaller, so the minimap, inventory and chat sit bes
 
 <p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
 
+Turn on **Compact Clear View** to bring the minimap, inventory and chat closer.
+
 <br>
 <br>
 

@@ -199,20 +199,27 @@ public class SettingsCogTest
             assertEquals(List.of("Native", "Clear View", "Fixed-style"),
                 Arrays.stream(OuterFrameConfig.FrameStyle.values()).map(Object::toString).collect(Collectors.toList()));
             assertEquals(3, frame.getItemCount());
-            assertEquals(11, options.getComponentCount());
+            assertEquals(12, options.getComponentCount());
             checkSpacing(options, 1, manager, "styleSpacing");
-            checkSpacing(options, 5, manager, "ratioSpacing");
-            assertSame(scale.getParent(), options.getComponent(7));
+            checkSpacing(options, 6, manager, "ratioSpacing");
+            assertSame(scale.getParent(), options.getComponent(8));
             assertEquals(2, controls(options.getComponent(3), JSpinner.class).count());
             assertSame(options.getComponent(4), checkbox(options, "Keep classic ratio").getParent());
             assertEquals("<html><b>Native &amp; Clear View</b></html>",
                 controls(options.getComponent(2), JLabel.class).findFirst().orElseThrow().getText());
             assertEquals("<html><b>Fixed-style</b></html>",
-                controls(options.getComponent(6), JLabel.class).findFirst().orElseThrow().getText());
+                controls(options.getComponent(7), JLabel.class).findFirst().orElseThrow().getText());
             Container appearance = controls(settings, JComboBox.class)
                 .filter(box -> box.getSelectedItem() instanceof OuterFrameConfig.Background).findFirst().orElseThrow()
                 .getParent().getParent();
             assertEquals(4, appearance.getComponentCount());
+            JCheckBox compact = checkbox(settings, "Compact Clear View");
+            assertSame(options.getComponent(5), compact.getParent());
+            assertFalse(compact.isSelected());
+            compact.doClick(0);
+            assertTrue(config.compactMargins());
+            compact.doClick(0);
+            assertFalse(config.compactMargins());
             assertTrue(options.isVisible() && appearance.isVisible());
             assertEquals(List.of("Frame Settings", "Position & Appearance"),
                 controls(settings, JLabel.class).map(JLabel::getText)
@@ -241,9 +248,9 @@ public class SettingsCogTest
             }
             checkSpacing(appearance, 2, manager, "scaleSpacing");
             assertTrue(controls(appearance.getComponent(3), JLabel.class).anyMatch(l -> "Background".equals(l.getText())));
-            assertSame(options.getComponent(9), checkbox(options, "Large bank").getParent());
-            assertSame(options.getComponent(10), checkbox(options, "Minimizable chat").getParent());
-            JLabel custom = controls(options.getComponent(8), JLabel.class)
+            assertSame(options.getComponent(10), checkbox(options, "Large bank").getParent());
+            assertSame(options.getComponent(11), checkbox(options, "Minimizable chat").getParent());
+            JLabel custom = controls(options.getComponent(9), JLabel.class)
                 .filter(l -> l.getText().endsWith(">Custom scale")).findFirst().orElseThrow();
             assertTooltip(custom, "Custom under Game scale", "100% to 400%");
             assertTooltip(scaleLabel, "size of Fixed-style", "select Resizable - Classic layout");

@@ -165,11 +165,13 @@ public class OverlayTipTest
     }
 
     @Test @SuppressWarnings("unchecked")
-    public void localLineUsesRuneLiteGameColorsAndAnEscapedArrow()
+    public void localLineUsesRuneLiteGameColors()
     {
         ticks(3);
-        String message = "<colHIGHLIGHT>[Reframe]<colNORMAL> Want your overlays to stay in place when resizing?"
-            + "<br>Shift + right-click an overlay and select <colHIGHLIGHT>Overlay Origin -<gt> Minimap<colNORMAL>.";
+        String message = "<colHIGHLIGHT>[Reframe]<colNORMAL> Did you know? Green anchor boxes aren't the only way"
+            + " to anchor overlays. Shift + right-click an overlay and set <colHIGHLIGHT>Overlay Origin<colNORMAL>"
+            + " to the closest: <colHIGHLIGHT>Chatbox, Sidepanel<colNORMAL> or <colHIGHLIGHT>Minimap<colNORMAL>."
+            + " It'll stay where you like it when you resize.";
         verify(client).addChatMessage(ChatMessageType.CONSOLE, "", message, null, false);
         verify(node).setRuneLiteFormatMessage(message);
 

@@ -55,10 +55,14 @@ public class OuterFramePlugin extends Plugin
     private static final Set<Integer> TUTORIAL_ISLAND = Set.of(12336, 12335, 12592, 12080, 12079, 12436);
     private static final String OVERLAY_TIP = new ChatMessageBuilder()
         .append(ChatColorType.HIGHLIGHT).append("[Reframe]")
-        .append(ChatColorType.NORMAL).append(" Want your overlays to stay in place when resizing?\n")
-        .append("Shift + right-click an overlay and select ")
-        .append(ChatColorType.HIGHLIGHT).append("Overlay Origin -> Minimap")
-        .append(ChatColorType.NORMAL).append(".")
+        .append(ChatColorType.NORMAL).append(" Did you know? Green anchor boxes aren't the only way to anchor overlays. ")
+        .append("Shift + right-click an overlay and set ")
+        .append(ChatColorType.HIGHLIGHT).append("Overlay Origin")
+        .append(ChatColorType.NORMAL).append(" to the closest: ")
+        .append(ChatColorType.HIGHLIGHT).append("Chatbox, Sidepanel")
+        .append(ChatColorType.NORMAL).append(" or ")
+        .append(ChatColorType.HIGHLIGHT).append("Minimap")
+        .append(ChatColorType.NORMAL).append(". It'll stay where you like it when you resize.")
         .build();
 
     // Revision 243. CHAT_VIEW indexes these seven buttons. Collapsed chat
@@ -324,7 +328,7 @@ public class OuterFramePlugin extends Plugin
                 refreshMap();
             }
             boolean framing = OuterFrameConfig.FRAME_STYLE.equals(key) || "gameSize".equals(key)
-                || "keepClassicRatio".equals(key);
+                || "keepClassicRatio".equals(key) || OuterFrameConfig.COMPACT_MARGINS.equals(key);
             if (!placement && !visibility && !framing
                 && !"preset".equals(key) && !"percent".equals(key)
                 && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key)
