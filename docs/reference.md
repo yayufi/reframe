@@ -22,7 +22,7 @@ The Fixed-style frame is 765 × 503 logical pixels, including a 512 × 334 scene
 
 **Background.** Under **Position & Appearance**, choose **Black**, **Espresso**, **Walnut** or **Sand**. **Espresso** is the default. Choose **Black** for the original appearance. Changing the background keeps the frame in place.
 
-**Compact Clear View** is off by default. In Clear View, it brings the minimap, inventory and chat closer to the game. The 3D view reaches the minimap circle and ends just above Modern’s two rows of buttons. The minimap orbs, inventory and chat hang over it on purpose. The 3D view gets that space, and the whole game stays the same size.
+**Compact Clear View** is off by default. In Clear View, it extends the 3D view to the minimap circle and down to just above Modern’s two rows of buttons. The minimap orbs, inventory and chat cover part of it on purpose. The 3D view gets that space, and the whole game stays the same size.
 
 **Horizontal offset** and **Vertical offset** move the frame. Positive values move right or down. Reset both offsets to **0** to center the layout.
 

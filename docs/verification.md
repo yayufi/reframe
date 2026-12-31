@@ -2,7 +2,7 @@
 
 ## 0.9.1 verification notes
 
-The clean build passed 430 tests against RuneLite 1.13.10. New checks cover Clear View’s wider margins and Compact Clear View in both Resizable layouts, in windows of many sizes, and switching between them. Others check that Game size gives the same frame in Native and Clear View, with and without stretching. Native’s sizes matched the previous version in random windows, sizes and stretching. New checks measure where the game puts split private chat in Fixed-style with chat open, transparent and minimized, and when a message arrives during a bank visit. The positions come from the game's own scripts at revision 243. These checks do not test a live game session.
+The clean build passed 430 tests against RuneLite 1.13.10. New checks cover Clear View’s smaller 3D view and Compact Clear View in both Resizable layouts, in windows of many sizes, and switching between them. Others check that Game size gives the same frame in Native and Clear View, with and without stretching. Native’s sizes matched the previous version in random windows, sizes and stretching. New checks measure where the game puts split private chat in Fixed-style with chat open, transparent and minimized, and when a message arrives during a bank visit. The positions come from the game's own scripts at revision 243. These checks do not test a live game session.
 
 ## 0.9.0 verification notes
 
