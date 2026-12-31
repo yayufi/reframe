@@ -2,7 +2,7 @@
 
 ## Play in Modern
 
-Choose **Resizable - Modern Layout** in OSRS, then set your **Game size** in Reframe. **Native** keeps the usual layout. **Clear View** makes the 3D view smaller, so the minimap, inventory and chat sit beside it. If you picked **Fixed-style**, Modern uses **Native** until you switch back to Classic. Use RuneLite’s **Stretched Mode** to scale the interface.
+Choose **Resizable - Modern Layout** in OSRS, then set your **Game size** in Reframe. **Native** keeps the usual layout. **Clear View** makes the 3D view smaller, so the minimap, inventory and chat sit beside it. **Wide View** extends the 3D view behind the minimap orbs, inventory and chat. The overlap is intentional. If you picked **Fixed-style**, Modern uses **Native** until you switch back to Classic. Use RuneLite’s **Stretched Mode** to scale the interface.
 
 Enter a width and height in **Game size**. Check **Keep classic ratio** to calculate the height from the width. Uncheck it to use the height you entered. Your dimensions return when you enlarge the window.
 
@@ -12,7 +12,7 @@ Enter a width and height in **Game size**. Check **Keep classic ratio** to calcu
 2. In Reframe, choose **Frame style → Fixed-style** and use **Game scale** to choose a comfortable size.
 3. Hold **Alt** and drag RuneLite overlays into the margins.
 
-Use **Horizontal offset** and **Vertical offset** to move the game frame. Under **Position & Appearance → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**. In Clear View, turn on **Compact Clear View** to extend the 3D view behind the minimap orbs, inventory and chat. The overlap is intentional.
+Use **Horizontal offset** and **Vertical offset** to move the game frame. Under **Position & Appearance → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**.
 
 ## Quick tips
 

@@ -24,13 +24,11 @@ public class ClearViewTest
     private final Scene classic = new Scene();
     private final Client client = classic.client;
     private FrameStyle style = FrameStyle.CLEAR_VIEW;
-    private boolean compact;
     private Dimension size = new Dimension(1355, 891);
     private final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig()
     {
         @Override public FrameStyle frameStyle() { return style; }
         @Override public Dimension gameSize() { return size; }
-        @Override public boolean compactClearView() { return compact; }
     });
 
     private Root root(int id)
@@ -74,7 +72,7 @@ public class ClearViewTest
 
     @Test public void classicResizesOnlyTheViewAndLeavesTheControlsAlone()
     {
-        compact = true;
+        style = FrameStyle.WIDE_VIEW;
         Root back = root(ToplevelOsrsStretch.VIEWPORT_TRACKER_BACK);
         Root layer = root(ToplevelOsrsStretch.HUD_CONTAINER_BACK);
         Root map = root(ToplevelOsrsStretch.MAP_CONTAINER);
@@ -100,7 +98,7 @@ public class ClearViewTest
 
     @Test public void modernEndsAtTheInventoryAndLeavesTheControlsAlone()
     {
-        compact = true;
+        style = FrameStyle.WIDE_VIEW;
         Root vp = modern();
         Root front = root(ToplevelPreEoc.VIEWPORT_TRACKER_FRONT);
         Root layer = root(ToplevelPreEoc.HUD_CONTAINER_FRONT);
@@ -125,20 +123,18 @@ public class ClearViewTest
         verify(client, never()).setStretchedEnabled(anyBoolean());
     }
 
-    @Test public void defaultViewClearsTheControlsAndSwitchesLive()
+    @Test public void clearViewClearsTheControlsAndSwitchesToWideViewLive()
     {
         for (boolean modern : new boolean[]{false, true})
         for (boolean full : new boolean[]{false, true})
         {
             size = full ? new Dimension(4000, 4000) : new Dimension(1355, 891);
-            compact = true;
             Root vp = modern ? modern() : classic.world;
             Root layer = root(modern ? ToplevelPreEoc.HUD_CONTAINER_FRONT : ToplevelOsrsStretch.HUD_CONTAINER_FRONT);
             Root inv = root(modern ? ToplevelPreEoc.SIDE_CONTAINER : ToplevelOsrsStretch.SIDE_MENU);
             Root chat = root(modern ? ToplevelPreEoc.CHAT_CONTAINER : ToplevelOsrsStretch.CHAT_CONTAINER);
-            Frame before = choose(FrameStyle.CLEAR_VIEW);
+            Frame before = choose(FrameStyle.WIDE_VIEW);
             size(vp, before.width - 160, before.height - 84);
-            compact = false;
             Frame f = choose(FrameStyle.CLEAR_VIEW);
             int side = modern ? 217 : 244;
             size(vp, f.width - side, f.height - 168);
@@ -151,8 +147,7 @@ public class ClearViewTest
             assertEquals(before.y, f.y);
             assertSame(f, layout.update());
             assertSame(f, layout.repairAfterTick());
-            compact = true;
-            choose(FrameStyle.CLEAR_VIEW);
+            choose(FrameStyle.WIDE_VIEW);
             size(vp, before.width - 160, before.height - 84);
             verifyNoInteractions(inv.widget, chat.widget);
             choose(FrameStyle.NATIVE);
@@ -162,13 +157,13 @@ public class ClearViewTest
 
     @Test public void switchingStylesAndLayoutsAlwaysHandsTheViewBack()
     {
-        compact = true;
+        style = FrameStyle.WIDE_VIEW;
         layout.update();
         choose(FrameStyle.NATIVE);
         released(classic.world);
         choose(FrameStyle.FIXED_STYLE);
         assertEquals(512, classic.world.width);
-        choose(FrameStyle.CLEAR_VIEW);
+        choose(FrameStyle.WIDE_VIEW);
         size(classic.world, 1195, 807);
         Root vp = modern();
         layout.update();
@@ -177,7 +172,7 @@ public class ClearViewTest
         // Fixed-style keeps acting as Native in Modern.
         choose(FrameStyle.FIXED_STYLE);
         released(vp);
-        choose(FrameStyle.CLEAR_VIEW);
+        choose(FrameStyle.WIDE_VIEW);
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_OSRS_STRETCH);
         layout.update();
         released(vp);

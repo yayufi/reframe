@@ -166,7 +166,8 @@ final class ClassicLayout
             || vw != viewWidth || vh != viewHeight)
         {
             boolean next = hud == Hud.CLASSIC && config.frameStyle() == FrameStyle.FIXED_STYLE;
-            boolean nextClear = config.frameStyle() == FrameStyle.CLEAR_VIEW;
+            boolean nextClear = config.frameStyle() == FrameStyle.CLEAR_VIEW
+                || config.frameStyle() == FrameStyle.WIDE_VIEW;
             // Restore the old style's widgets before reusing even identical root bounds.
             if (game != null && (fixed != next || clear != nextClear)) release();
             fixed = next;

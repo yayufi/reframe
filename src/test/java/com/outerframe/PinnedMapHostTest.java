@@ -97,15 +97,14 @@ public class PinnedMapHostTest
         ConfigDescriptor desc = manager.getConfigDescriptor(defaults);
         assertEquals("outerframe", desc.getGroup().value());
         var sections = List.copyOf(desc.getSections());
-        assertEquals(1, sections.size());
+        assertEquals(3, sections.size());
         for (var section : sections)
         {
             assertFalse(section.getKey(), section.getSection().closedByDefault());
         }
-        assertEquals("appearance", sections.get(0).getKey());
-        assertEquals("Position & Appearance", sections.get(0).getSection().name());
-        // The frame settings sit above it, outside any menu.
-        assertEquals(12, sections.get(0).position());
+        // Frame style sits above them, outside any menu.
+        assertEquals(Map.of("sizeSettings", 2, "fixedSettings", 3, "appearance", 4),
+            sections.stream().collect(java.util.stream.Collectors.toMap(s -> s.getKey(), s -> s.position())));
         Set<String> keys = new HashSet<>();
         Map<String, List<String>> visible = new HashMap<>();
         for (var field : desc.getItems())
@@ -118,8 +117,9 @@ public class PinnedMapHostTest
             }
         }
         assertEquals(Map.of(
-            "", List.of("frameStyle", "styleSpacing", "sizeHeading", "gameSize", "keepClassicRatio",
-                "compactClearView", "ratioSpacing", "scaleHeading", "preset", "percent", "largeBank", "allowChatMinimization"),
+            "", List.of("frameStyle", "styleSpacing"),
+            "sizeSettings", List.of("gameSize", "keepClassicRatio"),
+            "fixedSettings", List.of("preset", "percent", "largeBank", "allowChatMinimization"),
             "appearance", List.of("dx", "dy", "scaleSpacing", "background")),
             visible);
         for (String key : List.of(OuterFrameConfig.MAP_OPT_IN, "mapHotkey", "globeExpands", "fullScreenDefault", "defaultZoom",

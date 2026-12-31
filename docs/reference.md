@@ -4,11 +4,11 @@
 
 ## Layout
 
-**Switching layouts.** Classic and Modern share the same settings. **Native** and **Clear View** work in both. **Fixed-style** works in Classic, and acts as **Native** in Modern. New profiles start in **Native** at 1024 × 673. Profiles from earlier versions start in **Fixed-style** at their saved scale. The game’s own **Fixed Mode** is left alone.
+**Switching layouts.** Classic and Modern share the same settings. **Native**, **Clear View** and **Wide View** work in both. **Fixed-style** works in Classic, and acts as **Native** in Modern. New profiles start in **Native** at 1024 × 673. Profiles from earlier versions start in **Fixed-style** at their saved scale. The game’s own **Fixed Mode** is left alone.
 
-**Frame style.** Native keeps the usual layout. **Clear View** makes the 3D view smaller, so the minimap, inventory and chat sit beside it. RuneLite’s Stretched Mode controls interface scaling in both. **Fixed-style** looks like Fixed Mode in Resizable Classic and scales the whole frame.
+**Frame style.** Native keeps the usual layout. **Clear View** makes the 3D view smaller, so the minimap, inventory and chat sit beside it. **Wide View** extends the 3D view behind the minimap orbs, inventory and chat. RuneLite’s Stretched Mode controls interface scaling in all three. **Fixed-style** looks like Fixed Mode in Resizable Classic and scales the whole frame.
 
-**Game size** sets the width and height in Native and Clear View, and always in Modern. It’s the size of the whole game, including the minimap, inventory and chat. The game fits the available space and returns to your saved size when there’s room. The smallest size is 765 × 503. Stretched Mode can increase the minimum size.
+**Game size** sets the width and height in Native, Clear View and Wide View, and always in Modern. It’s the size of the whole game, including the minimap, inventory and chat. The game fits the available space and returns to your saved size when there’s room. The smallest size is 765 × 503. Stretched Mode can increase the minimum size.
 
 **Keep classic ratio** starts off. Enter a width and height, then press Enter or Tab. Turn it on to calculate the game height from the width at the classic 765 × 503 ratio. The height box keeps your custom value. Uncheck the option to use that height again.
 
@@ -16,13 +16,13 @@
 
 **Compact game.** Choose **Fixed-style** in Reframe and **Resizable - Classic Layout** in game. For the classic appearance, turn off **Transparent Chatbox** and **Transparent Side Panel**. Open a chat tab if you previously minimized chat. Disable Letterbox, Fixed Resizable Hybrid and other plugins that move the same widgets. Start with Stretched Mode off.
 
-**Panel positions.** In Fixed-style the minimap sits above the inventory and chat sits below the scene. Clear View leaves the minimap, inventory and chat where the game puts them. Its 3D view ends before all of them, unless **Compact Clear View** is on. The bank and other game windows stay clear of chat and the inventory. RuneLite handles your saved positions and Alt-dragging within the game frame. **Alt + right-click** a moved widget to reset it. Green snap targets are shared between overlays and can appear outside the frame.
+**Panel positions.** In Fixed-style the minimap sits above the inventory and chat sits below the scene. Clear View leaves the minimap, inventory and chat where the game puts them. Its 3D view ends before all of them, while Wide View’s goes behind them. The bank and other game windows stay clear of chat and the inventory. RuneLite handles your saved positions and Alt-dragging within the game frame. **Alt + right-click** a moved widget to reset it. Green snap targets are shared between overlays and can appear outside the frame.
 
-The Fixed-style frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. Choose **Game scale** to scale the entire frame. For a scale of your own from 100% to 400%, choose **Custom** and enter the percentage below. **Auto** picks the largest size that leaves room for the margins, up to 400% on large monitors. Your Native and Clear View dimensions stay as they are. In Fixed-style, Reframe temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
+The Fixed-style frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. Choose **Game scale** to scale the entire frame. For a scale of your own from 100% to 400%, choose **Custom** and enter the percentage below. **Auto** picks the largest size that leaves room for the margins, up to 400% on large monitors. Your Native, Clear View and Wide View dimensions stay as they are. In Fixed-style, Reframe temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
 
 **Background.** Under **Position & Appearance**, choose **Black**, **Espresso**, **Walnut** or **Sand**. **Espresso** is the default. Choose **Black** for the original appearance. Changing the background keeps the frame in place.
 
-**Compact Clear View** is off by default. In Clear View, it extends the 3D view to the minimap circle and down to just above Modern’s two rows of buttons. The minimap orbs, inventory and chat cover part of it on purpose. The 3D view gets that space, and the whole game stays the same size.
+**Wide View** works like Clear View, but extends the 3D view to the minimap circle and down to just above Modern’s two rows of buttons. The minimap orbs, inventory and chat cover part of it on purpose. The 3D view gets that space, and the whole game stays the same size.
 
 **Horizontal offset** and **Vertical offset** move the frame. Positive values move right or down. Reset both offsets to **0** to center the layout.
 

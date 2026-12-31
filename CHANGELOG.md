@@ -5,11 +5,11 @@
 ## 0.9.1
 
 - Fixed an issue in Fixed-style where split private chat, poll notifications, broadcasts and update timers were out of place. They now appear directly above the chat box.
+- Added **Wide View** to Frame style drop-down. Its 3D view extends behind the minimap orbs, inventory and chat. The overlap is intentional.
 - Made Clear View's 3D view smaller, so the whole minimap, inventory and chat fit beside it.
-- Added **Compact Clear View** checkbox, which extends the 3D view behind the minimap orbs, inventory and chat. The overlap is intentional. Off by default.
 - **Game size** now sets the whole game in Clear View, including the minimap, inventory and chat, just like in Native. Raise it if your 3D view looks smaller than before.
 - Clear View can now go as small as Native, 765 × 503.
-- Removed Frame Settings menu. Its settings now sit at the top.
+- Split Frame Settings into two menus: **Native, Clear & Wide View** and **Fixed-style**. Frame style now sits at the top.
 - Reworded overlay tip in chat. It now names all three choices: Chatbox, Sidepanel and Minimap.
 - Added a note to **Game size** hover text that it needs a big enough window.
 - Updated README layout.

@@ -37,7 +37,14 @@ Clear View makes the 3D view smaller, so the minimap, inventory and chat sit bes
 
 <p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
 
-Turn on **Compact Clear View** to extend the 3D view behind the minimap orbs, inventory and chat.
+<br>
+<br>
+
+## Wide View mode
+
+Wide View is a tighter fit. Its 3D view extends behind the minimap orbs, inventory and chat, and the overlap is intentional.
+
+<p><img src="docs/Classic-Wide-View.png" alt="Wide View in Classic on a Black background, fishing from a boat, with the inventory, chat and minimap orbs over the edges of the 3D view" width="760"></p>
 
 <br>
 <br>

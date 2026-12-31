@@ -10,13 +10,12 @@ public class FrameFitTest
 {
     private static final Mode[] MODES = {Mode.NATIVE_CLASSIC, Mode.MODERN};
     private Dimension requested = new Dimension(1100, 700);
-    private boolean locked, clear, compact;
+    private boolean locked, clear, wide;
     private final OuterFrameConfig config = new OuterFrameConfig()
     {
-        @Override public FrameStyle frameStyle() { return clear ? FrameStyle.CLEAR_VIEW : FrameStyle.NATIVE; }
+        @Override public FrameStyle frameStyle() { return !clear ? FrameStyle.NATIVE : wide ? FrameStyle.WIDE_VIEW : FrameStyle.CLEAR_VIEW; }
         @Override public Dimension gameSize() { return requested; }
         @Override public boolean keepClassicRatio() { return locked; }
-        @Override public boolean compactClearView() { return compact; }
     };
 
     static Dimension size(int percent)
@@ -45,7 +44,7 @@ public class FrameFitTest
         return new Rectangle(f.x, f.y, f.width, f.height);
     }
 
-    @Test public void clearViewUsesTheSameFrameAsNativeAndTakesTheControlsFromIt()
+    @Test public void clearAndWideViewUseTheSameFrameAsNativeAndTakeTheControlsFromIt()
     {
         for (Mode mode : MODES)
         for (boolean ratio : new boolean[]{false, true})
@@ -54,7 +53,7 @@ public class FrameFitTest
         for (double stretch : new double[]{1, 1.25, 1.5})
         {
             locked = ratio;
-            compact = tight;
+            wide = tight;
             requested = size;
             int side = tight ? 160 : mode == Mode.MODERN ? 217 : 244, below = tight ? 84 : 168;
             for (int w = 765; w < 2000; w += 37)
@@ -73,20 +72,6 @@ public class FrameFitTest
                 // The bank and other fixed windows need 512 x 334 clear of the controls.
                 assertTrue(f.width - 252 >= 512 && f.height - 168 >= 334);
             }
-        }
-    }
-
-    @Test public void compactOnlyChangesClearView()
-    {
-        for (Mode mode : MODES)
-        {
-            compact = false;
-            Frame before = fit(1600, 1000, mode);
-            compact = true;
-            Frame after = fit(1600, 1000, mode);
-            assertEquals(game(before), game(after));
-            assertEquals(after.width, after.sceneWidth);
-            assertEquals(after.height, after.sceneHeight);
         }
     }
 

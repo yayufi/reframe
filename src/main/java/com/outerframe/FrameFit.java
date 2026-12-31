@@ -5,15 +5,15 @@ import com.outerframe.PinnedMapHost.Mode;
 import java.awt.Dimension;
 import net.runelite.api.Constants;
 
-/** Places the game for Native and Clear View, which use Game size in either layout. */
+/** Places the game for Native, Clear View and Wide View, which use Game size in either layout. */
 final class FrameFit
 {
     private static final int W = Constants.GAME_FIXED_WIDTH, H = Constants.GAME_FIXED_HEIGHT;
     // Clear View leaves room for all of Classic's inventory, Modern's minimap orbs and chat, plus the trim.
     static final int CLASSIC_SIDE = 244, MODERN_SIDE = 217, CHAT = 168;
-    // Compact Clear View ends the 3D view at the minimap circle and just above Modern's two rows of buttons,
+    // Wide View ends the 3D view at the minimap circle and just above Modern's two rows of buttons,
     // with room for the trim and its shadow. The inventory, minimap orbs and chat hang over it on purpose.
-    static final int COMPACT_SIDE = 160, COMPACT_CHAT = 84;
+    static final int WIDE_SIDE = 160, WIDE_CHAT = 84;
 
     private FrameFit() {}
 
@@ -42,13 +42,17 @@ final class FrameFit
         int w = Math.max(W, (int) Math.round(Math.min(cw, wide / sx)));
         int h = Math.max(H, (int) Math.round(Math.min(ch, high / sy)));
 
-        // Game size is the whole frame in both styles. Clear View's controls take their share of it.
+        // Game size is the whole frame. In Clear View and Wide View the controls take their share of it.
         int side = 0, below = 0;
         if (config.frameStyle() == FrameStyle.CLEAR_VIEW)
         {
-            boolean compact = config.compactClearView();
-            side = compact ? COMPACT_SIDE : modern ? MODERN_SIDE : CLASSIC_SIDE;
-            below = compact ? COMPACT_CHAT : CHAT;
+            side = modern ? MODERN_SIDE : CLASSIC_SIDE;
+            below = CHAT;
+        }
+        else if (config.frameStyle() == FrameStyle.WIDE_VIEW)
+        {
+            side = WIDE_SIDE;
+            below = WIDE_CHAT;
         }
         return new Frame(cw, ch, Frame.place(cw - w, config.dx()), Frame.place(ch - h, config.dy()), w, h,
             modern ? Mode.MODERN : Mode.NATIVE_CLASSIC, side, below);

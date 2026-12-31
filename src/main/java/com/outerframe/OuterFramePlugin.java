@@ -328,7 +328,7 @@ public class OuterFramePlugin extends Plugin
                 refreshMap();
             }
             boolean framing = OuterFrameConfig.FRAME_STYLE.equals(key) || "gameSize".equals(key)
-                || "keepClassicRatio".equals(key) || OuterFrameConfig.COMPACT_CLEAR_VIEW.equals(key);
+                || "keepClassicRatio".equals(key);
             if (!placement && !visibility && !framing
                 && !"preset".equals(key) && !"percent".equals(key)
                 && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key)
