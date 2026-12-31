@@ -40,12 +40,8 @@ public interface OuterFrameConfig extends Config
         + "<td nowrap style='padding-right:7px'>";
     String SUBSETTING_HELP = "</td></tr></table>";
 
-    @ConfigSection(name = "Frame Settings", description = "Choose a frame style and adjust its settings.",
-        position = 0, closedByDefault = false)
-    String frameSettings = "frameSettings";
-
     @ConfigSection(name = "Position & Appearance", description = "Move the game frame and choose its background.",
-        position = 1, closedByDefault = false)
+        position = 12, closedByDefault = false)
     String appearance = "appearance";
 
     // The map is turned off in this version. Its settings stay hidden so saved profiles
@@ -280,7 +276,7 @@ public interface OuterFrameConfig extends Config
         }
     }
 
-    @ConfigItem(position = 0, section = frameSettings, keyName = FRAME_STYLE, name = "Frame style",
+    @ConfigItem(position = 0, keyName = FRAME_STYLE, name = "Frame style",
         description = "In game, select a Resizable layout, Classic or Modern. Fixed mode isn't supported.<br><br>"
             + "Native keeps the usual game layout.<br>"
             + "Clear View makes the 3D view smaller, so the minimap, inventory<br>"
@@ -292,20 +288,20 @@ public interface OuterFrameConfig extends Config
         return FrameStyle.NATIVE;
     }
 
-    @ConfigItem(position = 1, section = frameSettings, keyName = "styleSpacing", name = "\u00a0", description = "")
+    @ConfigItem(position = 1, keyName = "styleSpacing", name = "\u00a0", description = "")
     default Void styleSpacing()
     {
         return null;
     }
 
-    @ConfigItem(position = 2, section = frameSettings, keyName = "sizeHeading",
+    @ConfigItem(position = 2, keyName = "sizeHeading",
         name = "<html><b>Native &amp; Clear View</b></html>", description = "")
     default Void sizeHeading()
     {
         return null;
     }
 
-    @ConfigItem(position = 3, section = frameSettings, keyName = "gameSize", name = "Game size",
+    @ConfigItem(position = 3, keyName = "gameSize", name = "Game size",
         description = "Set the width and height of your game in Native or Clear View.<br>"
             + "This is the whole game, including the minimap, inventory and chat.<br>"
             + "The smallest size is 765 × 503.<br>"
@@ -317,7 +313,7 @@ public interface OuterFrameConfig extends Config
         return new Dimension(1024, 673);
     }
 
-    @ConfigItem(position = 4, section = frameSettings, keyName = "keepClassicRatio", name = "Keep classic ratio",
+    @ConfigItem(position = 4, keyName = "keepClassicRatio", name = "Keep classic ratio",
         description = "Ignores height setting above to preserve the classic 765 × 503 ratio.<br>"
             + "Adjust width above to your comfort.")
     default boolean keepClassicRatio()
@@ -325,27 +321,27 @@ public interface OuterFrameConfig extends Config
         return false;
     }
 
-    @ConfigItem(position = 5, section = frameSettings, keyName = COMPACT_MARGINS, name = "Compact Clear View",
-        description = "Brings the map, inventory and chat closer in Clear View.<br>The slight overlap is intentional.")
+    @ConfigItem(position = 5, keyName = COMPACT_MARGINS, name = "Compact Clear View",
+        description = "Brings the map, inventory and chat closer in Clear View.<br>The overlap is intentional.")
     default boolean compactMargins()
     {
         return false;
     }
 
-    @ConfigItem(position = 6, section = frameSettings, keyName = "ratioSpacing", name = "\u00a0", description = "")
+    @ConfigItem(position = 6, keyName = "ratioSpacing", name = "\u00a0", description = "")
     default Void ratioSpacing()
     {
         return null;
     }
 
-    @ConfigItem(position = 7, section = frameSettings, keyName = "scaleHeading",
+    @ConfigItem(position = 7, keyName = "scaleHeading",
         name = "<html><b>Fixed-style</b></html>", description = "")
     default Void scaleHeading()
     {
         return null;
     }
 
-    @ConfigItem(position = 8, section = frameSettings, keyName = "preset", name = "Game scale",
+    @ConfigItem(position = 8, keyName = "preset", name = "Game scale",
         description = "Sets the size of Fixed-style.<br>In game, select Resizable - Classic layout.")
     default Preset preset()
     {
@@ -354,7 +350,7 @@ public interface OuterFrameConfig extends Config
 
     @Range(min = 100, max = 400)
     @Units(Units.PERCENT)
-    @ConfigItem(position = 9, section = frameSettings, keyName = "percent",
+    @ConfigItem(position = 9, keyName = "percent",
         name = SUBSETTING + "Custom scale",
         description = SUBSETTING_HELP + "Choose Custom under Game scale.<br>Enter a value from 100% to 400%.")
     default int percent()
@@ -414,7 +410,7 @@ public interface OuterFrameConfig extends Config
         return Background.ESPRESSO;
     }
 
-    @ConfigItem(position = 10, section = frameSettings, keyName = "largeBank", name = "Large bank",
+    @ConfigItem(position = 10, keyName = "largeBank", name = "Large bank",
         description = "Use the chat area for extra bank rows.<br>Click a chat tab to show messages.<br>"
             + "Click the active tab again to expand the bank.")
     default boolean largeBank()
@@ -422,7 +418,7 @@ public interface OuterFrameConfig extends Config
         return true;
     }
 
-    @ConfigItem(position = 11, section = frameSettings, keyName = ALLOW_CHAT_MINIMIZATION, name = "Minimizable chat",
+    @ConfigItem(position = 11, keyName = ALLOW_CHAT_MINIMIZATION, name = "Minimizable chat",
         description = "In Resizable Classic, click the active tab to hide chat and enlarge the view.<br>"
             + "Transparent chat always lets you do this.<br>"
             + "Click a tab to reopen chat. With this on, closing the bank<br>"

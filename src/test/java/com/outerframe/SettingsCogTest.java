@@ -27,6 +27,7 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JSpinner;
+import javax.swing.SwingUtilities;
 import javax.swing.JToolTip;
 import javax.swing.plaf.basic.BasicHTML;
 import javax.swing.text.View;
@@ -199,7 +200,8 @@ public class SettingsCogTest
             assertEquals(List.of("Native", "Clear View", "Fixed-style"),
                 Arrays.stream(OuterFrameConfig.FrameStyle.values()).map(Object::toString).collect(Collectors.toList()));
             assertEquals(3, frame.getItemCount());
-            assertEquals(12, options.getComponentCount());
+            // Those 12 come first, then Position & Appearance and the two buttons.
+            assertEquals(15, options.getComponentCount());
             checkSpacing(options, 1, manager, "styleSpacing");
             checkSpacing(options, 6, manager, "ratioSpacing");
             assertSame(scale.getParent(), options.getComponent(8));
@@ -221,19 +223,19 @@ public class SettingsCogTest
             compact.doClick(0);
             assertFalse(config.compactMargins());
             assertTrue(options.isVisible() && appearance.isVisible());
-            assertEquals(List.of("Frame Settings", "Position & Appearance"),
+            assertEquals(List.of("Position & Appearance"),
                 controls(settings, JLabel.class).map(JLabel::getText)
                     .filter(text -> text.endsWith("Settings") || text.endsWith("Options") || text.endsWith("Appearance"))
                     .collect(Collectors.toList()));
             JLabel general = controls(settings, JLabel.class)
-                .filter(l -> "Frame Settings".equals(l.getText())).findFirst().orElseThrow();
+                .filter(l -> "Position & Appearance".equals(l.getText())).findFirst().orElseThrow();
             JButton button = controls(general.getParent(), JButton.class).findFirst().orElseThrow();
+            assertTrue(SwingUtilities.isDescendingFrom(general, options.getComponent(12)));
+            button.doClick(0);
+            assertFalse(appearance.isVisible());
             assertTrue(options.isVisible());
             button.doClick(0);
-            assertFalse(options.isVisible());
             assertTrue(appearance.isVisible());
-            button.doClick(0);
-            assertTrue(options.isVisible());
             JComboBox<?> background = controls(appearance.getComponent(3), JComboBox.class).findFirst().orElseThrow();
             assertEquals(List.of("Black", "Espresso", "Walnut", "Sand"),
                 Arrays.stream(OuterFrameConfig.Background.values()).map(Object::toString).collect(Collectors.toList()));

@@ -56,7 +56,7 @@ public class FrameFitTest
             locked = ratio;
             compact = tight;
             requested = size;
-            int side = tight ? 207 : mode == Mode.MODERN ? 217 : 244, below = tight ? 136 : 168;
+            int side = tight ? 160 : mode == Mode.MODERN ? 217 : 244, below = tight ? 84 : 168;
             for (int w = 765; w < 2000; w += 37)
             for (int h = 503; h < 1200; h += 29)
             {

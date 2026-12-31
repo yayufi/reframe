@@ -11,9 +11,9 @@ final class FrameFit
     private static final int W = Constants.GAME_FIXED_WIDTH, H = Constants.GAME_FIXED_HEIGHT;
     // Clear View leaves room for all of Classic's inventory, Modern's minimap orbs and chat, plus the trim.
     static final int CLASSIC_SIDE = 244, MODERN_SIDE = 217, CHAT = 168;
-    // Compact Clear View ends the 3D view beside Modern's inventory in both layouts. Classic's wider
-    // inventory, the minimap orbs and the top of chat hang over it a little, on purpose.
-    static final int COMPACT_SIDE = 207, COMPACT_CHAT = 136;
+    // Compact Clear View ends the 3D view at the minimap circle and just above Modern's two rows of buttons,
+    // with room for the trim and its shadow. The inventory, minimap orbs and chat hang over it on purpose.
+    static final int COMPACT_SIDE = 160, COMPACT_CHAT = 84;
 
     private FrameFit() {}
 

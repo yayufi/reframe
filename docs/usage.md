@@ -9,10 +9,10 @@ Enter a width and height in **Game size**. Check **Keep classic ratio** to calcu
 ## Set up the classic view
 
 1. In OSRS, select **Resizable - Classic Layout**. Turn off **Transparent Chatbox** and **Transparent Side Panel** for the classic look.
-2. In Reframe, choose **Frame style → Fixed-style** and use **Frame Settings → Game scale** to choose a comfortable size.
+2. In Reframe, choose **Frame style → Fixed-style** and use **Game scale** to choose a comfortable size.
 3. Hold **Alt** and drag RuneLite overlays into the margins.
 
-Use **Horizontal offset** and **Vertical offset** to move the game frame. Under **Position & Appearance → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**. In Clear View, turn on **Compact Clear View** to bring the minimap, inventory and chat closer, with a slight overlap.
+Use **Horizontal offset** and **Vertical offset** to move the game frame. Under **Position & Appearance → Background**, choose a solid color for the margins. The options are **Black**, **Espresso** (default), **Walnut** and **Sand**. In Clear View, turn on **Compact Clear View** to bring the minimap, inventory and chat closer. The overlap is intentional.
 
 ## Quick tips
 

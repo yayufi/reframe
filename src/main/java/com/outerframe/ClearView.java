@@ -38,7 +38,7 @@ final class ClearView
         back.fit(client, 0, 0, f.width, f.height);
         front.fit(client, 0, 0, f.width, f.height);
         // Keep the game's own windows clear of the controls that hang over the 3D view.
-        int w = f.mode == Mode.NATIVE_CLASSIC ? f.width - CONTROLS : f.sceneWidth;
+        int w = f.width - (f.mode == Mode.NATIVE_CLASSIC ? CONTROLS : FrameFit.MODERN_SIDE);
         backHud.fit(client, 0, 0, w, f.height - CHAT);
         frontHud.fit(client, 0, 0, w, f.height - CHAT);
     }

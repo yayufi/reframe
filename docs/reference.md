@@ -18,11 +18,11 @@
 
 **Panel positions.** In Fixed-style the minimap sits above the inventory and chat sits below the scene. Clear View leaves the minimap, inventory and chat where the game puts them. Its 3D view ends before all of them, unless **Compact Clear View** is on. The bank and other game windows stay clear of chat and the inventory. RuneLite handles your saved positions and Alt-dragging within the game frame. **Alt + right-click** a moved widget to reset it. Green snap targets are shared between overlays and can appear outside the frame.
 
-The Fixed-style frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. Choose **Frame Settings → Game scale** to scale the entire frame. For a scale of your own from 100% to 400%, choose **Custom** and enter the percentage below. **Auto** picks the largest size that leaves room for the margins, up to 400% on large monitors. Your Native and Clear View dimensions stay as they are. In Fixed-style, Reframe temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
+The Fixed-style frame is 765 × 503 logical pixels, including a 512 × 334 scene above open, opaque chat. The inventory and minimap share a 249-pixel column. Choose **Game scale** to scale the entire frame. For a scale of your own from 100% to 400%, choose **Custom** and enter the percentage below. **Auto** picks the largest size that leaves room for the margins, up to 400% on large monitors. Your Native and Clear View dimensions stay as they are. In Fixed-style, Reframe temporarily uses RuneLite's native stretching facilities and restores the prior settings on release.
 
 **Background.** Under **Position & Appearance**, choose **Black**, **Espresso**, **Walnut** or **Sand**. **Espresso** is the default. Choose **Black** for the original appearance. Changing the background keeps the frame in place.
 
-**Compact Clear View** is off by default. In Clear View, it brings the minimap, inventory and chat closer to the game. The minimap orbs, the top of chat and the edge of Classic’s inventory hang slightly over the 3D view, on purpose. The 3D view gets that space, and the whole game stays the same size.
+**Compact Clear View** is off by default. In Clear View, it brings the minimap, inventory and chat closer to the game. The 3D view reaches the minimap circle and ends just above Modern’s two rows of buttons. The minimap orbs, inventory and chat hang over it on purpose. The 3D view gets that space, and the whole game stays the same size.
 
 **Horizontal offset** and **Vertical offset** move the frame. Positive values move right or down. Reset both offsets to **0** to center the layout.
 
