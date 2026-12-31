@@ -3,6 +3,7 @@ package com.outerframe;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID.Chatbox;
 import net.runelite.api.gameval.InterfaceID.Orbs;
+import net.runelite.api.gameval.InterfaceID.PmChat;
 import static net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch.*;
 import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.gameval.VarClientID;
@@ -162,7 +163,7 @@ final class FixedPanels
         back.fit(client, 4, 4, SCENE_WIDTH, height);
         backHud.fit(client, 0, 0, SCENE_WIDTH, height);
         int extra = minimized ? MESSAGE_HEIGHT : 0;
-        privateMessages.fit(client, 4, 4, SCENE_WIDTH, SCENE_HEIGHT + extra);
+        privateMessages.fit(client, 4, 4, SCENE_WIDTH, SCENE_HEIGHT + extra + chatGap());
         multiway.fit(client, 472, 296 + extra, 25, 25);
         grave.fit(client, 469, 311 + extra, 30, 25);
         for (PanelSlot slot : fixed)
@@ -176,6 +177,17 @@ final class FixedPanels
             positionFront(minimized, nativeFold);
         }
         bossBar.update(client);
+    }
+
+    /**
+     * Split private chat, broadcasts and update timers share one box. In revision 243, script 89 puts
+     * its first line 4 pixels above chat, measured from the bottom of the whole game. Lines keep their
+     * place until the next message, so read how much chat they skipped instead of the current chat size.
+     */
+    private int chatGap()
+    {
+        Widget first = client.getWidget(PmChat.PM1);
+        return first == null ? 0 : Math.max(0, Math.min(MESSAGE_HEIGHT + CHANNELS, first.getOriginalY() - 4));
     }
 
     private void positionFront(boolean grow, boolean nativeFold)

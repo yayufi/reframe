@@ -30,6 +30,29 @@ public class ScaleTest
     }
 
     @Test
+    public void gameSizeWidthScalesFixedStyle()
+    {
+        OuterFrameConfig config = mock(OuterFrameConfig.class);
+        assertEquals(100, ScalePlan.request(config));
+        // Width, height and percent. The height never matters.
+        for (int[] size : new int[][]{{0, 0, 100}, {765, 503, 100}, {1024, 673, 134}, {1530, 1006, 200},
+            {1024, 503, 134}, {765, 673, 100}, {1600, 503, 209}, {765, 2000, 100},
+            {980, 673, 128}})
+        {
+            when(config.gameSize()).thenReturn(new Dimension(size[0], size[1]));
+            // Keep classic ratio is for the other styles and never changes this one.
+            for (boolean ratio : new boolean[]{false, true})
+            {
+                when(config.keepClassicRatio()).thenReturn(ratio);
+                assertEquals(size[2], ScalePlan.request(config));
+            }
+        }
+        // The window still limits it.
+        when(config.gameSize()).thenReturn(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
+        assertEquals(200, ScalePlan.fit(ScalePlan.request(config), 1647, 1008));
+    }
+
+    @Test
     public void autoReservesAnActualMapMarginOnlyWhenEnabled()
     {
         assertEquals(150, ScalePlan.fit(0, 1642, 1008, false));

@@ -46,11 +46,9 @@ public class OnDemandWindowTest {
         @Override public String mapHorizontalBounds() { return custom; }
         @Override public String mapVerticalBounds() { return custom; }
         @Override public MapSizing mapSizing() { return custom.isEmpty() ? MapSizing.FIT : MapSizing.CUSTOM; }
-        Preset scale = Preset.CLASSIC;
         @Override public boolean pinnedMap() { return true; }
         @Override public Keybind mapHotkey() { return new Keybind(KeyEvent.VK_M, KeyEvent.CTRL_DOWN_MASK); }
         @Override public boolean showMapPanel() { return pinned; }
-        @Override public Preset preset() { return scale; }
     }
 
     static final class Desktop implements AutoCloseable {
@@ -1229,39 +1227,35 @@ public class OnDemandWindowTest {
 
     @Test public void fixedHasOneViewEvenWithFullscreenDefaultOrExplicitMapOnly() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
-            for (var scale : new OuterFrameConfig.Preset[]{OuterFrameConfig.Preset.CLASSIC}) {
-                try (Desktop d = new Desktop()) {
-                    d.prefs.scale = scale;
-                    d.prefs.pinned = true;
-                    d.prefs.preferFull = true;
-                    d.prefs.custom = "12:34:320:200";
-                    standalone(d, Mode.FIXED);
-                    d.check(true, false, false);
-                    d.host.openDefault();
-                    checkFixedMap(d);
-                    d.screen.sidebar.rail.doClick(0);
-                    d.screen.doLayout();
-                    d.screen.sidebar.doLayout();
-                    assertFalse(d.screen.sidebar.expanded);
-                    checkFixedMap(d);
-                    d.screen.closeCorner.doClick(0);
-                    d.check(true, false, false);
-                    d.host.expand();
-                    checkFixedMap(d);
-                    assertFalse(d.screen.sidebar.expanded);
-                    d.screen.sidebar.rail.doClick(0);
-                    d.screen.doLayout();
-                    d.screen.sidebar.doLayout();
-                    d.screen.sidebar.icons.doClick(0);
-                    d.screen.doLayout();
-                    d.screen.sidebar.doLayout();
-                    assertTrue(d.screen.iconsShown);
-                    checkFixedMap(d);
-                    assertTrue(d.host.escape());
-                    d.check(true, false, false);
-                    assertTrue(d.prefs.preferFull);
-                    assertEquals(scale, d.prefs.scale);
-                }
+            try (Desktop d = new Desktop()) {
+                d.prefs.pinned = true;
+                d.prefs.preferFull = true;
+                d.prefs.custom = "12:34:320:200";
+                standalone(d, Mode.FIXED);
+                d.check(true, false, false);
+                d.host.openDefault();
+                checkFixedMap(d);
+                d.screen.sidebar.rail.doClick(0);
+                d.screen.doLayout();
+                d.screen.sidebar.doLayout();
+                assertFalse(d.screen.sidebar.expanded);
+                checkFixedMap(d);
+                d.screen.closeCorner.doClick(0);
+                d.check(true, false, false);
+                d.host.expand();
+                checkFixedMap(d);
+                assertFalse(d.screen.sidebar.expanded);
+                d.screen.sidebar.rail.doClick(0);
+                d.screen.doLayout();
+                d.screen.sidebar.doLayout();
+                d.screen.sidebar.icons.doClick(0);
+                d.screen.doLayout();
+                d.screen.sidebar.doLayout();
+                assertTrue(d.screen.iconsShown);
+                checkFixedMap(d);
+                assertTrue(d.host.escape());
+                d.check(true, false, false);
+                assertTrue(d.prefs.preferFull);
             }
         });
     }

@@ -1,6 +1,5 @@
 package com.outerframe;
 
-import com.outerframe.OuterFrameConfig.Preset;
 import java.awt.Canvas;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -17,10 +16,9 @@ public class ModernFrameTest
 {
     private static final class Options implements OuterFrameConfig
     {
-        Preset size = Preset.MEDIUM;
+        int percent = 150;
         int x, y;
-        @Override public Preset preset() { return size; }
-        @Override public Dimension gameSize() { return FrameFitTest.size(ScalePlan.request(this)); }
+        @Override public Dimension gameSize() { return FrameFitTest.size(percent); }
         @Override public boolean keepClassicRatio() { return true; }
         @Override public int dx() { return x; }
         @Override public int dy() { return y; }
@@ -54,7 +52,7 @@ public class ModernFrameTest
             assertEquals(1147.5, seen.width, 1.5);
             assertEquals(754.5, seen.height, 1.5);
         }
-        config.size = Preset.CLASSIC;
+        config.percent = 100;
         Frame min = FrameFitTest.fitModern(new Dimension(1280, 720), view, config);
         assertEquals(new Dimension(765, 503), game(min).getSize());
         assertTrue(FrameFitTest.fitModern(new Dimension(765,503), view, config).fillsCanvas());
@@ -66,7 +64,7 @@ public class ModernFrameTest
     {
         Frame medium = FrameFitTest.fitModern(view, view, config);
         assertEquals(1148, medium.width);
-        config.size = Preset.XL;
+        config.percent = 250;
         for (Dimension small : new Dimension[]{new Dimension(1152, 810), new Dimension(900, 600)})
         {
             Frame frame = FrameFitTest.fitModern(small, small, config);

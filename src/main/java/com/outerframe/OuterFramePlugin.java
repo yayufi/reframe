@@ -6,10 +6,13 @@ import com.outerframe.PinnedMapHost.Mode;
 import com.outerframe.atlas.AtlasService;
 import java.awt.Canvas;
 import java.awt.Container;
+import java.awt.Dimension;
+import java.util.Map;
 import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
+import net.runelite.api.Constants;
 import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MessageNode;
@@ -50,6 +53,8 @@ import net.runelite.client.ui.overlay.OverlayManager;
 )
 public class OuterFramePlugin extends Plugin
 {
+    private static final Map<String, Integer> OLD_SCALES = Map.of("SMALL", 110, "PROPORTIONAL", 118, "ROOMY", 125,
+        "MEDIUM", 150, "LARGE", 175, "DOUBLE", 200, "XL", 250, "TRIPLE", 300, "QUAD", 400);
     private static final String TIP_SEEN = "overlayOriginTipSeen";
     // Match the regions where RuneLite's ChatMessageManager suppresses plugin messages.
     private static final Set<Integer> TUTORIAL_ISLAND = Set.of(12336, 12335, 12592, 12080, 12079, 12436);
@@ -74,7 +79,7 @@ public class OuterFramePlugin extends Plugin
     @Inject private OverlayManager overlays;
     @Inject private MouseManager mouse;
     @Inject private ConfigManager configs;
-    private volatile PinnedMapHost pinned; // Never opened. The map is turned off in this version.
+    volatile PinnedMapHost pinned; // Never opened. The map is turned off in this version.
     private volatile OuterFrameConfig.Snap snap = OuterFrameConfig.Snap.BOTTOM;
     private volatile int mapGap;
     private volatile boolean showPanel;
@@ -115,17 +120,36 @@ public class OuterFramePlugin extends Plugin
         String scale = manager.getConfiguration(OuterFrameConfig.GROUP, "preset");
         // A saved style that this version doesn't have also moves to Native.
         boolean styled = manager.getConfiguration(OuterFrameConfig.GROUP, OuterFrameConfig.FRAME_STYLE) != null;
-        FrameStyle style = styled || scale == null || "OFF".equals(scale) ? FrameStyle.NATIVE : FrameStyle.FIXED_STYLE;
+        FrameStyle style = styled || scale == null || scale.isEmpty() || "OFF".equals(scale)
+            ? FrameStyle.NATIVE : FrameStyle.FIXED_STYLE;
         ensureDropdown(manager, OuterFrameConfig.FRAME_STYLE, style, FrameStyle.values());
-        // The menu now ends at 250%. Larger saved sizes stay the same under Custom.
-        if ("TRIPLE".equals(scale) || "QUAD".equals(scale))
-        {
-            manager.setConfiguration(OuterFrameConfig.GROUP, "percent", "TRIPLE".equals(scale) ? "300" : "400");
-            manager.setConfiguration(OuterFrameConfig.GROUP, "preset", OuterFrameConfig.Preset.CUSTOM.name());
-        }
-        ensureDropdown(manager, "preset", defaults.preset(), OuterFrameConfig.Preset.values());
+        migrateSize(manager, scale);
         ensureDropdown(manager, OuterFrameConfig.BACKGROUND, defaults.background(), OuterFrameConfig.Background.values());
         ensureDropdown(manager, "mapSizing", defaults.mapSizing(), OuterFrameConfig.MapSizing.values());
+    }
+
+    // Frame size now sets every style, controls included. Every earlier version saved a Game scale,
+    // so convert those profiles once and let players keep the size they had.
+    private static void migrateSize(ConfigManager manager, String scale)
+    {
+        if (scale == null || scale.isEmpty() || "FIT".equals(scale)) return;
+        String group = OuterFrameConfig.GROUP, style = manager.getConfiguration(group, OuterFrameConfig.FRAME_STYLE);
+        boolean fixed = FrameStyle.FIXED_STYLE.name().equals(style);
+        Dimension size = manager.getConfiguration(group, "gameSize", Dimension.class);
+        if (fixed && !"AUTO".equals(scale))
+        {
+            Integer saved = "CUSTOM".equals(scale) ? manager.getConfiguration(group, "percent", Integer.class) : OLD_SCALES.get(scale);
+            int percent = saved == null ? 100 : saved;
+            manager.setConfiguration(group, "gameSize",
+                new Dimension((int) Math.round(7.65 * percent), (int) Math.round(5.03 * percent)));
+        }
+        else if (size != null && FrameStyle.CLEAR_VIEW.name().equals(style))
+        {
+            manager.setConfiguration(group, "gameSize", new Dimension(Math.max(Constants.GAME_FIXED_WIDTH, size.width)
+                + FrameFit.SIDE, Math.max(Constants.GAME_FIXED_HEIGHT, size.height) + FrameFit.BELOW));
+        }
+        // Auto depends on the window, so it stays until the player changes Frame size.
+        manager.setConfiguration(group, "preset", fixed && "AUTO".equals(scale) ? "FIT" : "");
     }
 
     private static <E extends Enum<E>> void ensureDropdown(ConfigManager manager, String key, E fallback, E[] choices)
@@ -306,7 +330,7 @@ public class OuterFramePlugin extends Plugin
             String key = event.getKey();
             // An imported profile can replace or lose a key after the list has cached its proxy.
             if ((event.getNewValue() != null || event.getOldValue() != null)
-                && (OuterFrameConfig.BACKGROUND.equals(key) || "preset".equals(key) || "mapSizing".equals(key)
+                && (OuterFrameConfig.BACKGROUND.equals(key) || "mapSizing".equals(key)
                     || OuterFrameConfig.FRAME_STYLE.equals(key)))
             {
                 ensureDropdownDefaults(configs);
@@ -315,6 +339,11 @@ public class OuterFramePlugin extends Plugin
             {
                 background.setBackground(config.background());
                 return;
+            }
+            if ("gameSize".equals(key) && event.getOldValue() != null)
+            {
+                // The player's own size replaces a saved Auto.
+                configs.setConfiguration(OuterFrameConfig.GROUP, "preset", "");
             }
             boolean placement = "verticalMap".equals(key) || "invertMapSide".equals(key)
                 || "mapGap".equals(key) || "mapSizing".equals(key) || OuterFrameConfig.SHOW_MAP_PANEL.equals(key);
@@ -326,7 +355,6 @@ public class OuterFramePlugin extends Plugin
             boolean framing = OuterFrameConfig.FRAME_STYLE.equals(key) || "gameSize".equals(key)
                 || "keepClassicRatio".equals(key);
             if (!placement && !visibility && !framing
-                && !"preset".equals(key) && !"percent".equals(key)
                 && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key)
                 && !OuterFrameConfig.ALLOW_CHAT_MINIMIZATION.equals(key))
             {

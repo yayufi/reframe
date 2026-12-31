@@ -102,8 +102,9 @@ public class PinnedMapHostTest
         {
             assertFalse(section.getKey(), section.getSection().closedByDefault());
         }
-        assertEquals("frameSettings", sections.get(0).getKey());
-        assertEquals("Frame Settings", sections.get(0).getSection().name());
+        // Frame style and Frame size sit above them, outside any menu.
+        assertEquals(Map.of("fixedSettings", 4, "appearance", 5),
+            sections.stream().collect(java.util.stream.Collectors.toMap(s -> s.getKey(), s -> s.position())));
         Set<String> keys = new HashSet<>();
         Map<String, List<String>> visible = new HashMap<>();
         for (var field : desc.getItems())
@@ -116,8 +117,8 @@ public class PinnedMapHostTest
             }
         }
         assertEquals(Map.of(
-            "frameSettings", List.of("frameStyle", "styleSpacing", "sizeHeading", "gameSize", "keepClassicRatio",
-                "ratioSpacing", "scaleHeading", "preset", "percent", "largeBank", "allowChatMinimization"),
+            "", List.of("frameStyle", "gameSize", "keepClassicRatio", "ratioSpacing"),
+            "fixedSettings", List.of("largeBank", "allowChatMinimization"),
             "appearance", List.of("dx", "dy", "scaleSpacing", "background")),
             visible);
         for (String key : List.of(OuterFrameConfig.MAP_OPT_IN, "mapHotkey", "globeExpands", "fullScreenDefault", "defaultZoom",
@@ -143,7 +144,7 @@ public class PinnedMapHostTest
         assertFalse(defaults.pinnedMap());
         assertTrue(defaults.showMapPanel());
         assertEquals(Keybind.NOT_SET, defaults.mapHotkey());
-        assertEquals(OuterFrameConfig.Preset.CLASSIC, defaults.preset());
+        assertEquals("", defaults.preset());
         assertEquals(0, defaults.mapGap());
         assertEquals(OuterFrameConfig.MapSizing.FIT, defaults.mapSizing());
         assertFalse(defaults.verticalMap());

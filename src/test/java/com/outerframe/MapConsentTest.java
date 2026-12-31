@@ -1,27 +1,22 @@
 package com.outerframe;
 
 import net.runelite.client.config.ConfigManager;
-import net.runelite.client.eventbus.EventBus;
-import org.junit.Rule;
 import org.junit.Test;
-import org.junit.rules.TemporaryFolder;
 import static com.outerframe.OuterFrameConfig.*;
 import static org.junit.Assert.*;
 
 /** A local map setting must stay independent of network permissions in earlier releases. */
 public class MapConsentTest
 {
-    @Rule public TemporaryFolder files = new TemporaryFolder();
-
-    private ConfigManager profile(String request, String permission) throws Exception
+    private ConfigManager profile(String request, String permission)
     {
-        ConfigManager manager = SettingsCogTest.newProfile(files.newFile(), new EventBus());
+        ConfigManager manager = SavedSettings.empty();
         if (request != null) manager.setConfiguration(GROUP, "pinnedMapRequested", request);
         if (permission != null) manager.setConfiguration(GROUP, "pinnedMapConsentV1", permission);
         return manager;
     }
 
-    @Test public void freshLocalChoiceCannotAuthorizeAnEarlierBuild() throws Exception
+    @Test public void freshLocalChoiceCannotAuthorizeAnEarlierBuild()
     {
         var manager = profile(null, null);
         var config = new OuterFramePlugin().provideConfig(manager);
@@ -33,7 +28,7 @@ public class MapConsentTest
         assertNull(manager.getConfiguration(GROUP, "pinnedMapConsentV1"));
     }
 
-    @Test public void mapStaysOffAfterADeclinedOrRevokedRequest() throws Exception
+    @Test public void mapStaysOffAfterADeclinedOrRevokedRequest()
     {
         for (String request : new String[] { "false", "true", null })
         {
@@ -47,7 +42,7 @@ public class MapConsentTest
         assertFalse(new OuterFramePlugin().provideConfig(disabled).pinnedMap());
     }
 
-    @Test public void approvedMapMigratesOnceThenHonorsLocalSetting() throws Exception
+    @Test public void approvedMapMigratesOnceThenHonorsLocalSetting()
     {
         for (String request : new String[] { "true", null })
         {
@@ -61,7 +56,7 @@ public class MapConsentTest
         }
     }
 
-    @Test public void oldPanelAndHotkeyChoicesRemainUntouched() throws Exception
+    @Test public void oldPanelAndHotkeyChoicesRemainUntouched()
     {
         var manager = profile("true", "true");
         manager.setConfiguration(GROUP, SHOW_MAP_PANEL, "false");
