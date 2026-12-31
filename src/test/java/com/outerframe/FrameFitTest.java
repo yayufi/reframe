@@ -44,36 +44,39 @@ public class FrameFitTest
         return new Rectangle(f.x, f.y, f.width, f.height);
     }
 
-    @Test public void clearViewAddsTheControlsOutsideGameSizeAndNeverLeavesTheWindow()
+    @Test public void clearViewUsesTheSameFrameAsNativeAndTakesTheControlsFromIt()
     {
-        clear = true;
         for (Mode mode : MODES)
         for (boolean ratio : new boolean[]{false, true})
+        for (Dimension size : new Dimension[]{new Dimension(1, 1), size(100), size(125), new Dimension(1024, 673)})
+        for (double stretch : new double[]{1, 1.25, 1.5})
         {
             locked = ratio;
+            requested = size;
             for (int w = 765; w < 2000; w += 37)
             for (int h = 503; h < 1200; h += 29)
             {
-                requested = new Dimension(956, 629);
-                Frame f = fit(w, h, mode);
+                Dimension canvas = new Dimension(w, h), view = new Dimension((int) (w * stretch), (int) (h * stretch));
+                clear = false;
+                Frame whole = fitResizable(canvas, view, config, mode);
+                clear = true;
+                Frame f = fitResizable(canvas, view, config, mode);
+                assertEquals(game(whole), game(f));
                 assertTrue(new Rectangle(w, h).contains(game(f)));
                 assertTrue(f.width >= 765 && f.height >= 503);
-                assertEquals(f.width - 207, f.sceneWidth);
-                assertEquals(f.height - 136, f.sceneHeight);
-                assertTrue(f.sceneWidth <= 956 && f.sceneHeight <= 629);
-                if (w >= 956 + 207 && h >= 629 + 136)
-                {
-                    assertEquals(requested, new Dimension(f.sceneWidth, f.sceneHeight));
-                }
-                else if (ratio && f.width > 765 && f.height > 503)
-                {
-                    assertEquals(f.sceneWidth * 503.0 / 765, f.sceneHeight, 1);
-                }
+                assertEquals(f.width - (mode == Mode.MODERN ? 217 : 244), f.sceneWidth);
+                assertEquals(f.height - 168, f.sceneHeight);
+                // The bank and other fixed windows need 512 x 334 clear of the controls.
+                assertTrue(f.width - 252 >= 512 && f.height - 168 >= 334);
             }
         }
-        Frame stretched = fitResizable(new Dimension(1536, 864), new Dimension(1920, 1080), config, Mode.MODERN);
-        assertEquals(765, stretched.sceneWidth);
-        assertEquals(503, stretched.sceneHeight);
+    }
+
+    @Test public void clearViewGoesAsSmallAsNative()
+    {
+        clear = true;
+        requested = new Dimension(765, 503);
+        for (Mode mode : MODES) assertEquals(new Dimension(765, 503), game(fit(1920, 1080, mode)).getSize());
     }
 
     @Test public void portraitNativeReservesSpaceAboveAndBelow()

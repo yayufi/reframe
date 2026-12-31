@@ -4,8 +4,11 @@
 
 ## 0.9.1
 
-- Fixed an issue in Fixed-style where split private chat, poll notifications, broadcasts and update timers were out of place. They now appear directly above the chat box.
-- Updated README layout.
+- Fixed split private chat, poll notifications, broadcasts and update timers appearing too high in Fixed-style. They now appear directly above the chat box.
+- Fixed Clear View being limited to a larger minimum size than Native. Both now go down to 765 × 503.
+- Clear View now has wider margins, so the minimap, inventory and chat no longer overlap the 3D space.
+- **Game size** now sets the full size of Clear View rather than only the 3D space, same as Native.
+- Updated README layout and added a known issue with the Interface Layout plugin.
 
 ## 0.9.0
 

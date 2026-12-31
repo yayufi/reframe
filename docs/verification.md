@@ -2,7 +2,7 @@
 
 ## 0.9.1 verification notes
 
-The clean build passed 428 tests against RuneLite 1.13.10. New checks measure where the game puts split private chat in Fixed-style with chat open, transparent and minimized, and when a message arrives during a bank visit. The positions come from the game's own scripts at revision 243. These checks do not test a live game session.
+The clean build passed 429 tests against RuneLite 1.13.10. New checks compare Clear View’s frame with Native’s in both Resizable layouts, in windows of many sizes, with and without stretching, down to 765 × 503. Native’s sizes matched the previous version in about 950,000 random windows. Others measure where the game puts split private chat in Fixed-style with chat open, transparent and minimized, and when a message arrives during a bank visit. The positions come from the game's own scripts at revision 243. These checks do not test a live game session.
 
 ## 0.9.0 verification notes
 

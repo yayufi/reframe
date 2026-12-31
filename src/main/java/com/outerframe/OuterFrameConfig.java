@@ -306,7 +306,7 @@ public interface OuterFrameConfig extends Config
 
     @ConfigItem(position = 3, section = frameSettings, keyName = "gameSize", name = "Game size",
         description = "Set the width and height of your game in Native or Clear View.<br>"
-            + "In Clear View, this is the size of the 3D view.<br>"
+            + "This is the whole game, including the minimap, inventory and chat.<br>"
             + "Resizable - Modern layout always uses this size.<br>"
             + "Your size returns when the window has room.<br>"
             + "For Fixed-style, use Game scale.")
