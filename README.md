@@ -27,13 +27,13 @@ A familiar layout with room for your overlays on the outside, in Modern or Class
 
 ## Clear View mode
 
-Clear View moves your game out from under most of the minimap, inventory and chat. The overlap is intentional, so you see more of the game.
+Clear View moves your game out from under most of the minimap, inventory and chat. The overlap is intentional.
 
 <p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
 
 ## Full View mode
 
-Nothing covers your game. The minimap, inventory and chat sit completely outside it.
+Nothing covers your game. The minimap, inventory and chat sit completely outside.
 
 <p><img src="docs/Modern-Full-View.png" alt="Full View in Modern on an Espresso background, farming, with the minimap, inventory and chat all outside the game" width="760"></p>
 

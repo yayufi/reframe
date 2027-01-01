@@ -5,7 +5,7 @@
 ## 1.0
 
 - Added **Full View** to the **Frame style** drop-down. The minimap, inventory and chat sit completely outside the game.
-- Improved **Clear View** to show more of the game. The inventory and chat now overlap it more.
+- Extended the game area in **Clear View**. The overlap is intentional.
 
 ## 0.9.2
 
