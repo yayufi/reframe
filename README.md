@@ -31,6 +31,12 @@ Clear View makes the 3D view smaller, so the minimap, inventory and chat sit bes
 
 <p><img src="docs/Classic-Clear-View.png" alt="Clear View in Classic on a Black background, fishing from a boat, with a column of overlays to the left and XP Globes above" width="760"></p>
 
+## Full View mode
+
+Full View fits the minimap, inventory and chat completely in the margins, so nothing covers your game.
+
+<p><img src="docs/Classic-Full-View.png" alt="Full View in Classic on a Black background, with the minimap, inventory and chat all outside the game" width="760"></p>
+
 ## Large bank
 
 The **Large bank** option automatically minimizes chat for fixed-style enjoyers.

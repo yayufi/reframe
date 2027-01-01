@@ -2,6 +2,10 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
+## 0.9.3
+
+- Added **Full View** to the **Frame style** drop-down. The minimap, inventory and chat fit completely in the margins, in both Resizable layouts.
+
 ## 0.9.2
 
 - Added **Frame size** drop-down: 100% to 250%, or **Custom**. It resizes every frame style, and the percentages keep the classic shape.

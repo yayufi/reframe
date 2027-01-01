@@ -200,9 +200,9 @@ public class SettingsCogTest
                 .filter(box -> box.getSelectedItem() instanceof OuterFrameConfig.FrameStyle).findFirst().orElseThrow();
             Container options = frame.getParent().getParent();
             assertSame(frame.getParent(), options.getComponent(0));
-            assertEquals(List.of("Native", "Clear View", "Fixed-style"),
+            assertEquals(List.of("Native", "Clear View", "Full View", "Fixed-style"),
                 Arrays.stream(OuterFrameConfig.FrameStyle.values()).map(Object::toString).collect(Collectors.toList()));
-            assertEquals(3, frame.getItemCount());
+            assertEquals(4, frame.getItemCount());
             // Those 4 come first, then the two menus and the two buttons.
             assertEquals(8, options.getComponentCount());
             checkSpacing(options, 3, manager, "sizeSpacing");
@@ -459,7 +459,7 @@ public class SettingsCogTest
     public void everyoneElseKeepsTheirSizeAsCustom() throws Exception
     {
         OuterFramePlugin plugin = new OuterFramePlugin();
-        for (String style : List.of("NATIVE", "CLEAR_VIEW", "FIXED_STYLE"))
+        for (String style : List.of("NATIVE", "CLEAR_VIEW", "FULL_VIEW", "FIXED_STYLE"))
         for (boolean filled : new boolean[]{false, true}) // RuneLite can fill in new defaults first on a profile switch.
         for (String scale : List.of("CLASSIC", "DOUBLE", "CUSTOM", "AUTO", "")) // Some test builds emptied it.
         {
@@ -500,7 +500,7 @@ public class SettingsCogTest
     public void keepClassicRatioLeavesItsHeightBehindOnce() throws Exception
     {
         OuterFramePlugin plugin = new OuterFramePlugin();
-        for (String style : List.of("NATIVE", "CLEAR_VIEW", "FIXED_STYLE"))
+        for (String style : List.of("NATIVE", "CLEAR_VIEW", "FULL_VIEW", "FIXED_STYLE"))
         for (boolean locked : new boolean[]{false, true})
         for (int width : new int[]{300, 765, 842, 956, 1024, 1237, 1913, 2600})
         {
@@ -537,7 +537,7 @@ public class SettingsCogTest
     {
         OuterFramePlugin plugin = new OuterFramePlugin();
         java.awt.Dimension smallest = new java.awt.Dimension(765 + 207, 503 + 136);
-        for (String style : List.of("NATIVE", "CLEAR_VIEW", "FIXED_STYLE"))
+        for (String style : List.of("NATIVE", "CLEAR_VIEW", "FULL_VIEW", "FIXED_STYLE"))
         for (java.awt.Dimension saved : List.of(new java.awt.Dimension(1024, 673), new java.awt.Dimension(300, 200)))
         {
             ConfigManager manager = newProfile();

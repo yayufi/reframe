@@ -17,7 +17,7 @@ final class Frame
         this(cw, ch, x, y, width, height, mode, 0, 0);
     }
 
-    /** Clear View's 3D view stops short of the frame by a sidebar on the right and a chat area below. */
+    /** In Clear View and Full View, the 3D view stops short of the frame by a sidebar on the right and a chat area below. */
     Frame(int cw, int ch, int x, int y, int width, int height, Mode mode, int sidebar, int below)
     {
         this.mode = mode;

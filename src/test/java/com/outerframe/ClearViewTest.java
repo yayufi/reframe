@@ -24,11 +24,12 @@ public class ClearViewTest
     private final Scene classic = new Scene();
     private final Client client = classic.client;
     private FrameStyle style = FrameStyle.CLEAR_VIEW;
+    private Dimension size = new Dimension(1355, 891);
     private final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig()
     {
         @Override public FrameStyle frameStyle() { return style; }
         @Override public Preset preset() { return Preset.CUSTOM; }
-        @Override public Dimension customSize() { return new Dimension(1355, 891); }
+        @Override public Dimension customSize() { return size; }
     });
 
     private Root root(int id)
@@ -119,6 +120,37 @@ public class ClearViewTest
         verifyNoInteractions(side.widget, tabs.widget, chat.widget, bank.widget);
         verify(client, never()).setVarcIntValue(anyInt(), anyInt());
         verify(client, never()).setStretchedEnabled(anyBoolean());
+    }
+
+    @Test public void fullViewClearsTheControlsAndSwitchesToClearViewLive()
+    {
+        for (boolean modern : new boolean[]{false, true})
+        for (boolean fill : new boolean[]{false, true})
+        {
+            size = fill ? new Dimension(4000, 4000) : new Dimension(1355, 891);
+            Root vp = modern ? modern() : classic.world;
+            Root layer = root(modern ? ToplevelPreEoc.HUD_CONTAINER_FRONT : ToplevelOsrsStretch.HUD_CONTAINER_FRONT);
+            Root inv = root(modern ? ToplevelPreEoc.SIDE_CONTAINER : ToplevelOsrsStretch.SIDE_MENU);
+            Root chat = root(modern ? ToplevelPreEoc.CHAT_CONTAINER : ToplevelOsrsStretch.CHAT_CONTAINER);
+            Frame before = choose(FrameStyle.CLEAR_VIEW);
+            size(vp, before.width - 207, before.height - 136);
+            Frame f = choose(FrameStyle.FULL_VIEW);
+            // Both layouts get the same view. The game's own windows stay inside it and above chat.
+            size(vp, f.width - 244, f.height - 168);
+            size(layer, f.width - (modern ? 244 : 252), f.height - 168);
+            // Only the view changes. The whole game keeps its size and place.
+            assertEquals(before.width, f.width);
+            assertEquals(before.height, f.height);
+            assertEquals(before.x, f.x);
+            assertEquals(before.y, f.y);
+            assertSame(f, layout.update());
+            assertSame(f, layout.repairAfterTick());
+            choose(FrameStyle.CLEAR_VIEW);
+            size(vp, before.width - 207, before.height - 136);
+            verifyNoInteractions(inv.widget, chat.widget);
+            choose(FrameStyle.NATIVE);
+            released(vp);
+        }
     }
 
     @Test public void switchingStylesAndLayoutsAlwaysHandsTheViewBack()

@@ -11,10 +11,10 @@ public class FrameFitTest
     private static final Mode[] MODES = {Mode.NATIVE_CLASSIC, Mode.MODERN};
     private Dimension requested = new Dimension(1100, 700);
     private OuterFrameConfig.Preset quick = OuterFrameConfig.Preset.CUSTOM;
-    private boolean clear;
+    private OuterFrameConfig.FrameStyle style = OuterFrameConfig.FrameStyle.NATIVE;
     private final OuterFrameConfig config = new OuterFrameConfig()
     {
-        @Override public FrameStyle frameStyle() { return clear ? FrameStyle.CLEAR_VIEW : FrameStyle.NATIVE; }
+        @Override public FrameStyle frameStyle() { return style; }
         @Override public Dimension customSize() { return requested; }
         @Override public Preset preset() { return quick; }
     };
@@ -45,7 +45,7 @@ public class FrameFitTest
         return new Rectangle(f.x, f.y, f.width, f.height);
     }
 
-    @Test public void clearViewUsesTheSameFrameAsNativeAndTakesTheControlsFromIt()
+    @Test public void clearAndFullViewUseTheSameFrameAsNativeAndTakeTheControlsFromIt()
     {
         for (Mode mode : MODES)
         for (OuterFrameConfig.Preset choice : OuterFrameConfig.Preset.values())
@@ -58,9 +58,14 @@ public class FrameFitTest
             for (int h = 503; h < 1200; h += 29)
             {
                 Dimension canvas = new Dimension(w, h), view = new Dimension((int) (w * stretch), (int) (h * stretch));
-                clear = false;
+                style = OuterFrameConfig.FrameStyle.NATIVE;
                 Frame whole = fitResizable(canvas, view, config, mode);
-                clear = true;
+                style = OuterFrameConfig.FrameStyle.FULL_VIEW;
+                Frame full = fitResizable(canvas, view, config, mode);
+                assertEquals(game(whole), game(full));
+                assertEquals(whole.width - 244, full.sceneWidth);
+                assertEquals(whole.height - 168, full.sceneHeight);
+                style = OuterFrameConfig.FrameStyle.CLEAR_VIEW;
                 Frame f = fitResizable(canvas, view, config, mode);
                 assertEquals(game(whole), game(f));
                 assertTrue(new Rectangle(w, h).contains(game(f)));
@@ -75,7 +80,7 @@ public class FrameFitTest
 
     @Test public void clearViewGoesAsSmallAsNative()
     {
-        clear = true;
+        style = OuterFrameConfig.FrameStyle.CLEAR_VIEW;
         requested = new Dimension(765, 503);
         for (Mode mode : MODES) assertEquals(new Dimension(765, 503), game(fit(1920, 1080, mode)).getSize());
     }
@@ -153,9 +158,10 @@ public class FrameFitTest
         {
             quick = choices[n]; // Custom comes first and has no line.
             for (Mode mode : MODES)
-            for (boolean view : new boolean[]{false, true})
+            for (OuterFrameConfig.FrameStyle view : OuterFrameConfig.FrameStyle.values())
             {
-                clear = view;
+                if (view == OuterFrameConfig.FrameStyle.FIXED_STYLE && mode == Mode.NATIVE_CLASSIC) continue;
+                style = view;
                 Dimension size = game(fit(3840, 2160, mode)).getSize();
                 assertEquals(quick + ": " + size.width + " × " + size.height, lines[n]);
                 // The smallest window with room for it.

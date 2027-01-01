@@ -5,13 +5,15 @@ import com.outerframe.OuterFrameConfig.FrameStyle;
 import java.awt.Dimension;
 import net.runelite.api.Constants;
 
-/** Places the game for Native and Clear View, in either layout. */
+/** Places the game for Native, Clear View and Full View, in either layout. */
 final class FrameFit
 {
     private static final int W = Constants.GAME_FIXED_WIDTH, H = Constants.GAME_FIXED_HEIGHT;
     // Clear View's 3D view ends beside Modern's inventory in both layouts. Classic's wider
     // inventory, the minimap orbs and the top of chat hang over it a little.
     static final int SIDE = 207, BELOW = 136;
+    // Full View leaves room for all of Classic's inventory and chat, plus the trim. Modern uses the same.
+    private static final int FULL_SIDE = 244, FULL_BELOW = 168;
 
     private FrameFit() {}
 
@@ -20,8 +22,8 @@ final class FrameFit
         int cw = canvas.width, ch = canvas.height;
         if (cw < W || ch < H || view.width <= 0 || view.height <= 0) return null;
 
-        boolean clearView = config.frameStyle() == FrameStyle.CLEAR_VIEW;
-        int side = clearView ? SIDE : 0, below = clearView ? BELOW : 0;
+        boolean clear = config.frameStyle() == FrameStyle.CLEAR_VIEW, full = config.frameStyle() == FrameStyle.FULL_VIEW;
+        int side = full ? FULL_SIDE : clear ? SIDE : 0, below = full ? FULL_BELOW : clear ? BELOW : 0;
         // The size describes the whole displayed game, controls included. Undo RuneLite's actual stretch
         // once per axis, including canvas rounding. The native UI needs at least W x H.
         double sx = (double) view.width / cw, sy = (double) view.height / ch;

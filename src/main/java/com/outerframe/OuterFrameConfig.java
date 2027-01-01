@@ -22,7 +22,7 @@ public interface OuterFrameConfig extends Config
     String BACKGROUND = "background";
     String ALLOW_CHAT_MINIMIZATION = "allowChatMinimization";
 
-    @ConfigSection(name = "Fixed-style", description = "Native and Clear View ignore these.", position = 4)
+    @ConfigSection(name = "Fixed-style", description = "Only Fixed-style uses these.", position = 4)
     String fixedSettings = "fixedSettings";
 
     @ConfigSection(name = "Position & Appearance", description = "Moves the game and sets its background.", position = 5)
@@ -60,6 +60,7 @@ public interface OuterFrameConfig extends Config
     {
         NATIVE("Native"),
         CLEAR_VIEW("Clear View"),
+        FULL_VIEW("Full View"),
         FIXED_STYLE("Fixed-style");
 
         private final String label;
@@ -79,6 +80,7 @@ public interface OuterFrameConfig extends Config
     @ConfigItem(position = 0, keyName = FRAME_STYLE, name = "Frame style",
         description = "Native: Most obstructed view.<br>"
             + "Clear View: Less obstructed view.<br>"
+            + "Full View: Unobstructed view.<br>"
             + "Fixed-style: Requires Resizable - Classic layout.")
     default FrameStyle frameStyle()
     {
