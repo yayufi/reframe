@@ -11,7 +11,7 @@ Extra space for your overlays, in sight and out of the way.
 
 ## Native mode
 
-A familiar layout with room for your overlays on the outside, in Modern or Classic.
+A familiar layout with room for overlays on the outside, in Modern or Classic.
 
 <p><img src="docs/Modern-Native.png" alt="Native style in Modern on a Black background, with overlays above and below the game" width="760"></p>
 
@@ -62,8 +62,6 @@ Found a bug, have an idea or want Reframe to support your plugin? Message yayufi
 
 We'd like to thank everyone who has helped with testing and feedback so far.
 
-To build Reframe yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
-
 <br>
 
 ## Credits and licensing
@@ -84,13 +82,20 @@ Created using intellectual property belonging to Jagex Limited under the terms o
 
 ## Tip from the Reframe devs
 
-Shift + right-click an overlay and set its <ins>Overlay Origin</ins> to <ins>Minimap</ins> or <ins>Sidepanel</ins>, whichever is closest. This keeps your overlays in position as you resize the game.
+Not enough green boxes? Shift + right-click an overlay and set its <ins>Overlay Origin</ins> to <ins>Minimap</ins> or <ins>Sidepanel</ins>.<br>
+Only for overlays to the right of your game.
 
 <a id="other-plugins"></a><br>
 
 ## Compatibility
 
 Reframe works best when it's the only plugin changing the game's layout.
+
+The following are known to redraw the game and might not be compatible:
+
+All-in-One Orbs, Chat Resizer, Chat XL, Collapsible Classic, Expanded bank, Fixed Resizable Hybrid, Improved Chat and Overlays, Interface Layout, Letterbox, Modern Chat
+
+In Fixed-style only: Bank Improvements, Compact Orbs, Compass Only, Flexible Bank, Harrisun Mystic UI, Improved Banking, Lower Chat Box, Movable Orbs, Orb Mover, Resizable Chat, Vicious Bars
 
 <a id="safety-rules"></a><br>
 
