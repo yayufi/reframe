@@ -33,9 +33,9 @@ Clear View moves your game out from under most of the minimap, inventory and cha
 
 ## Full View mode
 
-Full View fits the minimap, inventory and chat completely in the margins, so nothing covers your game.
+Nothing covers your game. The minimap, inventory and chat sit completely outside it.
 
-<p><img src="docs/Classic-Full-View.png" alt="Full View in Classic on a Black background, with the minimap, inventory and chat all outside the game" width="760"></p>
+<p><img src="docs/Modern-Full-View.png" alt="Full View in Modern on an Espresso background, farming, with the minimap, inventory and chat all outside the game" width="760"></p>
 
 ## Large bank
 
