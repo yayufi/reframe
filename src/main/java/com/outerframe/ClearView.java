@@ -1,6 +1,6 @@
 package com.outerframe;
 
-import com.outerframe.PinnedMapHost.Mode;
+import com.outerframe.Frame.Mode;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID.ToplevelOsrsStretch;
 import net.runelite.api.gameval.InterfaceID.ToplevelPreEoc;

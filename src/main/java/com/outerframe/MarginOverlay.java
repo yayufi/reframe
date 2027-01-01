@@ -17,7 +17,6 @@ final class MarginOverlay extends Overlay
     private final Supplier<Client> client;
     private final BooleanSupplier expanded;
     private final BooleanSupplier tallScene;
-    private final Supplier<PinnedMapHost> dock;
     private final FrameTrim trim = new FrameTrim();
 
     private volatile Background style = Background.ESPRESSO;
@@ -39,13 +38,6 @@ final class MarginOverlay extends Overlay
 
     MarginOverlay(Supplier<Frame> current, Supplier<Client> client, BooleanSupplier expanded, BooleanSupplier tallScene)
     {
-        this(current, client, expanded, tallScene, () -> null);
-    }
-
-    MarginOverlay(Supplier<Frame> current, Supplier<Client> client, BooleanSupplier expanded, BooleanSupplier tallScene,
-                  Supplier<PinnedMapHost> dock)
-    {
-        this.dock = dock;
         this.tallScene = tallScene;
         this.current = current;
         this.client = client;
@@ -64,15 +56,10 @@ final class MarginOverlay extends Overlay
             Client active = client.get();
             boolean tall = tallScene.getAsBoolean();
             int height = tall ? FixedPanels.LARGE_HEIGHT : FixedPanels.SCENE_HEIGHT;
-            PinnedMapHost map = dock.get();
-            SceneClip.paintMargins(g, f, active, height, style.color, map == null ? null : map.dockBounds());
-            if (active != null && f.mode == PinnedMapHost.Mode.CLASSIC)
+            SceneClip.paintMargins(g, f, active, height, style.color);
+            if (active != null && f.mode == Frame.Mode.CLASSIC)
             {
                 trim.draw(g, active, f, height, tall || expanded.getAsBoolean());
-            }
-            if (map != null)
-            {
-                map.paintDock(g);
             }
         }
         return null; // Never become a hover or drag target.

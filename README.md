@@ -71,7 +71,7 @@ See the [verification notes](docs/verification.md) for build details and known l
 
 ## Credits and licensing
 
-Reframe’s source code is licensed under the [BSD 2-Clause license](LICENSE). Game artwork and third-party data have [separate terms](src/main/resources/META-INF/map-notices.md).
+Reframe’s source code is licensed under the [BSD 2-Clause license](LICENSE).
 
 Created using intellectual property belonging to Jagex Limited under the terms of Jagex's Fan Content Policy. This content is not endorsed by or affiliated with Jagex.
 
@@ -79,7 +79,6 @@ Created using intellectual property belonging to Jagex Limited under the terms o
 <summary>Contributors and license notices</summary>
 
 - The layout draws on [Fixed Resizable Hybrid](https://runelite.net/plugin-hub/show/fixed-resizable-hybrid) by Lapask ([notice](src/main/resources/META-INF/LICENSE-Fixed-Resizable-Hybrid.txt)) and [Letterbox](https://runelite.net/plugin-hub/show/letterbox) by Randall Fiorentino ([notice](src/main/resources/META-INF/LICENSE-Letterbox.txt)).
-- The world map from earlier versions is turned off. Its unused code and data keep their [original credits and licenses](src/main/resources/META-INF/map-notices.md) until they are removed.
 - The wrapper is distributed under the [Gradle license](gradle/GRADLE-LICENSE.txt) and [notice](gradle/GRADLE-NOTICE.txt).
 
 </details>

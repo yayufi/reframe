@@ -18,6 +18,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -32,6 +33,7 @@ import javax.swing.plaf.basic.BasicHTML;
 import javax.swing.text.View;
 import net.runelite.api.Client;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.config.ConfigDescriptor;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.Keybind;
@@ -343,7 +345,7 @@ public class SettingsCogTest
             }
         });
         assertNull(manager.getConfiguration(GROUP, "routePlanner"));
-        assertEquals(existing ? "ARROWS" : "TILES", manager.getConfiguration(GROUP, "routeStyle"));
+        assertEquals(existing ? "ARROWS" : null, manager.getConfiguration(GROUP, "routeStyle"));
         assertEquals(existing ? "SMALL" : "CLASSIC", config.preset().name());
         assertEquals(existing ? OuterFrameConfig.FrameStyle.FIXED_STYLE : OuterFrameConfig.FrameStyle.NATIVE,
             config.frameStyle());
@@ -353,7 +355,7 @@ public class SettingsCogTest
         assertEquals(existing ? "0.123,0.345,0.555,0.444" : null, manager.getConfiguration(GROUP, "fullMapBounds"));
         assertEquals(existing ? "true" : null, manager.getConfiguration(GROUP, "mapLocked"));
         assertEquals(existing ? "923x357" : null, manager.getConfiguration(GROUP, "mapBottomSize"));
-        assertEquals(existing, config.lockMapSize());
+        assertEquals(existing ? "true" : null, manager.getConfiguration(GROUP, "lockMapSize"));
         assertEquals(existing ? "583" : null, manager.getConfiguration(GROUP, "customMapWidth"));
         assertEquals(existing ? "503" : null, manager.getConfiguration(GROUP, "customMapHeight"));
         manager.setDefaultConfiguration(config, true);
@@ -365,7 +367,7 @@ public class SettingsCogTest
             {
                 continue;
             }
-            if (List.of("routeNote", "styleSpacing", "ratioSpacing", "scaleSpacing", "sizeHeading", "scaleHeading", "zoomSpacing").contains(item.keyName()))
+            if (List.of("styleSpacing", "ratioSpacing", "scaleSpacing", "sizeHeading", "scaleHeading").contains(item.keyName()))
             {
                 assertEquals(Void.class, method.getReturnType());
                 assertNull(method.invoke(defaults));
@@ -473,78 +475,43 @@ public class SettingsCogTest
     }
 
     @Test
-    public void savedMapSettingsAndSolidSelectionSurviveTheUpdate() throws Exception
+    public void settingsFromTheRemovedMapStayInTheProfileAndChangeNothing() throws Exception
     {
+        Map<String, String> saved = Map.ofEntries(Map.entry("localMapEnabled", "true"), Map.entry("pinMapStrip", "true"),
+            Map.entry("mapSnap", "LEFT"), Map.entry("mapGap", "7"), Map.entry("mapSizing", "RETIRED_SIZE"),
+            Map.entry("lockMapSize", "true"), Map.entry("mapHotkey", "77:128"), Map.entry("mapVerticalBounds", "14:37:400:330"),
+            Map.entry("routeStyle", "ARROWS"), Map.entry("iconsOff", "BANK"), Map.entry("pinnedMapConsentV1", "true"));
         ConfigManager manager = newProfile();
-        manager.setConfiguration(GROUP, "mapGap", "18");
+        saved.forEach((key, value) -> manager.setConfiguration(GROUP, key, value));
         manager.setConfiguration(GROUP, "background", "WALNUT");
-        manager.setConfiguration(GROUP, "unknownOption", "true");
         OuterFrameConfig config = new OuterFramePlugin().provideConfig(manager);
         manager.setDefaultConfiguration(config, false);
-        assertEquals("18", manager.getConfiguration(GROUP, "mapGap"));
         assertEquals(OuterFrameConfig.Background.WALNUT, config.background());
+        assertEquals(OuterFrameConfig.FrameStyle.NATIVE, config.frameStyle());
         manager.setDefaultConfiguration(config, true);
         assertEquals(OuterFrameConfig.Background.ESPRESSO, config.background());
+        saved.forEach((key, value) -> assertEquals(key, value, manager.getConfiguration(GROUP, key)));
+        assertNull(manager.getConfiguration(GROUP, "verticalMap"));
     }
 
     @Test
-    public void previousDockMigratesOnceAndNewPreferencesWinOverLegacyValues() throws Exception
+    public void everySettingIsShownInItsSection()
     {
-        OuterFramePlugin plugin = new OuterFramePlugin();
-        for (OuterFrameConfig.Snap side : OuterFrameConfig.Snap.values())
-        {
-            ConfigManager manager = newProfile();
-            manager.setConfiguration(GROUP, "mapSnap", side.name());
-            manager.setConfiguration(GROUP, "mapGap", "7");
-            manager.setConfiguration(GROUP, "mapSizing", "FILL");
-            OuterFrameConfig config = plugin.provideConfig(manager);
-            manager.setDefaultConfiguration(config, false);
-            assertEquals(side, OuterFrameConfig.Snap.from(config));
-            assertEquals(OuterFrameConfig.MapSizing.FIT, config.mapSizing());
-            assertEquals(0, config.mapGap());
-            assertEquals(side.name(), manager.getConfiguration(GROUP, "mapSnap"));
-
-            manager.setConfiguration(GROUP, "verticalMap", "false");
-            manager.setConfiguration(GROUP, "invertMapSide", "true");
-            manager.setConfiguration(GROUP, "mapGap", "7");
-            manager.setConfiguration(GROUP, "mapSizing", "FILL");
-            config = plugin.provideConfig(manager);
-            assertEquals(OuterFrameConfig.Snap.TOP, OuterFrameConfig.Snap.from(config));
-            assertEquals(OuterFrameConfig.MapSizing.FILL, config.mapSizing());
-            assertEquals(7, config.mapGap());
-
-            manager.setDefaultConfiguration(config, true);
-            assertEquals(OuterFrameConfig.Snap.BOTTOM, OuterFrameConfig.Snap.from(plugin.provideConfig(manager)));
-            assertEquals(0, config.mapGap());
-            assertEquals(OuterFrameConfig.MapSizing.FIT, config.mapSizing());
-        }
-    }
-
-    @Test
-    public void userPaddingAndLockSurviveUpgradeAndOrientationBoundsResetIndependently() throws Exception
-    {
-        ConfigManager manager = newProfile();
-        manager.setConfiguration(GROUP, "mapSnap", "LEFT");
-        manager.setConfiguration(GROUP, "mapGap", "48");
-        manager.setConfiguration(GROUP, "mapSizing", "CUSTOM");
-        manager.setConfiguration(GROUP, "lockMapSize", "true");
-        OuterFrameConfig config = new OuterFramePlugin().provideConfig(manager);
-        manager.setDefaultConfiguration(config, false);
-        assertTrue(config.verticalMap());
-        assertFalse(config.invertMapSide());
-        assertEquals(48, config.mapGap());
-        assertEquals(OuterFrameConfig.MapSizing.CUSTOM, config.mapSizing());
-        assertTrue(config.lockMapSize());
-        manager.setConfiguration(GROUP, "mapVerticalBounds", "14:37:400:330");
-        manager.setConfiguration(GROUP, "mapHorizontalBounds", "30:41:800:320");
-        assertEquals("14:37:400:330", config.mapVerticalBounds());
-        assertEquals("30:41:800:320", config.mapHorizontalBounds());
-        manager.setConfiguration(GROUP, "mapHorizontalBounds", "");
-        assertEquals("14:37:400:330", config.mapVerticalBounds());
-        assertEquals("", config.mapHorizontalBounds());
-        manager.setDefaultConfiguration(config, true);
-        assertFalse(config.lockMapSize());
-        assertEquals("", config.mapVerticalBounds());
+        OuterFrameConfig defaults = new OuterFrameConfig() {};
+        ConfigManager manager = mock(ConfigManager.class);
+        when(manager.getConfigDescriptor(defaults)).thenCallRealMethod();
+        ConfigDescriptor desc = manager.getConfigDescriptor(defaults);
+        assertEquals(GROUP, desc.getGroup().value());
+        List<String> sections = desc.getSections().stream().map(section -> section.getSection().name()).collect(Collectors.toList());
+        assertEquals(List.of("Frame Settings", "Position & Appearance"), sections);
+        assertFalse(desc.getSections().stream().anyMatch(section -> section.getSection().closedByDefault()));
+        Map<String, List<String>> shown = desc.getItems().stream().map(field -> field.getItem())
+            .collect(Collectors.groupingBy(ConfigItem::section, Collectors.mapping(ConfigItem::keyName, Collectors.toList())));
+        assertEquals(Map.of(
+            "frameSettings", List.of("frameStyle", "styleSpacing", "sizeHeading", "gameSize", "keepClassicRatio",
+                "ratioSpacing", "scaleHeading", "preset", "percent", "largeBank", "allowChatMinimization"),
+            "appearance", List.of("dx", "dy", "scaleSpacing", "background")), shown);
+        assertFalse(desc.getItems().stream().anyMatch(field -> field.getItem().hidden()));
     }
 
     @Test public void cogOpensOnFreshProfile() throws Exception { open(false); }

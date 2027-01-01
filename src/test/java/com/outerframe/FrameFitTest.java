@@ -1,6 +1,6 @@
 package com.outerframe;
 
-import com.outerframe.PinnedMapHost.Mode;
+import com.outerframe.Frame.Mode;
 import java.awt.Dimension;
 import java.awt.Rectangle;
 import org.junit.Test;

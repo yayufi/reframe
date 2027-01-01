@@ -1,7 +1,7 @@
 package com.outerframe;
 
+import com.outerframe.Frame.Mode;
 import com.outerframe.OuterFrameConfig.FrameStyle;
-import com.outerframe.PinnedMapHost.Mode;
 import java.awt.Dimension;
 import net.runelite.api.Constants;
 

@@ -1,6 +1,5 @@
 package com.outerframe;
 
-import com.outerframe.atlas.MapPlacement;
 import net.runelite.api.Constants;
 
 /** Total magnification, in percent. The outer game frame has exactly one logical size. */
@@ -24,33 +23,13 @@ final class ScalePlan
 
     static int fit(int requested, int availableWidth, int availableHeight)
     {
-        return fit(requested, availableWidth, availableHeight, false);
-    }
-
-    static int fit(int requested, int availableWidth, int availableHeight, boolean pinnedMap)
-    {
-        return fit(requested, availableWidth, availableHeight, pinnedMap, OuterFrameConfig.Snap.BOTTOM);
-    }
-
-    static int fit(int requested, int availableWidth, int availableHeight, boolean pinnedMap,
-        OuterFrameConfig.Snap snap)
-    {
-        return fit(requested, availableWidth, availableHeight, pinnedMap, snap, MapPlacement.DEFAULT_GAP);
-    }
-
-    static int fit(int requested, int availableWidth, int availableHeight, boolean pinnedMap,
-        OuterFrameConfig.Snap snap, int gap)
-    {
         if (requested == 0)
         {
             // Both side panels and both horizontal margins, at zero offsets.
             int best = 100;
             for (int size : AUTO_SIZES)
             {
-                if (fits(availableWidth, availableHeight,
-                    W + 2 * SIDE, H + 2 * END, size)
-                    && (!pinnedMap || MapPlacement.hasRoom(availableWidth, availableHeight,
-                        W, H, 1.0 + (size - 100) / 100.0, snap, gap)))
+                if (fits(availableWidth, availableHeight, W + 2 * SIDE, H + 2 * END, size))
                 {
                     best = size;
                 }
