@@ -13,7 +13,7 @@ We'd like to thank everyone who has helped with testing and feedback so far.
 
 ## Fixed-style mode
 
-Reframe preserves the gold-standard **765 × 503** proportions Old School RuneScape was designed around, so the game feels familiar and clicks feel precise.
+Reframe preserves the gold-standard <ins>765 × 503</ins> proportions Old School RuneScape was designed around, so the game feels familiar and clicks feel precise.
 
 ### Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</ins> in game
 
@@ -39,13 +39,13 @@ Nothing covers your game. The minimap, inventory and chat sit completely outside
 
 ## Large bank
 
-The **Large bank** option automatically minimizes chat for fixed-style enjoyers.
+The <ins>Large bank</ins> option automatically minimizes chat for fixed-style enjoyers.
 
 <p><img src="docs/Large-bank.webp" alt="Large bank with chat minimized and extra rows visible" width="760"></p>
 
 ## Feedback
 
-Found a bug, have an idea or want Reframe to support your plugin? Message **yayufi** on Discord or **Yayufi** in game.
+Found a bug, have an idea or want Reframe to support your plugin? Message <ins>yayufi</ins> on Discord or <ins>Yayufi</ins> in game.
 
 To build Reframe yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -65,4 +65,4 @@ Created using intellectual property belonging to Jagex Limited under the terms o
 
 ## Tip from the Reframe devs
 
-Shift + right-click an overlay and set its **Overlay Origin** to **Minimap** or **Sidepanel**, whichever is closest. This keeps your overlays in position as you resize the game.
+Shift + right-click an overlay and set its <ins>Overlay Origin</ins> to <ins>Minimap</ins> or <ins>Sidepanel</ins>, whichever is closest. This keeps your overlays in position as you resize the game.
