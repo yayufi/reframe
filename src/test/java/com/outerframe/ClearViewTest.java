@@ -83,7 +83,7 @@ public class ClearViewTest
         assertEquals(Mode.NATIVE_CLASSIC, f.mode);
         assertEquals(1355, f.width);
         assertEquals(891, f.height);
-        size(classic.world, 1148, 755);
+        size(classic.world, 1195, 779);
         size(back, 1355, 891);
         // The game's own windows stay clear of the inventory and chat, which hang over the view.
         size(layer, 1103, 723);
@@ -107,7 +107,7 @@ public class ClearViewTest
         Root bank = root(ToplevelPreEoc.MAINMODAL);
         Frame f = layout.update();
         assertEquals(Mode.MODERN, f.mode);
-        size(vp, 1148, 755);
+        size(vp, 1195, 779);
         size(layer, 1148, 723);
         size(front, 1355, 891);
         layer.height = 169;
@@ -133,7 +133,7 @@ public class ClearViewTest
             Root inv = root(modern ? ToplevelPreEoc.SIDE_CONTAINER : ToplevelOsrsStretch.SIDE_MENU);
             Root chat = root(modern ? ToplevelPreEoc.CHAT_CONTAINER : ToplevelOsrsStretch.CHAT_CONTAINER);
             Frame before = choose(FrameStyle.CLEAR_VIEW);
-            size(vp, before.width - 207, before.height - 136);
+            size(vp, before.width - 160, before.height - 112);
             Frame f = choose(FrameStyle.FULL_VIEW);
             // Both layouts get the same view. The game's own windows stay inside it and above chat.
             size(vp, f.width - 244, f.height - 168);
@@ -146,7 +146,7 @@ public class ClearViewTest
             assertSame(f, layout.update());
             assertSame(f, layout.repairAfterTick());
             choose(FrameStyle.CLEAR_VIEW);
-            size(vp, before.width - 207, before.height - 136);
+            size(vp, before.width - 160, before.height - 112);
             verifyNoInteractions(inv.widget, chat.widget);
             choose(FrameStyle.NATIVE);
             released(vp);
@@ -161,11 +161,11 @@ public class ClearViewTest
         choose(FrameStyle.FIXED_STYLE);
         assertEquals(512, classic.world.width);
         choose(FrameStyle.CLEAR_VIEW);
-        size(classic.world, 1148, 755);
+        size(classic.world, 1195, 779);
         Root vp = modern();
         layout.update();
         released(classic.world);
-        size(vp, 1148, 755);
+        size(vp, 1195, 779);
         // Fixed-style keeps acting as Native in Modern.
         choose(FrameStyle.FIXED_STYLE);
         released(vp);
@@ -173,7 +173,7 @@ public class ClearViewTest
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_OSRS_STRETCH);
         layout.update();
         released(vp);
-        size(classic.world, 1148, 755);
+        size(classic.world, 1195, 779);
     }
 
     @Test public void aLostOrReplacedViewportReleasesTheOldOne()

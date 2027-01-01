@@ -2,9 +2,10 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
-## 0.9.3
+## 1.0
 
 - Added **Full View** to the **Frame style** drop-down. The minimap, inventory and chat fit completely in the margins, in both Resizable layouts.
+- **Clear View** now shows more of the game. The inventory and chat cover more of it than before. For no overlap, choose **Full View**.
 
 ## 0.9.2
 

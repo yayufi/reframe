@@ -9,8 +9,8 @@ import net.runelite.api.widgets.Widget;
 /** Makes the 3D view smaller, beside the minimap, inventory and chat. Those keep their own places and sizes. */
 final class ClearView
 {
-    // The widest column of controls, the Classic inventory and its tabs. The full height of chat.
-    private static final int CONTROLS = 252, CHAT = 168;
+    // The Classic inventory with its tabs, the Modern inventory and the full height of chat.
+    private static final int CLASSIC_SIDE = 252, MODERN_SIDE = 207, CHAT = 168;
 
     final Widget viewport;
     private final PanelSlot scene, back, front, backHud, frontHud;
@@ -38,7 +38,7 @@ final class ClearView
         back.fit(client, 0, 0, f.width, f.height);
         front.fit(client, 0, 0, f.width, f.height);
         // Keep the game's own windows clear of the controls that hang over the 3D view.
-        int w = f.mode == Mode.NATIVE_CLASSIC ? f.width - CONTROLS : f.sceneWidth;
+        int w = Math.min(f.sceneWidth, f.width - (f.mode == Mode.NATIVE_CLASSIC ? CLASSIC_SIDE : MODERN_SIDE));
         backHud.fit(client, 0, 0, w, f.height - CHAT);
         frontHud.fit(client, 0, 0, w, f.height - CHAT);
     }

@@ -128,8 +128,8 @@ public class OuterFramePlugin extends Plugin
         Dimension size = manager.getConfiguration(group, "gameSize", Dimension.class);
         if (size != null && FrameStyle.CLEAR_VIEW.name().equals(style))
         {
-            // Clear View's size left out the controls.
-            size = new Dimension(Math.max(W, size.width) + FrameFit.SIDE, Math.max(H, size.height) + FrameFit.BELOW);
+            // Clear View's size left out the controls, which took 207 x 136 in those versions.
+            size = new Dimension(Math.max(W, size.width) + 207, Math.max(H, size.height) + 136);
         }
         // Only Fixed-style used the percentage. Auto is gone, so it becomes Custom too.
         OuterFrameConfig.Preset next = OuterFrameConfig.Preset.CUSTOM;

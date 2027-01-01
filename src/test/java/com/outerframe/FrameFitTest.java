@@ -70,8 +70,8 @@ public class FrameFitTest
                 assertEquals(game(whole), game(f));
                 assertTrue(new Rectangle(w, h).contains(game(f)));
                 assertTrue(f.width >= 765 && f.height >= 503);
-                assertEquals(f.width - 207, f.sceneWidth);
-                assertEquals(f.height - 136, f.sceneHeight);
+                assertEquals(f.width - 160, f.sceneWidth);
+                assertEquals(f.height - 112, f.sceneHeight);
                 // The bank and other fixed windows need 512 x 334 clear of the controls.
                 assertTrue(f.width - 252 >= 512 && f.height - 168 >= 334);
             }

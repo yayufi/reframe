@@ -533,7 +533,7 @@ public class SettingsCogTest
     }
 
     @Test
-    public void savedGameSizesKeepTheSameView() throws Exception
+    public void savedGameSizesKeepTheSameFrame() throws Exception
     {
         OuterFramePlugin plugin = new OuterFramePlugin();
         java.awt.Dimension smallest = new java.awt.Dimension(765 + 207, 503 + 136);
