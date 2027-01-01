@@ -31,7 +31,7 @@ public class ModernFrameTest
 
     private static Rectangle game(Frame f)
     {
-        assertEquals(PinnedMapHost.Mode.MODERN, f.mode);
+        assertEquals(Frame.Mode.MODERN, f.mode);
         return new Rectangle(f.x, f.y, f.width, f.height);
     }
 
@@ -121,7 +121,7 @@ public class ModernFrameTest
     @Test public void sceneMaskDoesNotCoverModernChatInventoryOrMinimap()
     {
         assertNativeArt(FrameFitTest.fitModern(view, view, config));
-        assertNativeArt(FrameFitTest.fitResizable(view, view, config, PinnedMapHost.Mode.NATIVE_CLASSIC));
+        assertNativeArt(FrameFitTest.fitResizable(view, view, config, Frame.Mode.NATIVE_CLASSIC));
     }
 
     private void assertNativeArt(Frame f)

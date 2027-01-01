@@ -41,37 +41,11 @@ The **Large bank** option automatically minimizes chat for fixed-style enjoyers.
 
 Found a bug, have an idea or want Reframe to support your plugin? Message **yayufi** on Discord or **Yayufi** in game.
 
-## Development
-
-<details>
-<summary>Build and run locally</summary>
-
-Use JDK 17 or 21. Clone the repository or extract the complete source ZIP before launching. The first run downloads Gradle and RuneLite dependencies. Reframe checks the game interface after updates.
-
-On Windows, run `Launch-Reframe.cmd` to open the development client or `Test-Reframe.cmd` to build and test without logging in.
-
-On Linux or macOS, run the following commands from the project directory.
-
-```sh
-./gradlew -PruneLiteVersion=1.13.10 clean build
-./gradlew -PruneLiteVersion=1.13.10 run
-```
-
-See the [verification notes](docs/verification.md) for build details and known limitations.
-
-</details>
-
-<details>
-<summary>Troubleshooting</summary>
-
-- **Launch fails.** Check that `JAVA_HOME` points to a JDK with `javac` and that the entire project has been extracted.
-- **Files in use on Windows.** Close the development client first. If files stay locked, finish any other Gradle 8.10 builds before using the manual `Stop-Gradle.cmd` helper.
-
-</details>
+To build Reframe yourself, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Credits and licensing
 
-Reframe’s source code is licensed under the [BSD 2-Clause license](LICENSE). Game artwork and third-party data have [separate terms](src/main/resources/META-INF/map-notices.md).
+Reframe’s source code is licensed under the [BSD 2-Clause license](LICENSE).
 
 Created using intellectual property belonging to Jagex Limited under the terms of Jagex's Fan Content Policy. This content is not endorsed by or affiliated with Jagex.
 
@@ -79,7 +53,6 @@ Created using intellectual property belonging to Jagex Limited under the terms o
 <summary>Contributors and license notices</summary>
 
 - The layout draws on [Fixed Resizable Hybrid](https://runelite.net/plugin-hub/show/fixed-resizable-hybrid) by Lapask ([notice](src/main/resources/META-INF/LICENSE-Fixed-Resizable-Hybrid.txt)) and [Letterbox](https://runelite.net/plugin-hub/show/letterbox) by Randall Fiorentino ([notice](src/main/resources/META-INF/LICENSE-Letterbox.txt)).
-- The world map from earlier versions is turned off. Its unused code and data keep their [original credits and licenses](src/main/resources/META-INF/map-notices.md) until they are removed.
 - The wrapper is distributed under the [Gradle license](gradle/GRADLE-LICENSE.txt) and [notice](gradle/GRADLE-NOTICE.txt).
 
 </details>

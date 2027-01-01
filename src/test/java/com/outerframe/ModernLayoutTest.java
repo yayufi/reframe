@@ -4,7 +4,7 @@ import java.awt.Dimension;
 
 import com.outerframe.LayoutTest.Root;
 import com.outerframe.LayoutTest.Scene;
-import com.outerframe.PinnedMapHost.Mode;
+import com.outerframe.Frame.Mode;
 import java.awt.Canvas;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;

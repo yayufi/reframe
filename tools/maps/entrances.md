@@ -1,9 +1,0 @@
-# Supplementary map parents
-
-The eight integer fields in extra-entrances.tsv give parent map, projected x, y, plane, child map, projected x, y, plane. Use for chart navigation only. The coordinates are source transport spots, not icon atlas offsets, and have no x correction. The table contains no header.
-
-Every row is a manually selected forward physical transport from Shortest Path, revision 3db1ae8cfb91b4a4eea0dfa1eee48df3eb10b6f9, src/main/resources/transports/transports.tsv, SHA-256 41a8effd32a86b70d66cc87ce4536e823500526eea79f7e4b765e03ea71d430c. Retain the upstream Shortest Path attribution and licence. The separate extra-entrances-source.tsv file gives one-based source lines, raw positions and actions. These rows represent map relationships and do not claim traversability, unlock status or walk routes. Exit actions were never reversed. Cutscenes, instance-only, random destinations and ambiguous overlaps were omitted.
-
-For standard maps, an offline check decoded the local game projections and applied MapView.shownOn to each selected map. For the additional WMP charts, we used the transport's game x and y for its explicitly identified chart. These use separate one-plane images even for game floors 1–3. All 319 extra-map sheets are plane 0. The generated table verifies both endpoints against the selected chart mask and the actual packed map tile index for that floor. Explicitly selected aliases include Stronghold of Security levels 2–4 and Motherlode Mine. Their native combined charts have different projections, and both should retain their own identities. Every destination is outside the set already reachable from surface via the bundled landmark links. Every selected parent has an incoming chain to surface.
-
-Review scope is limited to well-supported physical connections useful for chart navigation. Some visible charts have no verified parent and should use a surface overview fallback.

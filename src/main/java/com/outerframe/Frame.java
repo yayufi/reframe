@@ -5,16 +5,20 @@ import net.runelite.api.Constants;
 /** Immutable, in the game's logical canvas coordinates, including after UI scaling. */
 final class Frame
 {
-    final int canvasWidth, canvasHeight, x, y, width, height, sceneWidth, sceneHeight;
-    final PinnedMapHost.Mode mode;
+    // A 765 x 503 canvas can be a small resizable window or a Classic frame.
+    // The dimensions cannot identify the mode.
+    enum Mode { CLASSIC, MODERN, NATIVE_CLASSIC }
 
-    Frame(int cw, int ch, int x, int y, int width, int height, PinnedMapHost.Mode mode)
+    final int canvasWidth, canvasHeight, x, y, width, height, sceneWidth, sceneHeight;
+    final Mode mode;
+
+    Frame(int cw, int ch, int x, int y, int width, int height, Mode mode)
     {
         this(cw, ch, x, y, width, height, mode, 0, 0);
     }
 
     /** Clear View's 3D view stops short of the frame by a sidebar on the right and a chat area below. */
-    Frame(int cw, int ch, int x, int y, int width, int height, PinnedMapHost.Mode mode, int sidebar, int below)
+    Frame(int cw, int ch, int x, int y, int width, int height, Mode mode, int sidebar, int below)
     {
         this.mode = mode;
         this.canvasWidth = cw;
@@ -37,7 +41,7 @@ final class Frame
         int h = Constants.GAME_FIXED_HEIGHT;
         int x = place(cw - w, dx);
         int y = place(ch - h, dy);
-        return new Frame(cw, ch, x, y, w, h, PinnedMapHost.Mode.CLASSIC);
+        return new Frame(cw, ch, x, y, w, h, Mode.CLASSIC);
     }
 
     static int place(int spare, int offset)

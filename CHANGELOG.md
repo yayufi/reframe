@@ -2,6 +2,11 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
+## 0.9.1
+
+- Permanently removed the world map feature, which was retired in 0.7.0. This deletes its remaining code.
+- Nothing else changes, and saved settings carry over.
+
 ## 0.9.0
 
 - New frame style: **Clear View**. It makes the 3D view smaller, so the minimap, inventory and chat sit beside it instead of covering it. It works in Resizable Modern and Resizable Classic.

@@ -19,7 +19,7 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Reframe 0.9.0 - development client
+echo Reframe 0.9.1 - development client
 echo Run Test-Reframe.cmd to check the plugin without logging in.
 echo Reframe checks the game interface before applying the layout.
 echo Select Resizable - Classic Layout or Resizable - Modern Layout in game.
@@ -34,7 +34,7 @@ echo A JDK 17 or 21 is required. The first run downloads Gradle and RuneLite.
 call "%~dp0gradlew.bat" --no-daemon --console=plain -PruneLiteVersion=1.13.10 run
 if errorlevel 1 (
   echo.
-  echo Launch failed. See README.md under Troubleshooting.
+  echo Launch failed. See CONTRIBUTING.md under Troubleshooting.
   pause
   exit /b 1
 )
