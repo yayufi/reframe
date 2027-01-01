@@ -9,7 +9,7 @@ Extra space for your overlays, in sight and out of the way.
 
 We'd like to thank everyone who has helped with testing and feedback so far.
 
-[User guide](docs/usage.md) · [Large bank](#large-bank) · [Patch notes](CHANGELOG.md) · [Build and test](CONTRIBUTING.md)
+[User guide](docs/usage.md) · [Large bank](#large-bank) · [Compatibility](#other-plugins) · [Patch notes](CHANGELOG.md) · [Build and test](CONTRIBUTING.md)
 
 ## Fixed-style mode
 
@@ -66,3 +66,9 @@ Created using intellectual property belonging to Jagex Limited under the terms o
 ## Tip from the Reframe devs
 
 Shift + right-click an overlay and set its <ins>Overlay Origin</ins> to <ins>Minimap</ins> or <ins>Sidepanel</ins>, whichever is closest. This keeps your overlays in position as you resize the game.
+
+<a id="other-plugins"></a>
+
+## Compatibility
+
+Reframe works best when it's the only plugin changing the game's layout.
