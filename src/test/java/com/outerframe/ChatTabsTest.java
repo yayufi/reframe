@@ -285,8 +285,8 @@ public class ChatTabsTest
         installBank();
         bus.post(new BeforeRender());
         bus.post(new PostClientTick());
-        assertEquals(1024, game.width);
-        assertEquals(673, game.height);
+        assertEquals(956, game.width);
+        assertEquals(629, game.height);
         assertFalse(blocked(Chatbox.CHAT_ALL, 1, MenuAction.CC_OP));
         for (Root untouched : new Root[]{viewport, container, popup, messages})
         {

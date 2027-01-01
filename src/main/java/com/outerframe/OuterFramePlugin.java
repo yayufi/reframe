@@ -5,10 +5,12 @@ import com.outerframe.Frame.Mode;
 import com.outerframe.OuterFrameConfig.FrameStyle;
 import java.awt.Canvas;
 import java.awt.Container;
+import java.awt.Dimension;
 import java.util.Set;
 import javax.inject.Inject;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
+import net.runelite.api.Constants;
 import net.runelite.api.GameState;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MessageNode;
@@ -49,6 +51,7 @@ import net.runelite.client.ui.overlay.OverlayManager;
 )
 public class OuterFramePlugin extends Plugin
 {
+    private static final int W = Constants.GAME_FIXED_WIDTH, H = Constants.GAME_FIXED_HEIGHT;
     private static final String TIP_SEEN = "overlayOriginTipSeen";
     // Match the regions where RuneLite's ChatMessageManager suppresses plugin messages.
     private static final Set<Integer> TUTORIAL_ISLAND = Set.of(12336, 12335, 12592, 12080, 12079, 12436);
@@ -103,21 +106,57 @@ public class OuterFramePlugin extends Plugin
     private static void ensureDropdownDefaults(ConfigManager manager)
     {
         OuterFrameConfig defaults = new OuterFrameConfig() {};
-        // Read this before populating a new profile's first preset. Earlier versions only had Fixed-style.
+        // Read this before the old scale is converted. Earlier versions only had Fixed-style.
         // The retired Off scale kept the game's own layout, so those profiles move to Native.
         String scale = manager.getConfiguration(OuterFrameConfig.GROUP, "preset");
         // A saved style that this version doesn't have also moves to Native.
         boolean styled = manager.getConfiguration(OuterFrameConfig.GROUP, OuterFrameConfig.FRAME_STYLE) != null;
         FrameStyle style = styled || scale == null || "OFF".equals(scale) ? FrameStyle.NATIVE : FrameStyle.FIXED_STYLE;
         ensureDropdown(manager, OuterFrameConfig.FRAME_STYLE, style, FrameStyle.values());
-        // The menu now ends at 250%. Larger saved sizes stay the same under Custom.
-        if ("TRIPLE".equals(scale) || "QUAD".equals(scale))
-        {
-            manager.setConfiguration(OuterFrameConfig.GROUP, "percent", "TRIPLE".equals(scale) ? "300" : "400");
-            manager.setConfiguration(OuterFrameConfig.GROUP, "preset", OuterFrameConfig.Preset.CUSTOM.name());
-        }
-        ensureDropdown(manager, "preset", defaults.preset(), OuterFrameConfig.Preset.values());
+        migrateSize(manager);
+        ensureDropdown(manager, OuterFrameConfig.FRAME_SCALE, defaults.preset(), OuterFrameConfig.Preset.values());
         ensureDropdown(manager, OuterFrameConfig.BACKGROUND, defaults.background(), OuterFrameConfig.Background.values());
+    }
+
+    // Keeps the size from earlier versions, which saved Game scale for everyone. This runs once.
+    private static void migrateSize(ConfigManager manager)
+    {
+        String group = OuterFrameConfig.GROUP, scale = manager.getConfiguration(group, "preset");
+        if (scale == null) return;
+        manager.unsetConfiguration(group, "preset");
+        String style = manager.getConfiguration(group, OuterFrameConfig.FRAME_STYLE);
+        Dimension size = manager.getConfiguration(group, "gameSize", Dimension.class);
+        if (size != null && FrameStyle.CLEAR_VIEW.name().equals(style))
+        {
+            // Clear View's size left out the controls.
+            size = new Dimension(Math.max(W, size.width) + FrameFit.SIDE, Math.max(H, size.height) + FrameFit.BELOW);
+        }
+        // Only Fixed-style used the percentage. Auto is gone, so it becomes Custom too.
+        OuterFrameConfig.Preset next = OuterFrameConfig.Preset.CUSTOM;
+        if (FrameStyle.FIXED_STYLE.name().equals(style))
+        {
+            Integer custom = manager.getConfiguration(group, "percent", int.class);
+            int percent = "TRIPLE".equals(scale) ? 300 : "QUAD".equals(scale) ? 400
+                : !"CUSTOM".equals(scale) ? 0 : custom == null ? 118 : Math.max(100, Math.min(400, custom));
+            for (OuterFrameConfig.Preset choice : OuterFrameConfig.Preset.values())
+            {
+                if (percent == 0 ? choice.name().equals(scale) : choice.percent == percent) next = choice;
+            }
+            // Not in the menu. This width gives the same scale.
+            if (percent > 0 && next == OuterFrameConfig.Preset.CUSTOM)
+            {
+                size = new Dimension((int) Math.round(W * percent / 100.0), (int) Math.round(H * percent / 100.0));
+            }
+        }
+        if (size != null)
+        {
+            // Keep classic ratio is gone too. Save the height it gave.
+            int width = Math.max(W, size.width);
+            boolean ratio = Boolean.parseBoolean(manager.getConfiguration(group, "keepClassicRatio"));
+            manager.setConfiguration(group, OuterFrameConfig.CUSTOM_SIZE, new Dimension(width,
+                ratio ? (int) Math.round((double) H * width / W) : Math.max(H, size.height)));
+        }
+        manager.setConfiguration(group, OuterFrameConfig.FRAME_SCALE, next.name());
     }
 
     private static <E extends Enum<E>> void ensureDropdown(ConfigManager manager, String key, E fallback, E[] choices)
@@ -225,7 +264,7 @@ public class OuterFramePlugin extends Plugin
             String key = event.getKey();
             // An imported profile can replace or lose a key after the list has cached its proxy.
             if ((event.getNewValue() != null || event.getOldValue() != null)
-                && (OuterFrameConfig.BACKGROUND.equals(key) || "preset".equals(key)
+                && (OuterFrameConfig.BACKGROUND.equals(key) || OuterFrameConfig.FRAME_SCALE.equals(key)
                     || OuterFrameConfig.FRAME_STYLE.equals(key)))
             {
                 ensureDropdownDefaults(configs);
@@ -235,9 +274,16 @@ public class OuterFramePlugin extends Plugin
                 background.setBackground(config.background());
                 return;
             }
-            boolean framing = OuterFrameConfig.FRAME_STYLE.equals(key) || "gameSize".equals(key)
-                || "keepClassicRatio".equals(key);
-            if (!framing && !"preset".equals(key) && !"percent".equals(key)
+            // Typing a small number is a quick way to the lowest size.
+            Dimension size = OuterFrameConfig.CUSTOM_SIZE.equals(key) ? config.customSize() : null;
+            if (size != null && (size.width < W || size.height < H))
+            {
+                configs.setConfiguration(OuterFrameConfig.GROUP, key,
+                    new Dimension(Math.max(W, size.width), Math.max(H, size.height))); // This calls us again.
+                return;
+            }
+            if (!OuterFrameConfig.FRAME_STYLE.equals(key) && !OuterFrameConfig.FRAME_SCALE.equals(key)
+                && !OuterFrameConfig.CUSTOM_SIZE.equals(key)
                 && !"dx".equals(key) && !"dy".equals(key) && !"largeBank".equals(key)
                 && !OuterFrameConfig.ALLOW_CHAT_MINIMIZATION.equals(key))
             {
@@ -376,7 +422,7 @@ public class OuterFramePlugin extends Plugin
                     current.request(0);
                     return;
                 }
-                // Measure the unscaled host, never feed our scaled canvas back into Auto.
+                // Measure the unscaled host, never our own scaled canvas.
                 Canvas canvas = client.getCanvas();
                 Container host = canvas == null ? null : canvas.getParent();
                 if (host != null && host.getWidth() > 0 && host.getHeight() > 0)

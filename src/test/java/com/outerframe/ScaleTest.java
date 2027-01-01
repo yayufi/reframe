@@ -1,5 +1,6 @@
 package com.outerframe;
 
+import java.awt.Dimension;
 import java.awt.EventQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
 import net.runelite.api.Client;
@@ -14,14 +15,21 @@ import static org.mockito.Mockito.*;
 public class ScaleTest
 {
     @Test
-    public void autoPreservesRoomAtCenter()
+    public void aPercentageOverridesCustomSizeWidth()
     {
-        assertEquals(150, ScalePlan.fit(0, 1647, 1008));
-        assertEquals(175, ScalePlan.fit(0, 1920, 1080));
-        assertEquals(200, ScalePlan.fit(0, 2560, 1440));
-        assertEquals(300, ScalePlan.fit(0, 3840, 2160));
-        assertEquals(400, ScalePlan.fit(0, 5120, 2880));
-        assertEquals(100, ScalePlan.fit(0, 1010, 590));
+        OuterFrameConfig config = mock(OuterFrameConfig.class);
+        // Width, height and percent. The height never matters.
+        for (int[] size : new int[][]{{0, 0, 100}, {765, 2000, 100}, {842, 503, 110}, {903, 503, 118}, {956, 503, 125},
+            {1024, 673, 134}, {1148, 503, 150}, {1339, 503, 175}, {1530, 503, 200}, {1913, 503, 250}})
+        {
+            when(config.customSize()).thenReturn(new Dimension(size[0], size[1]));
+            for (OuterFrameConfig.Preset choice : OuterFrameConfig.Preset.values())
+            {
+                when(config.preset()).thenReturn(choice);
+                assertEquals(choice == OuterFrameConfig.Preset.CUSTOM ? size[2] : choice.percent, ScalePlan.request(config));
+            }
+        }
+        // The window still limits both.
         assertEquals(118, ScalePlan.fit(118, 1647, 1008));
         assertEquals(200, ScalePlan.fit(300, 1647, 1008));
     }
@@ -33,18 +41,14 @@ public class ScaleTest
         {
             for (int h : new int[]{503, 592, 768, 1008, 1080, 1440, 2160})
             {
-                for (int n = 99; n <= 400; n++)
+                for (int n = 100; n <= 400; n++)
                 {
-                    int total = ScalePlan.fit(n == 99 ? 0 : n, w, h);
+                    int total = ScalePlan.fit(n, w, h);
                     double factor = 1.0 + (total - 100) / 100.0;
                     Frame f = Frame.fit((int)(w / factor), (int)(h / factor), 0, 0);
                     assertNotNull(f);
                     assertEquals(765, f.width);
                     assertEquals(503, f.height);
-                    if (n == 99 && total > 100)
-                    {
-                        assertTrue(f.x >= 160 && f.y >= 48);
-                    }
                 }
             }
         }

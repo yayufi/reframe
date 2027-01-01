@@ -27,7 +27,8 @@ public class ClearViewTest
     private final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig()
     {
         @Override public FrameStyle frameStyle() { return style; }
-        @Override public Dimension gameSize() { return new Dimension(1148, 755); }
+        @Override public Preset preset() { return Preset.CUSTOM; }
+        @Override public Dimension customSize() { return new Dimension(1355, 891); }
     });
 
     private Root root(int id)

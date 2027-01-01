@@ -9,7 +9,7 @@ Extra space for your overlays, in sight and out of the way.
 
 We'd like to thank everyone who has helped with testing and feedback so far.
 
-[User guide](docs/usage.md) · [Large bank](#large-bank) · [Patch notes](CHANGELOG.md) · [Build and test](#development)
+[User guide](docs/usage.md) · [Large bank](#large-bank) · [Patch notes](CHANGELOG.md) · [Build and test](CONTRIBUTING.md)
 
 ## Fixed-style mode
 

@@ -26,8 +26,10 @@ import javax.inject.Provider;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JFormattedTextField;
 import javax.swing.JLabel;
 import javax.swing.JSpinner;
+import javax.swing.SwingUtilities;
 import javax.swing.JToolTip;
 import javax.swing.plaf.basic.BasicHTML;
 import javax.swing.text.View;
@@ -201,34 +203,30 @@ public class SettingsCogTest
             assertEquals(List.of("Native", "Clear View", "Fixed-style"),
                 Arrays.stream(OuterFrameConfig.FrameStyle.values()).map(Object::toString).collect(Collectors.toList()));
             assertEquals(3, frame.getItemCount());
-            assertEquals(11, options.getComponentCount());
-            checkSpacing(options, 1, manager, "styleSpacing");
-            checkSpacing(options, 5, manager, "ratioSpacing");
-            assertSame(scale.getParent(), options.getComponent(7));
-            assertEquals(2, controls(options.getComponent(3), JSpinner.class).count());
-            assertSame(options.getComponent(4), checkbox(options, "Keep classic ratio").getParent());
-            assertEquals("<html><b>Native &amp; Clear View</b></html>",
-                controls(options.getComponent(2), JLabel.class).findFirst().orElseThrow().getText());
-            assertEquals("<html><b>Fixed-style</b></html>",
-                controls(options.getComponent(6), JLabel.class).findFirst().orElseThrow().getText());
+            // Those 4 come first, then the two menus and the two buttons.
+            assertEquals(8, options.getComponentCount());
+            checkSpacing(options, 3, manager, "sizeSpacing");
+            assertSame(options.getComponent(1), scale.getParent());
+            checkCustomSize(options.getComponent(2), config);
+            assertFalse(controls(settings, JLabel.class).anyMatch(l -> "Keep classic ratio".equals(l.getText())));
+            Container fixed = checkbox(options, "Large bank").getParent().getParent();
+            assertEquals(2, fixed.getComponentCount());
+            assertSame(fixed.getComponent(0), checkbox(options, "Large bank").getParent());
+            assertSame(fixed.getComponent(1), checkbox(options, "Minimizable chat").getParent());
+            assertTrue(fixed.isVisible() && SwingUtilities.isDescendingFrom(fixed, options.getComponent(4)));
             Container appearance = controls(settings, JComboBox.class)
                 .filter(box -> box.getSelectedItem() instanceof OuterFrameConfig.Background).findFirst().orElseThrow()
                 .getParent().getParent();
             assertEquals(4, appearance.getComponentCount());
             assertTrue(options.isVisible() && appearance.isVisible());
-            assertEquals(List.of("Frame Settings", "Position & Appearance"),
-                controls(settings, JLabel.class).map(JLabel::getText)
-                    .filter(text -> text.endsWith("Settings") || text.endsWith("Options") || text.endsWith("Appearance"))
-                    .collect(Collectors.toList()));
             JLabel general = controls(settings, JLabel.class)
-                .filter(l -> "Frame Settings".equals(l.getText())).findFirst().orElseThrow();
+                .filter(l -> "Fixed-style".equals(l.getText())).findFirst().orElseThrow();
             JButton button = controls(general.getParent(), JButton.class).findFirst().orElseThrow();
-            assertTrue(options.isVisible());
             button.doClick(0);
-            assertFalse(options.isVisible());
+            assertFalse(fixed.isVisible());
             assertTrue(appearance.isVisible());
             button.doClick(0);
-            assertTrue(options.isVisible());
+            assertTrue(fixed.isVisible());
             JComboBox<?> background = controls(appearance.getComponent(3), JComboBox.class).findFirst().orElseThrow();
             assertEquals(List.of("Black", "Espresso", "Walnut", "Sand"),
                 Arrays.stream(OuterFrameConfig.Background.values()).map(Object::toString).collect(Collectors.toList()));
@@ -243,18 +241,8 @@ public class SettingsCogTest
             }
             checkSpacing(appearance, 2, manager, "scaleSpacing");
             assertTrue(controls(appearance.getComponent(3), JLabel.class).anyMatch(l -> "Background".equals(l.getText())));
-            assertSame(options.getComponent(9), checkbox(options, "Large bank").getParent());
-            assertSame(options.getComponent(10), checkbox(options, "Minimizable chat").getParent());
-            JLabel custom = controls(options.getComponent(8), JLabel.class)
-                .filter(l -> l.getText().endsWith(">Custom scale")).findFirst().orElseThrow();
-            assertTooltip(custom, "Custom under Game scale", "100% to 400%");
-            assertTooltip(scaleLabel, "size of Fixed-style", "select Resizable - Classic layout");
-            String scaleTip = scaleLabel.getToolTipText().toLowerCase(Locale.ROOT);
-            assertFalse(scaleTip.contains("chatbox") || scaleTip.contains("click-through") || scaleTip.contains("setup"));
-            int last = scale.getItemCount() - 1;
-            assertEquals(OuterFrameConfig.Preset.CUSTOM, scale.getItemAt(last - 1));
-            assertEquals(OuterFrameConfig.Preset.AUTO, scale.getItemAt(last));
-            assertEquals(List.of("100% (native)", "110%", "118%", "125%", "150%", "175%", "200%", "250%", "Custom", "Auto"),
+            assertTooltip(scaleLabel, "Sizes in classic ratio", "100%: 765 × 503", "125%: 956 × 629", "250%: 1913 × 1258");
+            assertEquals(List.of("Custom", "100%", "110%", "118%", "125%", "150%", "175%", "200%", "250%"),
                 Arrays.stream(OuterFrameConfig.Preset.values()).map(Object::toString).collect(Collectors.toList()));
             if (n == 0)
             {
@@ -263,12 +251,12 @@ public class SettingsCogTest
             else
             {
                 // Reopening the settings panel restores the saved enum key.
-                assertEquals("AUTO", manager.getConfiguration(GROUP, "preset"));
-                assertEquals(OuterFrameConfig.Preset.AUTO, scale.getSelectedItem());
-                assertEquals(OuterFrameConfig.Preset.AUTO, config.preset());
+                assertEquals("XL", manager.getConfiguration(GROUP, "frameScale"));
+                assertEquals(OuterFrameConfig.Preset.XL, scale.getSelectedItem());
+                assertEquals(OuterFrameConfig.Preset.XL, config.preset());
                 scale.setSelectedItem(initialPreset);
                 assertEquals(initialPreset, config.preset());
-                assertEquals(initialPreset.name(), manager.getConfiguration(GROUP, "preset"));
+                assertEquals(initialPreset.name(), manager.getConfiguration(GROUP, "frameScale"));
             }
             for (String gone : List.of("Map Options", "Docked Map", "Enable Reframe's Map", "Map hotkey", "Use OSRS globe", "Default zoom"))
             {
@@ -282,12 +270,34 @@ public class SettingsCogTest
             assertEquals(n == 0, config.allowChatMinimization());
             if (n == 0)
             {
-                scale.setSelectedIndex(last);
-                assertEquals(OuterFrameConfig.Preset.AUTO, config.preset());
-                assertEquals("AUTO", manager.getConfiguration(GROUP, "preset"));
+                scale.setSelectedItem(OuterFrameConfig.Preset.XL);
+                assertEquals(OuterFrameConfig.Preset.XL, config.preset());
+                assertEquals("XL", manager.getConfiguration(GROUP, "frameScale"));
             }
             muxer.popState();
         }
+    }
+
+    /** The boxes take small numbers, so the plugin can turn them into the lowest size. */
+    private static void checkCustomSize(Component row, OuterFrameConfig config) throws Exception
+    {
+        assertTooltip(controls(row, JLabel.class).filter(l -> "Custom size".equals(l.getText())).findFirst().orElseThrow(),
+            "Set Frame size to Custom to use this", "Lowest: 765 × 503", "Fixed-style only uses the first number");
+        List<JSpinner> boxes = controls(row, JSpinner.class).collect(Collectors.toList());
+        assertEquals(2, boxes.size());
+        java.awt.Dimension before = config.customSize();
+        for (int typed : new int[]{1, 502, 764, 765, 2000})
+        {
+            for (JSpinner box : boxes)
+            {
+                controls(box, JFormattedTextField.class).findFirst().orElseThrow().setText(String.valueOf(typed));
+                box.commitEdit();
+            }
+            assertEquals(new java.awt.Dimension(typed, typed), config.customSize());
+        }
+        boxes.get(0).setValue(before.width);
+        boxes.get(1).setValue(before.height);
+        assertEquals(before, config.customSize());
     }
 
     private void open(boolean existing, String... missingKeys) throws Exception
@@ -331,8 +341,7 @@ public class SettingsCogTest
         }
         if (!existing)
         {
-            assertEquals(OuterFrameConfig.Preset.CLASSIC, config.preset());
-            assertEquals(100, config.preset().percent);
+            assertEquals("New players", OuterFrameConfig.Preset.CUSTOM, config.preset());
         }
         EventQueue.invokeAndWait(() -> {
             try
@@ -346,7 +355,7 @@ public class SettingsCogTest
         });
         assertNull(manager.getConfiguration(GROUP, "routePlanner"));
         assertEquals(existing ? "ARROWS" : null, manager.getConfiguration(GROUP, "routeStyle"));
-        assertEquals(existing ? "SMALL" : "CLASSIC", config.preset().name());
+        assertEquals(existing ? "SMALL" : "CUSTOM", config.preset().name());
         assertEquals(existing ? OuterFrameConfig.FrameStyle.FIXED_STYLE : OuterFrameConfig.FrameStyle.NATIVE,
             config.frameStyle());
         assertEquals(existing ? 302 : 0, config.dx());
@@ -367,7 +376,7 @@ public class SettingsCogTest
             {
                 continue;
             }
-            if (List.of("styleSpacing", "ratioSpacing", "scaleSpacing", "sizeHeading", "scaleHeading").contains(item.keyName()))
+            if (List.of("sizeSpacing", "scaleSpacing").contains(item.keyName()))
             {
                 assertEquals(Void.class, method.getReturnType());
                 assertNull(method.invoke(defaults));
@@ -384,94 +393,179 @@ public class SettingsCogTest
         }
     }
 
+    private static final Map<String, Integer> SCALES = Map.ofEntries(Map.entry("CLASSIC", 100), Map.entry("SMALL", 110),
+        Map.entry("PROPORTIONAL", 118), Map.entry("ROOMY", 125), Map.entry("MEDIUM", 150), Map.entry("LARGE", 175),
+        Map.entry("DOUBLE", 200), Map.entry("XL", 250), Map.entry("TRIPLE", 300), Map.entry("QUAD", 400), Map.entry("CUSTOM", 137));
+
+    /** What RuneLite does when a profile is opened, at startup and on a switch. */
+    private static OuterFrameConfig load(OuterFramePlugin plugin, ConfigManager manager)
+    {
+        OuterFrameConfig config = plugin.provideConfig(manager);
+        manager.setDefaultConfiguration(config, false);
+        return config;
+    }
+
     @Test
-    public void existingPlayersKeepTheirScaleInFixedStyleAndNewProfilesStartNative() throws Exception
+    public void fixedStylePlayersKeepTheirScaleOnce() throws Exception
     {
         OuterFramePlugin plugin = new OuterFramePlugin();
-        for (OuterFrameConfig.Preset saved : OuterFrameConfig.Preset.values())
+        for (boolean styled : new boolean[]{false, true}) // The earliest versions only had Fixed-style.
+        for (boolean filled : new boolean[]{false, true}) // RuneLite can fill in new defaults first on a profile switch.
+        for (Map.Entry<String, Integer> old : SCALES.entrySet())
         {
             ConfigManager manager = newProfile();
-            manager.setConfiguration(GROUP, "preset", saved.name());
+            if (styled) manager.setConfiguration(GROUP, "frameStyle", "FIXED_STYLE");
+            manager.setConfiguration(GROUP, "gameSize", "1500x700");
+            if (filled) manager.setConfiguration(GROUP, "frameScale", "CUSTOM");
+            manager.setConfiguration(GROUP, "preset", old.getKey());
             manager.setConfiguration(GROUP, "percent", "137");
+            boolean listed = old.getValue() <= 250 && old.getValue() != 137;
             for (int start = 0; start < 2; start++)
             {
-                OuterFrameConfig config = plugin.provideConfig(manager);
-                manager.setDefaultConfiguration(config, false);
+                OuterFrameConfig config = load(plugin, manager);
                 assertEquals(OuterFrameConfig.FrameStyle.FIXED_STYLE, config.frameStyle());
-                assertEquals(saved, config.preset());
-                assertEquals(137, config.percent());
+                assertEquals(old.getKey(), (int) old.getValue(), ScalePlan.request(config));
+                assertEquals(!listed, config.preset() == OuterFrameConfig.Preset.CUSTOM);
+                // A listed percentage leaves the size of the other styles alone.
+                if (listed) assertEquals(new java.awt.Dimension(1500, 700), config.customSize());
+                assertNull(manager.getConfiguration(GROUP, "preset"));
             }
-            // The player's own choice wins from then on.
-            manager.setConfiguration(GROUP, "frameStyle", "NATIVE");
-            assertEquals(OuterFrameConfig.FrameStyle.NATIVE, plugin.provideConfig(manager).frameStyle());
-            // A style from a test build that this version doesn't have opens in Native, not Fixed-style.
-            manager.setConfiguration(GROUP, "frameStyle", "RETIRED_STYLE");
-            OuterFrameConfig config = plugin.provideConfig(manager);
-            assertEquals("NATIVE", manager.getConfiguration(GROUP, "frameStyle"));
-            assertEquals(OuterFrameConfig.FrameStyle.NATIVE, config.frameStyle());
-            assertEquals(saved, config.preset());
-            assertEquals(137, config.percent());
-        }
-        ConfigManager off = newProfile();
-        off.setConfiguration(GROUP, "preset", "OFF");
-        for (int start = 0; start < 2; start++)
-        {
-            OuterFrameConfig config = plugin.provideConfig(off);
-            off.setDefaultConfiguration(config, false);
-            assertEquals(OuterFrameConfig.FrameStyle.NATIVE, config.frameStyle());
-            assertEquals(OuterFrameConfig.Preset.CLASSIC, config.preset());
-        }
-        ConfigManager fresh = newProfile();
-        for (int start = 0; start < 2; start++)
-        {
-            OuterFrameConfig config = plugin.provideConfig(fresh);
-            fresh.setDefaultConfiguration(config, false);
-            assertEquals(OuterFrameConfig.FrameStyle.NATIVE, config.frameStyle());
-            assertEquals(OuterFrameConfig.Preset.CLASSIC, config.preset());
-            assertEquals(new java.awt.Dimension(1024, 673), config.gameSize());
+            // Later choices stay.
+            manager.setConfiguration(GROUP, "frameScale", "CUSTOM");
+            manager.setConfiguration(GROUP, "customSize", "1530x1006");
+            assertEquals(200, ScalePlan.request(load(plugin, manager)));
         }
     }
 
     @Test
-    public void retiredLargeScalesKeepTheirSizeUnderCustom() throws Exception
+    public void everyCustomScaleKeepsItsSize() throws Exception
     {
-        for (String[] old : new String[][]{{"TRIPLE", "300"}, {"QUAD", "400"}})
+        OuterFramePlugin plugin = new OuterFramePlugin();
+        for (int percent = 90; percent <= 410; percent++)
         {
             ConfigManager manager = newProfile();
-            manager.setConfiguration(GROUP, "preset", old[0]);
-            manager.setConfiguration(GROUP, "percent", "117");
-            OuterFramePlugin plugin = new OuterFramePlugin();
+            manager.setConfiguration(GROUP, "frameStyle", "FIXED_STYLE");
+            manager.setConfiguration(GROUP, "gameSize", "1024x673");
+            manager.setConfiguration(GROUP, "preset", "CUSTOM");
+            manager.setConfiguration(GROUP, "percent", percent);
+            assertEquals(Math.max(100, Math.min(400, percent)), ScalePlan.request(load(plugin, manager)));
+        }
+        ConfigManager manager = newProfile();
+        manager.setConfiguration(GROUP, "preset", "CUSTOM");
+        assertEquals("Without a saved percentage", 118, ScalePlan.request(load(plugin, manager)));
+    }
+
+    @Test
+    public void everyoneElseKeepsTheirSizeAsCustom() throws Exception
+    {
+        OuterFramePlugin plugin = new OuterFramePlugin();
+        for (String style : List.of("NATIVE", "CLEAR_VIEW", "FIXED_STYLE"))
+        for (boolean filled : new boolean[]{false, true}) // RuneLite can fill in new defaults first on a profile switch.
+        for (String scale : List.of("CLASSIC", "DOUBLE", "CUSTOM", "AUTO", "")) // Some test builds emptied it.
+        {
+            if ("FIXED_STYLE".equals(style) && !"AUTO".equals(scale) && !scale.isEmpty()) continue;
+            ConfigManager manager = newProfile();
+            if (filled) manager.setConfiguration(GROUP, "frameScale", "CUSTOM");
+            manager.setConfiguration(GROUP, "frameStyle", style);
+            manager.setConfiguration(GROUP, "gameSize", "CLEAR_VIEW".equals(style) ? "1323x870" : "1530x1006"); // Without the controls.
+            manager.setConfiguration(GROUP, "preset", scale);
+            manager.setConfiguration(GROUP, "percent", "137");
+            for (String next : List.of(style, "FIXED_STYLE", "CLEAR_VIEW", "NATIVE", "FIXED_STYLE"))
+            {
+                manager.setConfiguration(GROUP, "frameStyle", next);
+                OuterFrameConfig config = load(plugin, manager);
+                assertEquals(OuterFrameConfig.Preset.CUSTOM, config.preset());
+                assertEquals(new java.awt.Dimension(1530, 1006), config.customSize());
+                assertEquals(200, ScalePlan.request(config));
+            }
+        }
+        for (String scale : new String[]{null, "OFF"})
+        {
+            ConfigManager manager = newProfile();
+            if (scale != null) manager.setConfiguration(GROUP, "preset", scale);
             for (int start = 0; start < 2; start++)
             {
-                OuterFrameConfig config = plugin.provideConfig(manager);
-                manager.setDefaultConfiguration(config, false);
-                assertEquals(OuterFrameConfig.FrameStyle.FIXED_STYLE, config.frameStyle());
-                assertEquals("CUSTOM", manager.getConfiguration(GROUP, "preset"));
-                assertEquals(old[1], manager.getConfiguration(GROUP, "percent"));
-                assertEquals(Integer.parseInt(old[1]), ScalePlan.request(config));
+                OuterFrameConfig config = load(plugin, manager);
+                assertEquals(OuterFrameConfig.FrameStyle.NATIVE, config.frameStyle());
+                assertEquals(OuterFrameConfig.Preset.CUSTOM, config.preset());
+                assertEquals(new java.awt.Dimension(956, 629), config.customSize());
             }
-            // A size picked afterwards stays.
-            manager.setConfiguration(GROUP, "preset", "XL");
-            assertEquals(250, ScalePlan.request(plugin.provideConfig(manager)));
+            // A style from a test build that this version doesn't have opens in Native.
+            manager.setConfiguration(GROUP, "frameStyle", "RETIRED_STYLE");
+            assertEquals(OuterFrameConfig.FrameStyle.NATIVE, load(plugin, manager).frameStyle());
         }
     }
 
     @Test
-    public void savedLargestPresetAndCustomPercentageStayIndependent() throws Exception
+    public void keepClassicRatioLeavesItsHeightBehindOnce() throws Exception
     {
+        OuterFramePlugin plugin = new OuterFramePlugin();
+        for (String style : List.of("NATIVE", "CLEAR_VIEW", "FIXED_STYLE"))
+        for (boolean locked : new boolean[]{false, true})
+        for (int width : new int[]{300, 765, 842, 956, 1024, 1237, 1913, 2600})
+        {
+            ConfigManager manager = newProfile();
+            manager.setConfiguration(GROUP, "frameStyle", style);
+            manager.setConfiguration(GROUP, "gameSize", width + "x900");
+            manager.setConfiguration(GROUP, "keepClassicRatio", locked);
+            manager.setConfiguration(GROUP, "preset", "AUTO");
+            boolean added = "CLEAR_VIEW".equals(style);
+            int before = added ? Math.max(765, width) + 207 : width, now = Math.max(765, before);
+            java.awt.Dimension expected = locked ? new java.awt.Dimension(now, (int) Math.round(503.0 * now / 765))
+                : new java.awt.Dimension(now, added ? 900 + 136 : 900);
+            for (int start = 0; start < 2; start++)
+            {
+                OuterFrameConfig config = load(plugin, manager);
+                assertEquals(expected, config.customSize());
+                assertEquals("Nobody gets a percentage", OuterFrameConfig.Preset.CUSTOM, config.preset());
+            }
+            // Later choices stay.
+            manager.setConfiguration(GROUP, "customSize", "1000x1000");
+            assertEquals(new java.awt.Dimension(1000, 1000), load(plugin, manager).customSize());
+        }
+        // A Fixed-style player with both keeps the percentage.
         ConfigManager manager = newProfile();
-        manager.setConfiguration(GROUP, "preset", "XL");
-        manager.setConfiguration(GROUP, "percent", "117");
-        OuterFrameConfig config = new OuterFramePlugin().provideConfig(manager);
-        manager.setDefaultConfiguration(config, false);
-        assertEquals(OuterFrameConfig.Preset.XL, config.preset());
-        assertEquals(250, ScalePlan.request(config));
-        assertEquals(117, config.percent());
+        manager.setConfiguration(GROUP, "frameStyle", "FIXED_STYLE");
         manager.setConfiguration(GROUP, "preset", "CUSTOM");
-        assertEquals(117, ScalePlan.request(config));
-        manager.setConfiguration(GROUP, "preset", "XL");
-        assertEquals(250, ScalePlan.request(config));
-        assertEquals("117", manager.getConfiguration(GROUP, "percent"));
+        manager.setConfiguration(GROUP, "percent", "137");
+        manager.setConfiguration(GROUP, "keepClassicRatio", "true");
+        assertEquals(137, ScalePlan.request(load(plugin, manager)));
+    }
+
+    @Test
+    public void savedGameSizesKeepTheSameView() throws Exception
+    {
+        OuterFramePlugin plugin = new OuterFramePlugin();
+        java.awt.Dimension smallest = new java.awt.Dimension(765 + 207, 503 + 136);
+        for (String style : List.of("NATIVE", "CLEAR_VIEW", "FIXED_STYLE"))
+        for (java.awt.Dimension saved : List.of(new java.awt.Dimension(1024, 673), new java.awt.Dimension(300, 200)))
+        {
+            ConfigManager manager = newProfile();
+            manager.setConfiguration(GROUP, "frameStyle", style);
+            manager.setConfiguration(GROUP, "gameSize", saved);
+            manager.setConfiguration(GROUP, "preset", "CLASSIC");
+            java.awt.Dimension expected = !"CLEAR_VIEW".equals(style)
+                ? new java.awt.Dimension(Math.max(765, saved.width), Math.max(503, saved.height)) : saved.width < 765 ? smallest : new java.awt.Dimension(1024 + 207, 673 + 136);
+            OuterFrameConfig config = plugin.provideConfig(manager);
+            manager.setDefaultConfiguration(config, false);
+            assertEquals(expected, config.customSize());
+            // It's saved once. Restarts and other styles leave it alone.
+            for (String next : List.of("CLEAR_VIEW", "FIXED_STYLE", "NATIVE"))
+            {
+                manager.setConfiguration(GROUP, "frameStyle", next);
+                config = plugin.provideConfig(manager);
+                manager.setDefaultConfiguration(config, false);
+                assertEquals(expected, config.customSize());
+            }
+            assertEquals(saved, manager.getConfiguration(GROUP, "gameSize", java.awt.Dimension.class));
+            // So does a smaller size that the player picks afterwards.
+            manager.setConfiguration(GROUP, "frameStyle", "CLEAR_VIEW");
+            manager.setConfiguration(GROUP, "customSize", "765x503");
+            manager.setDefaultConfiguration(config, false);
+            assertEquals(new java.awt.Dimension(765, 503), config.customSize());
+            manager.setDefaultConfiguration(config, true);
+            assertEquals("After Reset", new java.awt.Dimension(956, 629), config.customSize());
+        }
     }
 
     @Test
@@ -503,13 +597,13 @@ public class SettingsCogTest
         ConfigDescriptor desc = manager.getConfigDescriptor(defaults);
         assertEquals(GROUP, desc.getGroup().value());
         List<String> sections = desc.getSections().stream().map(section -> section.getSection().name()).collect(Collectors.toList());
-        assertEquals(List.of("Frame Settings", "Position & Appearance"), sections);
+        assertEquals(List.of("Fixed-style", "Position & Appearance"), sections);
         assertFalse(desc.getSections().stream().anyMatch(section -> section.getSection().closedByDefault()));
-        Map<String, List<String>> shown = desc.getItems().stream().map(field -> field.getItem())
+        Map<String, List<String>> shown = desc.getItems().stream().map(field -> field.getItem()).filter(item -> !item.hidden())
             .collect(Collectors.groupingBy(ConfigItem::section, Collectors.mapping(ConfigItem::keyName, Collectors.toList())));
         assertEquals(Map.of(
-            "frameSettings", List.of("frameStyle", "styleSpacing", "sizeHeading", "gameSize", "keepClassicRatio",
-                "ratioSpacing", "scaleHeading", "preset", "percent", "largeBank", "allowChatMinimization"),
+            "", List.of("frameStyle", "frameScale", "customSize", "sizeSpacing"),
+            "fixedSettings", List.of("largeBank", "allowChatMinimization"),
             "appearance", List.of("dx", "dy", "scaleSpacing", "background")), shown);
         assertFalse(desc.getItems().stream().anyMatch(field -> field.getItem().hidden()));
     }
@@ -517,8 +611,8 @@ public class SettingsCogTest
     @Test public void cogOpensOnFreshProfile() throws Exception { open(false); }
     @Test public void cogPreservesExistingPreferencesAndRepairsMissingDefaults() throws Exception { open(true); }
     @Test public void cogOpensOnProfileWithoutBackground() throws Exception { open(true, "background"); }
-    @Test public void cogOpensWithoutScale() throws Exception { open(false, "preset"); }
-    @Test public void cogOpensWithoutAnyDropdowns() throws Exception { open(false, "preset", "background"); }
+    @Test public void cogOpensWithoutScale() throws Exception { open(false, "frameScale"); }
+    @Test public void cogOpensWithoutAnyDropdowns() throws Exception { open(false, "frameScale", "background"); }
 
     @Test
     public void activePluginRestoresDropdownsRemovedAfterListCreation() throws Exception
@@ -534,18 +628,25 @@ public class SettingsCogTest
             b.bind(MouseManager.class).toProvider(() -> mock(MouseManager.class));
             b.bind(OuterFrameConfig.class).toInstance(config);
         }).injectMembers(plugin);
-        manager.setConfiguration(GROUP, "preset", "AUTO");
+        manager.setConfiguration(GROUP, "frameScale", "XL");
         manager.setConfiguration(GROUP, "background", "WALNUT");
         bus.register(plugin);
         try
         {
+            for (int typed : new int[]{1, 0, 400, 503, 764, 765, 900})
+            {
+                manager.setConfiguration(GROUP, "customSize", typed + "x" + typed);
+                assertEquals(new java.awt.Dimension(Math.max(765, typed), Math.max(503, typed)), config.customSize());
+            }
+            manager.setConfiguration(GROUP, "customSize", "1x900");
+            assertEquals("Only the low number changes", "765x900", manager.getConfiguration(GROUP, "customSize"));
             manager.unsetConfiguration(GROUP, "background");
             assertEquals("ESPRESSO", manager.getConfiguration(GROUP, "background"));
             manager.setConfiguration(GROUP, "background", "UNKNOWN_COLOR");
             assertEquals("ESPRESSO", manager.getConfiguration(GROUP, "background"));
-            assertEquals("AUTO", manager.getConfiguration(GROUP, "preset"));
-            manager.unsetConfiguration(GROUP, "preset");
-            assertEquals("CLASSIC", manager.getConfiguration(GROUP, "preset"));
+            assertEquals("XL", manager.getConfiguration(GROUP, "frameScale"));
+            manager.unsetConfiguration(GROUP, "frameScale");
+            assertEquals("CUSTOM", manager.getConfiguration(GROUP, "frameScale"));
         }
         finally
         {
@@ -557,10 +658,10 @@ public class SettingsCogTest
     public void providingSettingsPreservesSavedDropdowns() throws Exception
     {
         ConfigManager manager = newProfile();
-        manager.setConfiguration(GROUP, "preset", "AUTO");
+        manager.setConfiguration(GROUP, "frameScale", "XL");
         manager.setConfiguration(GROUP, "background", "SAND");
         OuterFrameConfig config = new OuterFramePlugin().provideConfig(manager);
-        assertEquals(OuterFrameConfig.Preset.AUTO, config.preset());
+        assertEquals(OuterFrameConfig.Preset.XL, config.preset());
         assertEquals(OuterFrameConfig.Background.SAND, config.background());
     }
 
@@ -570,14 +671,14 @@ public class SettingsCogTest
         ConfigManager manager = newProfile();
         OuterFramePlugin plugin = new OuterFramePlugin();
         manager.setConfiguration(GROUP, "unknownOption", "true");
-        manager.setConfiguration(GROUP, "preset", "UNKNOWN_SCALE");
+        manager.setConfiguration(GROUP, "frameScale", "UNKNOWN_SCALE");
         for (String old : List.of("black", "ESPRESSO ", "WALNUT_2", "Sand", "UNKNOWN", ""))
         {
             manager.setConfiguration(GROUP, "background", old);
             OuterFrameConfig config = plugin.provideConfig(manager);
             assertEquals(OuterFrameConfig.Background.ESPRESSO, config.background());
             assertEquals("ESPRESSO", manager.getConfiguration(GROUP, "background"));
-            assertEquals("CLASSIC", manager.getConfiguration(GROUP, "preset"));
+            assertEquals("CUSTOM", manager.getConfiguration(GROUP, "frameScale"));
         }
         for (OuterFrameConfig.Background bg : OuterFrameConfig.Background.values())
         {

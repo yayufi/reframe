@@ -10,12 +10,13 @@ public class FrameFitTest
 {
     private static final Mode[] MODES = {Mode.NATIVE_CLASSIC, Mode.MODERN};
     private Dimension requested = new Dimension(1100, 700);
-    private boolean locked, clear;
+    private OuterFrameConfig.Preset quick = OuterFrameConfig.Preset.CUSTOM;
+    private boolean clear;
     private final OuterFrameConfig config = new OuterFrameConfig()
     {
         @Override public FrameStyle frameStyle() { return clear ? FrameStyle.CLEAR_VIEW : FrameStyle.NATIVE; }
-        @Override public Dimension gameSize() { return requested; }
-        @Override public boolean keepClassicRatio() { return locked; }
+        @Override public Dimension customSize() { return requested; }
+        @Override public Preset preset() { return quick; }
     };
 
     static Dimension size(int percent)
@@ -44,36 +45,39 @@ public class FrameFitTest
         return new Rectangle(f.x, f.y, f.width, f.height);
     }
 
-    @Test public void clearViewAddsTheControlsOutsideGameSizeAndNeverLeavesTheWindow()
+    @Test public void clearViewUsesTheSameFrameAsNativeAndTakesTheControlsFromIt()
     {
-        clear = true;
         for (Mode mode : MODES)
-        for (boolean ratio : new boolean[]{false, true})
+        for (OuterFrameConfig.Preset choice : OuterFrameConfig.Preset.values())
+        for (Dimension size : new Dimension[]{new Dimension(1, 1), size(100), size(125), new Dimension(1024, 673)})
+        for (double stretch : new double[]{1, 1.25, 1.5})
         {
-            locked = ratio;
+            quick = choice;
+            requested = size;
             for (int w = 765; w < 2000; w += 37)
             for (int h = 503; h < 1200; h += 29)
             {
-                requested = new Dimension(956, 629);
-                Frame f = fit(w, h, mode);
+                Dimension canvas = new Dimension(w, h), view = new Dimension((int) (w * stretch), (int) (h * stretch));
+                clear = false;
+                Frame whole = fitResizable(canvas, view, config, mode);
+                clear = true;
+                Frame f = fitResizable(canvas, view, config, mode);
+                assertEquals(game(whole), game(f));
                 assertTrue(new Rectangle(w, h).contains(game(f)));
                 assertTrue(f.width >= 765 && f.height >= 503);
                 assertEquals(f.width - 207, f.sceneWidth);
                 assertEquals(f.height - 136, f.sceneHeight);
-                assertTrue(f.sceneWidth <= 956 && f.sceneHeight <= 629);
-                if (w >= 956 + 207 && h >= 629 + 136)
-                {
-                    assertEquals(requested, new Dimension(f.sceneWidth, f.sceneHeight));
-                }
-                else if (ratio && f.width > 765 && f.height > 503)
-                {
-                    assertEquals(f.sceneWidth * 503.0 / 765, f.sceneHeight, 1);
-                }
+                // The bank and other fixed windows need 512 x 334 clear of the controls.
+                assertTrue(f.width - 252 >= 512 && f.height - 168 >= 334);
             }
         }
-        Frame stretched = fitResizable(new Dimension(1536, 864), new Dimension(1920, 1080), config, Mode.MODERN);
-        assertEquals(765, stretched.sceneWidth);
-        assertEquals(503, stretched.sceneHeight);
+    }
+
+    @Test public void clearViewGoesAsSmallAsNative()
+    {
+        clear = true;
+        requested = new Dimension(765, 503);
+        for (Mode mode : MODES) assertEquals(new Dimension(765, 503), game(fit(1920, 1080, mode)).getSize());
     }
 
     @Test public void portraitNativeReservesSpaceAboveAndBelow()
@@ -117,38 +121,58 @@ public class FrameFitTest
         }
     }
 
-    @Test public void unlockedKeepsTheEnteredSizeAndLockUsesTheWidth()
+    @Test public void customKeepsTheEnteredSizeAndPercentagesKeepTheClassicShape()
     {
         for (Mode mode : MODES)
         {
-            locked = false;
+            quick = OuterFrameConfig.Preset.CUSTOM;
             for (int p = 100; p <= 400; p++)
             {
                 double scale = p / 100.0;
                 requested = new Dimension((int) Math.round(765 * scale), (int) Math.round(503 * scale));
                 assertEquals(requested, game(fit(3840, 2160, mode)).getSize());
             }
-            locked = true;
-            requested = new Dimension(956, 629);
+            quick = OuterFrameConfig.Preset.ROOMY;
+            requested = new Dimension(1400, 1400);
             assertEquals(new Dimension(900, 592), game(fit(900, 650, mode)).getSize());
-            assertEquals(requested, game(fit(1280, 800, mode)).getSize());
-            requested = new Dimension(1003, 659);
-            assertTrue(fit(1003, 659, mode).fillsCanvas());
+            assertEquals(new Dimension(913, 600), game(fit(1280, 600, mode)).getSize());
+            assertEquals(new Dimension(956, 629), game(fit(1280, 800, mode)).getSize());
+            assertTrue(fit(956, 629, mode).fillsCanvas());
         }
     }
 
-    @Test public void lockedGameDependsOnlyOnWidthEvenAtPresetRoundingBoundaries()
+    @Test public void hoverTextListsTheSizeOfEveryPercentageInEveryStyle() throws Exception
     {
-        locked = true;
-        for (Mode mode : MODES)
-        for (int entered : new int[]{503, 553, 554, 900, 16384})
+        String[] lines = OuterFrameConfig.class.getMethod("preset")
+            .getAnnotation(net.runelite.client.config.ConfigItem.class).description().split("<br>");
+        OuterFrameConfig.Preset[] choices = OuterFrameConfig.Preset.values();
+        assertEquals(choices.length, lines.length);
+        assertEquals("Sizes in classic ratio.", lines[0]);
+        requested = new Dimension(1000, 1000);
+        for (int n = 1; n < choices.length; n++)
         {
-            // The old 110% preset was 842 x 553. A width of 842 rounds to 554.
-            requested = new Dimension(842, entered);
-            Frame f = fit(1920, 1080, mode);
-            assertEquals(842, f.width);
-            assertEquals(554, f.height);
-            assertEquals(entered, requested.height);
+            quick = choices[n]; // Custom comes first and has no line.
+            for (Mode mode : MODES)
+            for (boolean view : new boolean[]{false, true})
+            {
+                clear = view;
+                Dimension size = game(fit(3840, 2160, mode)).getSize();
+                assertEquals(quick + ": " + size.width + " × " + size.height, lines[n]);
+                // The smallest window with room for it.
+                assertEquals(size, game(fit(size.width, size.height, mode)).getSize());
+            }
+            // RuneLite stretches Fixed-style and rounds its canvas to whole pixels, so allow for two.
+            Dimension size = size(quick.percent);
+            double factor = 1 + (ScalePlan.request(config) - 100) / 100.0;
+            for (int w = size.width + 2; w < 3840; w += 31)
+            for (int h = size.height + 2; h < 2160; h += 29)
+            {
+                int cw = (int) (w / factor), ch = (int) (h / factor);
+                double shape = (double) cw / ch;
+                int wide = Math.min(w, (int) (h * shape)), high = wide == w ? (int) (w / shape) : h;
+                assertEquals(size.width, 765.0 * wide / cw, 2);
+                assertEquals(size.height, 503.0 * high / ch, 2);
+            }
         }
     }
 }

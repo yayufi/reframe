@@ -11,7 +11,7 @@ repositories {
 }
 
 group = 'com.outerframe'
-version = '0.9.1'
+version = '0.9.2'
 def runeLiteVersion = findProperty('runeLiteVersion') ?: 'latest.release'
 
 dependencies {

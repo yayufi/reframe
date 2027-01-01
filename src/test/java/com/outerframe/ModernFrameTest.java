@@ -20,8 +20,6 @@ public class ModernFrameTest
         Preset size = Preset.MEDIUM;
         int x, y;
         @Override public Preset preset() { return size; }
-        @Override public Dimension gameSize() { return FrameFitTest.size(ScalePlan.request(this)); }
-        @Override public boolean keepClassicRatio() { return true; }
         @Override public int dx() { return x; }
         @Override public int dy() { return y; }
     }

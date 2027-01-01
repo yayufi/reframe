@@ -7,7 +7,6 @@ import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigSection;
 import net.runelite.client.config.Range;
-import net.runelite.client.config.Units;
 
 /**
  * Declare every item directly here. RuneLite lists inherited items when building the
@@ -18,36 +17,28 @@ public interface OuterFrameConfig extends Config
 {
     String GROUP = "outerframe";
     String FRAME_STYLE = "frameStyle";
+    String FRAME_SCALE = "frameScale";
+    String CUSTOM_SIZE = "customSize";
     String BACKGROUND = "background";
     String ALLOW_CHAT_MINIMIZATION = "allowChatMinimization";
 
-    // Swing shrinks the empty cell as the scrollbar takes space. RuneLite appends
-    // a colon and a line break to the name in tooltips, so close the table at
-    // the start of the description to keep the colon beside the label.
-    String SUBSETTING = "<html><body><table cellpadding=0 cellspacing=0><tr><td width=100></td>"
-        + "<td nowrap style='padding-right:7px'>";
-    String SUBSETTING_HELP = "</td></tr></table>";
+    @ConfigSection(name = "Fixed-style", description = "Native and Clear View ignore these.", position = 4)
+    String fixedSettings = "fixedSettings";
 
-    @ConfigSection(name = "Frame Settings", description = "Choose a frame style and adjust its settings.",
-        position = 0, closedByDefault = false)
-    String frameSettings = "frameSettings";
-
-    @ConfigSection(name = "Position & Appearance", description = "Move the game frame and choose its background.",
-        position = 1, closedByDefault = false)
+    @ConfigSection(name = "Position & Appearance", description = "Moves the game and sets its background.", position = 5)
     String appearance = "appearance";
 
     enum Preset
     {
-        CLASSIC("100% (native)", 100),
+        CUSTOM("Custom", 0),
+        CLASSIC("100%", 100),
         SMALL("110%", 110),
         PROPORTIONAL("118%", 118),
         ROOMY("125%", 125),
         MEDIUM("150%", 150),
         LARGE("175%", 175),
         DOUBLE("200%", 200),
-        XL("250%", 250),
-        CUSTOM("Custom", -1),
-        AUTO("Auto", 0);
+        XL("250%", 250);
 
         private final String label;
         final int percent;
@@ -85,78 +76,41 @@ public interface OuterFrameConfig extends Config
         }
     }
 
-    @ConfigItem(position = 0, section = frameSettings, keyName = FRAME_STYLE, name = "Frame style",
-        description = "In game, select a Resizable layout, Classic or Modern. Fixed mode isn't supported.<br><br>"
-            + "Native keeps the usual game layout.<br>"
-            + "Clear View makes the 3D view smaller, so the minimap, inventory<br>"
-            + "and chat sit beside it instead of covering it.<br>"
-            + "Fixed-style uses Resizable - Classic layout to look like Fixed mode.<br>"
-            + "In Resizable - Modern layout, Fixed-style acts as Native.")
+    @ConfigItem(position = 0, keyName = FRAME_STYLE, name = "Frame style",
+        description = "Native: Most obstructed view.<br>"
+            + "Clear View: Less obstructed view.<br>"
+            + "Fixed-style: Requires Resizable - Classic layout.")
     default FrameStyle frameStyle()
     {
         return FrameStyle.NATIVE;
     }
 
-    @ConfigItem(position = 1, section = frameSettings, keyName = "styleSpacing", name = "\u00a0", description = "")
-    default Void styleSpacing()
-    {
-        return null;
-    }
-
-    @ConfigItem(position = 2, section = frameSettings, keyName = "sizeHeading",
-        name = "<html><b>Native &amp; Clear View</b></html>", description = "")
-    default Void sizeHeading()
-    {
-        return null;
-    }
-
-    @ConfigItem(position = 3, section = frameSettings, keyName = "gameSize", name = "Game size",
-        description = "Set the width and height of your game in Native or Clear View.<br>"
-            + "In Clear View, this is the size of the 3D view.<br>"
-            + "Resizable - Modern layout always uses this size.<br>"
-            + "Your size returns when the window has room.<br>"
-            + "For Fixed-style, use Game scale.")
-    default Dimension gameSize()
-    {
-        return new Dimension(1024, 673);
-    }
-
-    @ConfigItem(position = 4, section = frameSettings, keyName = "keepClassicRatio", name = "Keep classic ratio",
-        description = "Ignores height setting above to preserve the classic 765 × 503 ratio.<br>"
-            + "Adjust width above to your comfort.")
-    default boolean keepClassicRatio()
-    {
-        return false;
-    }
-
-    @ConfigItem(position = 5, section = frameSettings, keyName = "ratioSpacing", name = "\u00a0", description = "")
-    default Void ratioSpacing()
-    {
-        return null;
-    }
-
-    @ConfigItem(position = 6, section = frameSettings, keyName = "scaleHeading",
-        name = "<html><b>Fixed-style</b></html>", description = "")
-    default Void scaleHeading()
-    {
-        return null;
-    }
-
-    @ConfigItem(position = 7, section = frameSettings, keyName = "preset", name = "Game scale",
-        description = "Sets the size of Fixed-style.<br>In game, select Resizable - Classic layout.")
+    @ConfigItem(position = 1, keyName = FRAME_SCALE, name = "Frame size",
+        description = "Sizes in classic ratio.<br>"
+            + "100%: 765 × 503<br>"
+            + "110%: 842 × 553<br>"
+            + "118%: 903 × 594<br>"
+            + "125%: 956 × 629<br>"
+            + "150%: 1148 × 755<br>"
+            + "175%: 1339 × 880<br>"
+            + "200%: 1530 × 1006<br>"
+            + "250%: 1913 × 1258")
     default Preset preset()
     {
-        return Preset.CLASSIC;
+        return Preset.CUSTOM;
     }
 
-    @Range(min = 100, max = 400)
-    @Units(Units.PERCENT)
-    @ConfigItem(position = 8, section = frameSettings, keyName = "percent",
-        name = SUBSETTING + "Custom scale",
-        description = SUBSETTING_HELP + "Choose Custom under Game scale.<br>Enter a value from 100% to 400%.")
-    default int percent()
+    @ConfigItem(position = 2, keyName = CUSTOM_SIZE, name = "Custom size",
+        description = "Set Frame size to Custom to use this.<br>Lowest: 765 × 503.<br>Fixed-style only uses the first number.")
+    default Dimension customSize()
     {
-        return 118;
+        return new Dimension(956, 629); // The same as 125%.
+    }
+
+    @ConfigItem(position = 3, keyName = "sizeSpacing", name = "\u00a0", description = "")
+    default Void sizeSpacing()
+    {
+        return null;
     }
 
     @ConfigItem(position = 2, section = appearance, keyName = "scaleSpacing", name = "\u00a0", description = "")
@@ -167,7 +121,7 @@ public interface OuterFrameConfig extends Config
 
     @Range(min = -7680, max = 7680)
     @ConfigItem(position = 0, section = appearance, keyName = "dx", name = "Horizontal offset",
-        description = "Positive moves right. Negative moves left.<br>Zero centers the game.")
+        description = "Moves the game left or right.<br>0 is centered.")
     default int dx()
     {
         return 0;
@@ -175,7 +129,7 @@ public interface OuterFrameConfig extends Config
 
     @Range(min = -4320, max = 4320)
     @ConfigItem(position = 1, section = appearance, keyName = "dy", name = "Vertical offset",
-        description = "Positive moves down. Negative moves up.<br>Zero centers the game.")
+        description = "Moves the game up or down.<br>0 is centered.")
     default int dy()
     {
         return 0;
@@ -205,25 +159,21 @@ public interface OuterFrameConfig extends Config
     }
 
     @ConfigItem(position = 3, section = appearance, keyName = BACKGROUND, name = "Background",
-        description = "Choose a solid color for the margins around the game.")
+        description = "The color around your game.")
     default Background background()
     {
         return Background.ESPRESSO;
     }
 
-    @ConfigItem(position = 9, section = frameSettings, keyName = "largeBank", name = "Large bank",
-        description = "Use the chat area for extra bank rows.<br>Click a chat tab to show messages.<br>"
-            + "Click the active tab again to expand the bank.")
+    @ConfigItem(position = 0, section = fixedSettings, keyName = "largeBank", name = "Large bank",
+        description = "Uses the chat area for extra bank rows.<br>Click a chat tab to see messages.")
     default boolean largeBank()
     {
         return true;
     }
 
-    @ConfigItem(position = 10, section = frameSettings, keyName = ALLOW_CHAT_MINIMIZATION, name = "Minimizable chat",
-        description = "In Resizable Classic, click the active tab to hide chat and enlarge the view.<br>"
-            + "Transparent chat always lets you do this.<br>"
-            + "Click a tab to reopen chat. With this on, closing the bank<br>"
-            + "restores your previous chat visibility.")
+    @ConfigItem(position = 1, section = fixedSettings, keyName = ALLOW_CHAT_MINIMIZATION, name = "Minimizable chat",
+        description = "Click the active chat tab to hide chat.")
     default boolean allowChatMinimization()
     {
         return false;

@@ -96,7 +96,7 @@ public class FrameModesTest
         MarginOverlay overlay = captor.getValue();
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
         when(config.background()).thenReturn(OuterFrameConfig.Background.BLACK);
-        change("preset");
+        change(OuterFrameConfig.FRAME_SCALE);
         assertEquals(Color.BLACK.getRGB(), corner(overlay));
         int top = scene.game.top;
         for (OuterFrameConfig.Background solid : new OuterFrameConfig.Background[]{
@@ -142,7 +142,6 @@ public class FrameModesTest
         StretchedModeConfig core = configs.getConfig(StretchedModeConfig.class);
         when(core.scalingFactor()).thenReturn(25);
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.MEDIUM);
-        when(config.gameSize()).thenReturn(new Dimension(1148, 755));
         when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.NATIVE);
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
         LayoutTest.Root game = new LayoutTest.Root(false), ctl = new LayoutTest.Root(true);
@@ -200,9 +199,8 @@ public class FrameModesTest
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.MEDIUM);
         when(config.largeBank()).thenReturn(true);
         when(config.allowChatMinimization()).thenReturn(true);
-        change("preset");
+        change(OuterFrameConfig.FRAME_SCALE);
         verify(client).setScalingFactor(50);
-        when(config.gameSize()).thenReturn(new Dimension(1148, 755));
         when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.NATIVE);
         LayoutTest.Root game = new LayoutTest.Root(false), control = new LayoutTest.Root(true);
         Widget viewport = mock(Widget.class);
@@ -220,13 +218,17 @@ public class FrameModesTest
         assertEquals(918, game.width);
         assertEquals(604, game.height);
         clearInvocations(client);
-        when(config.preset()).thenReturn(OuterFrameConfig.Preset.ROOMY);
-        when(config.gameSize()).thenReturn(null);
-        change("gameSize");
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.CUSTOM);
+        when(config.customSize()).thenReturn(new Dimension(765, 503));
+        change(OuterFrameConfig.CUSTOM_SIZE);
         assertEquals(765, game.width);
         assertEquals(503, game.height);
         verify(client, never()).setScalingFactor(anyInt());
         verify(client, never()).invalidateStretching(anyBoolean());
+        when(config.preset()).thenReturn(OuterFrameConfig.Preset.ROOMY);
+        change(OuterFrameConfig.FRAME_SCALE);
+        assertEquals(765, game.width); // 956 on screen, with the player's 125% stretch.
+        assertEquals(503, game.height);
         when(config.frameStyle()).thenReturn(OuterFrameConfig.FrameStyle.FIXED_STYLE);
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_OSRS_STRETCH);
         render();
@@ -242,9 +244,9 @@ public class FrameModesTest
         host.add(canvas);
         when(client.getCanvas()).thenReturn(canvas);
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.CUSTOM);
-        when(config.percent()).thenReturn(117);
+        when(config.customSize()).thenReturn(new Dimension(895, 503));
         when(config.dy()).thenReturn(-134);
-        change("preset");
+        change(OuterFrameConfig.FRAME_SCALE);
         assertEquals(441, scene.game.left);
         assertEquals(118, scene.game.top);
         verify(client).setScalingFactor(17);
@@ -278,7 +280,7 @@ public class FrameModesTest
     {
         when(config.preset()).thenReturn(OuterFrameConfig.Preset.CLASSIC);
         when(scene.game.widget.isHidden()).thenReturn(true);
-        change("preset");
+        change(OuterFrameConfig.FRAME_SCALE);
         when(client.getTopLevelInterfaceId()).thenReturn(-1);
         render();
         when(client.isResized()).thenReturn(false);

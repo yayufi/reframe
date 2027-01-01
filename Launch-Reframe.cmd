@@ -19,7 +19,7 @@ if errorlevel 1 (
   exit /b 1
 )
 :java_ready
-echo Reframe 0.9.1 - development client
+echo Reframe 0.9.2 - development client
 echo Run Test-Reframe.cmd to check the plugin without logging in.
 echo Reframe checks the game interface before applying the layout.
 echo Select Resizable - Classic Layout or Resizable - Modern Layout in game.

@@ -1,6 +1,5 @@
 package com.outerframe;
 
-import java.awt.Dimension;
 
 import com.outerframe.LayoutTest.Root;
 import com.outerframe.LayoutTest.Scene;
@@ -29,8 +28,6 @@ public class ModernLayoutTest
     {
         @Override public FrameStyle frameStyle() { return style; }
         @Override public Preset preset() { return Preset.MEDIUM; }
-        @Override public Dimension gameSize() { return FrameFitTest.size(ScalePlan.request(this)); }
-        @Override public boolean keepClassicRatio() { return true; }
     });
 
     @Before public void modern()

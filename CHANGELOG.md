@@ -2,6 +2,15 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
+## 0.9.2
+
+- Added **Frame size** drop-down: 100% to 250%, or **Custom**. It resizes every frame style, and the percentages keep the classic shape.
+- **Game size** is now called **Custom size**, used when you choose **Custom**. In Clear View, it now includes the minimap, inventory and chat. Fixed-style only uses the width. New players start at 956 × 629.
+- Reorganized the settings menu, with a **Fixed-style** section and shorter hover text.
+- Removed **Game scale**, **Custom scale** and **Keep classic ratio**. Your current size carries over. If Fixed-style was on **Auto**, it switches to **Custom** and may change size once.
+- Fixed split private chat, poll notifications, broadcasts and update timers appearing too high in Fixed-style. They now appear directly above the chat box.
+- Fixed Clear View being limited to a larger minimum size than Native. Both now go down to 765 × 503.
+
 ## 0.9.1
 
 - Permanently removed the world map feature, which was retired in 0.7.0. This deletes its remaining code.

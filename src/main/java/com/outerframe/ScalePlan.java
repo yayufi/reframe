@@ -1,5 +1,6 @@
 package com.outerframe;
 
+import java.awt.Dimension;
 import net.runelite.api.Constants;
 
 /** Total magnification, in percent. The outer game frame has exactly one logical size. */
@@ -7,35 +8,20 @@ final class ScalePlan
 {
     private static final int W = Constants.GAME_FIXED_WIDTH;
     private static final int H = Constants.GAME_FIXED_HEIGHT;
-    private static final int SIDE = 160;
-    private static final int END = 48;
-    // Auto also reaches two sizes above the menu, for large monitors.
-    private static final int[] AUTO_SIZES = {110, 118, 125, 150, 175, 200, 250, 300, 400};
 
     private ScalePlan() {}
 
+    /** The chosen percentage, or Custom size's width against the classic frame. Its height isn't used. */
     static int request(OuterFrameConfig cfg)
     {
-        OuterFrameConfig.Preset preset = cfg.preset();
-        return preset == OuterFrameConfig.Preset.CUSTOM
-            ? Math.max(100, Math.min(400, cfg.percent())) : preset.percent;
+        int percent = cfg.preset().percent;
+        if (percent > 0) return percent;
+        Dimension size = cfg.customSize();
+        return size == null ? 100 : (int) Math.max(100, Math.round(100.0 * size.width / W));
     }
 
     static int fit(int requested, int availableWidth, int availableHeight)
     {
-        if (requested == 0)
-        {
-            // Both side panels and both horizontal margins, at zero offsets.
-            int best = 100;
-            for (int size : AUTO_SIZES)
-            {
-                if (fits(availableWidth, availableHeight, W + 2 * SIDE, H + 2 * END, size))
-                {
-                    best = size;
-                }
-            }
-            return best;
-        }
         // Scale both axes together. Leave the preference intact when a sidebar opens.
         int capped = (int) Math.min(requested,
             Math.min(100L * availableWidth / W, 100L * availableHeight / H));

@@ -1,5 +1,11 @@
 # Reframe verification notes
 
+## 0.9.2 verification notes
+
+The clean build passed 147 tests against RuneLite 1.13.10. They open the new settings menu in RuneLite’s own settings panel and compare the sizes in Frame size’s hover text with the game’s size in every frame style. They also carry over saved profiles from earlier versions. In Fixed-style, every saved scale and every Custom value from 100% to 400% keeps its percentage. Auto, Native and Clear View profiles get Custom at the size they had. Each profile is converted once, and later choices stay.
+
+Other checks measure where the game puts split private chat in Fixed-style with chat open, transparent and minimized, and when a message arrives during a bank visit. The positions come from the game's own scripts at revision 243. Clear View’s frame is compared with Native’s in both Resizable layouts, in windows of many sizes, with and without stretching, down to 765 × 503. These checks do not test a live game session.
+
 ## 0.9.1 verification notes
 
 The clean build passed 142 tests against RuneLite 1.13.10. The tests for the removed world map went with it.
