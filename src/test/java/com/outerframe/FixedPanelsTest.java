@@ -5,6 +5,7 @@ import com.outerframe.LayoutTest.Scene;
 import net.runelite.api.ScriptID;
 import net.runelite.api.gameval.InterfaceID.Bankmain;
 import net.runelite.api.gameval.InterfaceID.Chatbox;
+import net.runelite.api.gameval.InterfaceID.PmChat;
 import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.gameval.VarClientID;
 import net.runelite.api.gameval.VarbitID;
@@ -485,5 +486,53 @@ public class FixedPanelsTest
         checkTallScene(false);
         assertEquals(334, modal.height);
         assertEquals(1, bankLayer.hm);
+    }
+
+    private void checkWhisper(Root pm, int line, int chatTop)
+    {
+        when(s.client.getWidget(PmChat.PM1).getOriginalY()).thenReturn(line);
+        assertNotNull(s.layout.update());
+        // The game measures a line's bottom edge up from the bottom of its parent.
+        assertEquals(chatTop - 4, pm.top + pm.height - line);
+        assertEquals(4, pm.top);
+        assertEquals(512, pm.width);
+    }
+
+    @Test
+    public void splitPrivateChatSitsRightAboveChat()
+    {
+        Root pm = add(PM_CONTAINER);
+        add(PmChat.PM1);
+        // Lines skip the 165 pixels of open chat, or just its buttons.
+        checkWhisper(pm, 169, 338);
+        openTransparentChat();
+        checkWhisper(pm, 169, 338);
+        minimizeChat();
+        checkWhisper(pm, 27, 480);
+        // The line keeps its old offset until the next message rebuilds the box.
+        checkWhisper(pm, 169, 480);
+        when(s.client.getVarcIntValue(VarClientID.CHAT_VIEW)).thenReturn(0);
+        when(area.widget.isSelfHidden()).thenReturn(false);
+        checkWhisper(pm, 27, 338);
+        checkWhisper(pm, 4, 338);
+        s.layout.release();
+        assertEquals(1, pm.hm);
+    }
+
+    @Test
+    public void whispersFromABankVisitReturnAboveChat()
+    {
+        Root pm = add(PM_CONTAINER);
+        add(PmChat.PM1);
+        checkWhisper(pm, 169, 338);
+        openBank();
+        checkWhisper(pm, 169, 338);
+        assertEquals(23, chat.height);
+        // One arriving now only skips the folded chat's 23 pixels.
+        checkWhisper(pm, 27, 338);
+        when(s.client.getWidget(Bankmain.UNIVERSE)).thenReturn(null);
+        checkWhisper(pm, 27, 338);
+        assertEquals(165, chat.height);
+        checkWhisper(pm, 169, 338);
     }
 }

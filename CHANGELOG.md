@@ -2,6 +2,10 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
+## 0.9.1
+
+- Fixed split private chat, poll notifications, broadcasts and update timers appearing too high in Fixed-style. They now appear directly above the chat box.
+
 ## 0.9.0
 
 - New frame style: **Clear View**. It makes the 3D view smaller, so the minimap, inventory and chat sit beside it instead of covering it. It works in Resizable Modern and Resizable Classic.

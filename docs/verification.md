@@ -1,5 +1,9 @@
 # Reframe verification notes
 
+## 0.9.1 verification notes
+
+The clean build passed 428 tests against RuneLite 1.13.10. New checks measure where the game puts split private chat in Fixed-style with chat open, transparent and minimized, and when a message arrives during a bank visit. The positions come from the game's own scripts at revision 243. These checks do not test a live game session.
+
 ## 0.9.0 verification notes
 
 The clean build passed 426 tests against RuneLite 1.13.10. They cover Clear View in both Resizable layouts, small windows, switching styles and layouts, and handing the view back when Reframe is turned off.
