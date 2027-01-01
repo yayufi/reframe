@@ -15,7 +15,7 @@ Select <ins>Fixed-style</ins> in Reframe and <ins>Resizable - Classic layout</in
 
 <p><img src="docs/Classic-Fixed-style.png" alt="Fixed-style on a Sand background, with overlays above the game and to the right" width="760"></p>
 
-Keeps the gold-standard 765 × 503 proportions the game was designed for. Use <ins>Frame size</ins> to make it bigger.
+Keeps the gold-standard 765 × 503 proportions the game was designed for, at any <ins>Frame size</ins>.
 
 <br>
 <br>
