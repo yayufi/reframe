@@ -24,7 +24,7 @@ final class FixedPanels
     static final int MESSAGE_HEIGHT = 142;
     static final int LARGE_HEIGHT = SCENE_HEIGHT + MESSAGE_HEIGHT;
     static final int COLLAPSED_CHAT = 1337;
-    private static final int CHAT_WIDTH = 519;
+    static final int CHAT_WIDTH = 519;
     private static final int CHANNELS = 23;
     private final Client client;
     private final BankLayout bank;

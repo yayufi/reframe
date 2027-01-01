@@ -2,7 +2,7 @@
 
 ## 1.0 verification notes
 
-The clean build passed 149 tests against RuneLite 1.13.10. New checks compare Full View’s frame with Native’s in both Resizable layouts, in windows of many sizes, with and without stretching, and switch between Full View, Clear View and Native live. They also check that game windows stay clear of chat and the inventory in Clear View’s larger view, and that sizes saved by earlier versions keep the same overall size. These checks do not test a live game session.
+The clean build passed 150 tests against RuneLite 1.13.10. New checks compare Full View’s frame with Native’s in both Resizable layouts, in windows of many sizes, with and without stretching, and switch between Full View, Clear View and Native live. They also check that game windows stay clear of chat and the inventory in Clear View’s larger view, and that sizes saved by earlier versions keep the same overall size. These checks do not test a live game session.
 
 ## 0.9.2 verification notes
 

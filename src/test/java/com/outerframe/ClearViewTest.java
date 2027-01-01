@@ -166,6 +166,36 @@ public class ClearViewTest
         }
     }
 
+    @Test public void fullViewKeepsSplitPrivateChatOffItsEdge()
+    {
+        for (boolean modern : new boolean[]{false, true})
+        for (Dimension whole : new Dimension[]{new Dimension(765, 503), new Dimension(956, 629), new Dimension(4000, 4000)})
+        {
+            size = whole;
+            if (modern) modern();
+            Root pm = root(modern ? ToplevelPreEoc.PM_CONTAINER : ToplevelOsrsStretch.PM_CONTAINER);
+            Frame f = choose(FrameStyle.FULL_VIEW);
+            assertEquals(0, pm.left);
+            assertTrue(pm.width <= 519 && pm.width <= f.sceneWidth);
+            // The game measures a line's bottom edge up from the bottom of its parent: 169 above open chat.
+            int bottom = pm.top + pm.height;
+            assertEquals(f.sceneHeight - 4, bottom - 169);
+            // It's 27 above minimized chat. Up to six rows of 13 pixels fit in the margin, below the shadow.
+            assertTrue(bottom - 27 - 6 * 13 > f.sceneHeight + 13);
+            // Switching styles or turning Reframe off puts the box back where the game has it.
+            for (FrameStyle next : new FrameStyle[]{FrameStyle.CLEAR_VIEW, FrameStyle.NATIVE})
+            {
+                choose(FrameStyle.FULL_VIEW);
+                assertEquals(0, pm.hm);
+                choose(next);
+                released(pm);
+            }
+            choose(FrameStyle.FULL_VIEW);
+            layout.release();
+            released(pm);
+        }
+    }
+
     @Test public void switchingStylesAndLayoutsAlwaysHandsTheViewBack()
     {
         layout.update();
