@@ -136,8 +136,8 @@ public class ClearViewTest
             size(vp, before.width - 160, before.height - 112);
             Frame f = choose(FrameStyle.FULL_VIEW);
             // Both layouts get the same view. The game's own windows stay inside it and above chat.
-            size(vp, f.width - 244, f.height - 168);
-            size(layer, f.width - (modern ? 244 : 252), f.height - 168);
+            size(vp, f.width - 254, f.height - 184);
+            size(layer, f.width - 254, f.height - 184);
             // Only the view changes. The whole game keeps its size and place.
             assertEquals(before.width, f.width);
             assertEquals(before.height, f.height);
@@ -150,6 +150,19 @@ public class ClearViewTest
             verifyNoInteractions(inv.widget, chat.widget);
             choose(FrameStyle.NATIVE);
             released(vp);
+        }
+    }
+
+    @Test public void fullViewKeepsRoomForTheBankAtTheSmallestSize()
+    {
+        for (boolean modern : new boolean[]{false, true})
+        {
+            size = new Dimension(765, 503);
+            Root vp = modern ? modern() : classic.world;
+            Root layer = root(modern ? ToplevelPreEoc.HUD_CONTAINER_FRONT : ToplevelOsrsStretch.HUD_CONTAINER_FRONT);
+            choose(FrameStyle.FULL_VIEW);
+            size(vp, 511, 319);
+            size(layer, 512, 334);
         }
     }
 

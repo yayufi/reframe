@@ -12,8 +12,9 @@ final class FrameFit
     // Clear View's 3D view ends at the minimap circle and a little above Modern's two rows of buttons,
     // in both layouts. The inventory, minimap orbs and chat hang over it on purpose.
     private static final int CLEAR_SIDE = 160, CLEAR_BELOW = 112;
-    // Full View leaves room for all of Classic's inventory and chat, plus the trim. Modern uses the same.
-    private static final int FULL_SIDE = 244, FULL_BELOW = 168;
+    // Full View leaves room for all of Classic's inventory and chat, plus the trim, the visible part of
+    // the shadow and about 6 pixels between that and the controls. Modern uses the same.
+    private static final int FULL_SIDE = 254, FULL_BELOW = 184;
 
     private FrameFit() {}
 

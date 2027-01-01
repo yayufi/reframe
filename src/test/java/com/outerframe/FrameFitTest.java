@@ -63,8 +63,8 @@ public class FrameFitTest
                 style = OuterFrameConfig.FrameStyle.FULL_VIEW;
                 Frame full = fitResizable(canvas, view, config, mode);
                 assertEquals(game(whole), game(full));
-                assertEquals(whole.width - 244, full.sceneWidth);
-                assertEquals(whole.height - 168, full.sceneHeight);
+                assertEquals(whole.width - 254, full.sceneWidth);
+                assertEquals(whole.height - 184, full.sceneHeight);
                 style = OuterFrameConfig.FrameStyle.CLEAR_VIEW;
                 Frame f = fitResizable(canvas, view, config, mode);
                 assertEquals(game(whole), game(f));
