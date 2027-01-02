@@ -2,27 +2,50 @@
 
 [Back to Reframe](README.md) · [User guide](docs/usage.md)
 
-## 1.0.1
+## 1.0
 
-- Improved performance with side panels and Clear View. Reframe now saves the frame artwork instead of redrawing it every frame.
-- The map checks unfinished quests a few at a time and no longer rechecks finished ones.
-- Reframe now stays on after most game updates. If an update changes the interface it depends on, the layout pauses and a chat message tells you.
-- The map now rings and names the entrance you just used, as if you were hovering over it. It works both when you go into a dungeon and when you right-click to go back.
-- **Docked Map** settings are now under their own heading in **Map Options**, so everything for the map is in one place. **Panel padding** and **Panel size** are now **Dock padding** and **Dock size**, and **Full-frame map** is now **Open in fullscreen**. Your saved settings carry over.
-- The **Combat & XP bar** is now off by default for new profiles. Existing profiles keep their current setting.
-- Reframe has a new icon and a shorter Plugin Hub description.
+- Added **Full View** to the **Frame style** drop-down. The minimap, inventory and chat sit completely outside the game.
+- Extended the game area in **Clear View**. The overlap is intentional.
 
-## 1.0.0
+## 0.9.2
 
-- Fixed an issue that let tile highlights and resource icons appear outside the game frame.
-- Choose **Native**, **Clear View** or **Fixed-style** in either Resizable layout. Clear View moves the minimap, inventory and chat outside the 3D view. Fixed-style scales the whole frame.
-- New profiles start in Native at 100%. Profiles with a saved Classic scale start in Fixed-style.
-- **Frame size** replaces **Classic scale**. Saved **Auto** selections switch to **100%**. Your custom percentage stays saved.
-- See boss and target HP above the game. Track your three most recent skills, one skill or Total XP.
-- Add overlay panels to the left, right or bottom with or without the map. Choose a panel color or turn off **Clear View Panel** to let the controls float.
-- **Large bank** now works in Modern Fixed-style too.
-- The regular map fits the 3D view in Clear View, Fixed-style and Fixed Mode. **Full-frame map** fills the game frame and leaves the margins visible.
-- Zoom in and out around the center of the map. Shortest Path routes now update as you move and take detours.
+- Added **Frame size** drop-down: 100% to 250%, or **Custom**. It resizes every frame style, and the percentages keep the classic shape.
+- **Game size** is now called **Custom size**, used when you choose **Custom**. In Clear View, it now includes the minimap, inventory and chat. Fixed-style only uses the width. New players start at 956 × 629.
+- Reorganized the settings menu, with a **Fixed-style** section and shorter hover text.
+- Removed **Game scale**, **Custom scale** and **Keep classic ratio**. Your current size carries over. If Fixed-style was on **Auto**, it switches to **Custom** and may change size once.
+- Fixed split private chat, poll notifications, broadcasts and update timers appearing too high in Fixed-style. They now appear directly above the chat box.
+- Fixed Clear View being limited to a larger minimum size than Native. Both now go down to 765 × 503.
+
+## 0.9.1
+
+- Permanently removed the world map feature, which was retired in 0.7.0. This deletes its remaining code.
+- Nothing else changes, and saved settings carry over.
+
+## 0.9.0
+
+- New frame style: **Clear View**. It makes the 3D view smaller, so the minimap, inventory and chat sit beside it instead of covering it. It works in Resizable Modern and Resizable Classic.
+- **Game size** sets the size of the 3D view in Clear View.
+
+## 0.8.0
+
+- Reframe now works in **Resizable Modern** as well as Resizable Classic.
+- Choose a **Frame style**. **Native** keeps the usual layout in Modern or Classic, and **Fixed-style** looks like Fixed Mode in Resizable Classic.
+- Set the width and height of your game with **Game size** in Native.
+- Transparent chat in Fixed-style can now always be minimized. Click the active tab.
+- Settings are grouped into **Frame Settings** and **Position & Appearance**. Game size defaults to 1024 × 673.
+- **Classic scale** is now called **Game scale**, and **Custom** is now **Custom scale**. Your scale, offsets, background, bank and chat settings carry over, and Classic looks the same as before.
+- If you switch to Modern, Reframe now uses Native there. Your Fixed-style settings return when you switch back. **Game scale** no longer has an **Off** option. If you used it, you start in **Native**.
+- **Game scale** choices now end at 250%. **Auto** can still go up to 400% on large monitors. If you used 300% or 400%, your game stays the same size under **Custom**.
+- Tile markers and resource icons no longer spill over the edges of the game.
+
+## 0.7.0
+
+- Fixed an issue where clicks on visible bank items could reach the game world during an interface refresh.
+- Reframe keeps working after a game update as long as the game's interface still matches.
+- Turned off Reframe's world map and its dock. Click the globe beside the minimap to open the OSRS world map. The unused map code will be removed in a later update.
+- Your saved scale, offsets, background, bank and chat settings carry over. If the dock had moved your game frame, it returns to its centered position.
+- **Classic scale → Off** restores the game's usual layout.
+- New icon and description.
 
 ## 0.6.36
 

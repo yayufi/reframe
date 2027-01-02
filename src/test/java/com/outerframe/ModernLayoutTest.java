@@ -1,8 +1,9 @@
 package com.outerframe;
 
+
 import com.outerframe.LayoutTest.Root;
 import com.outerframe.LayoutTest.Scene;
-import com.outerframe.PinnedMapHost.Mode;
+import com.outerframe.Frame.Mode;
 import java.awt.Canvas;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
@@ -23,10 +24,8 @@ public class ModernLayoutTest
     private final Root control = new Root(true);
     private final Root scene = new Root(false);
     private OuterFrameConfig.FrameStyle style = OuterFrameConfig.FrameStyle.NATIVE;
-    private boolean combatBar;
     private final ClassicLayout layout = new ClassicLayout(client, new OuterFrameConfig()
     {
-        @Override public boolean topPanel() { return combatBar; }
         @Override public FrameStyle frameStyle() { return style; }
         @Override public Preset preset() { return Preset.MEDIUM; }
     });
@@ -54,7 +53,7 @@ public class ModernLayoutTest
     @Test public void modernChangesOnlyTheRootsAndKeepsTheNativeViewportAndClickMasks()
     {
         Frame f = layout.update();
-        assertEquals(Mode.FRAMED_MODERN, f.mode);
+        assertEquals(Mode.MODERN, f.mode);
         assertTrue(f.width > 765 && f.height > 503);
         fitted(f, game);
         fitted(f, control);
@@ -83,6 +82,28 @@ public class ModernLayoutTest
         verify(client, times(2)).runScript(904, ToplevelPreEoc.CONTROL, 1131);
     }
 
+    @Test public void everyModernStyleRepairsEitherRootBeforeTheNextRender()
+    {
+        for (OuterFrameConfig.FrameStyle next : OuterFrameConfig.FrameStyle.values())
+        {
+            style = next;
+            layout.invalidate();
+            Frame f = layout.update();
+            assertNotNull(f);
+            clearInvocations(client);
+            for (Root reset : new Root[]{game, control})
+            {
+                reset.width = f.canvasWidth;
+                reset.height = f.canvasHeight;
+                assertSame(f, layout.repairAfterTick());
+                fitted(f, game);
+                fitted(f, control);
+                assertSame(f, layout.repairAfterTick());
+            }
+            verify(client, times(2)).runScript(904, ToplevelPreEoc.CONTROL, 1131);
+        }
+    }
+
     @Test public void switchingAtConstantCanvasSizeRestoresTheOldRootsWithoutRunningDetachedScripts()
     {
         Frame first = layout.update();
@@ -98,7 +119,7 @@ public class ModernLayoutTest
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_PRE_EOC);
         Frame again = layout.update();
         assertEquals(first.width, again.width);
-        assertEquals(Mode.FRAMED_MODERN, again.mode);
+        assertEquals(Mode.MODERN, again.mode);
         fitted(again, game);
         assertEquals(1, classic.game.wm);
         assertEquals(1, classic.world.wm);
@@ -173,51 +194,41 @@ public class ModernLayoutTest
         verify(client, times(2)).runScript(904, ToplevelPreEoc.CONTROL, 1131);
     }
 
-    @Test public void previewReservesModernControlSpaceAndOnlyClassicChangesArtwork()
+    @Test public void fixedStyleActsAsNativeInModernAndOnlyClassicChangesArtwork()
     {
         Root mask = new Root(false), side = new Root(false);
         mask.sprite = 61;
         side.sprite = 62;
         when(client.getWidget(ToplevelOsrsStretch.MINIMAP)).thenReturn(mask.widget);
         when(client.getWidget(ToplevelOsrsStretch.SIDE_BACKGROUND)).thenReturn(side.widget);
-        combatBar = true;
         style = OuterFrameConfig.FrameStyle.FIXED_STYLE;
-        Frame preview = layout.update();
-        assertTrue(layout.fixedStyle());
-        assertEquals(Mode.FRAMED_MODERN, preview.mode);
-        assertEquals(777, preview.width);
-        assertEquals(527, preview.height);
-        assertTrue(preview.outsideHud);
-        assertTrue(preview.panels.clearViewPanel);
-        assertEquals(516, scene.width);
-        assertEquals(359, scene.height);
+        Frame modern = layout.update();
+        assertEquals(Mode.MODERN, modern.mode);
+        assertEquals(1148, modern.width);
+        assertEquals(755, modern.height);
+        fitted(modern, game);
+        assertFalse(layout.tallScene());
+        assertFalse(layout.expanded());
+        assertFalse(layout.chatTab(true));
         verify(client, never()).getWidget(intThat(id -> id != ToplevelPreEoc.CONTROL
-            && id != ToplevelPreEoc.GAMEFRAME && id != ToplevelPreEoc.VIEWPORT
-            && id != ToplevelPreEoc.VIEWPORT_TRACKER_FRONT && id != ToplevelPreEoc.VIEWPORT_TRACKER_BACK
-            && id != ToplevelPreEoc.HUD_CONTAINER_FRONT && id != ToplevelPreEoc.HUD_CONTAINER_BACK
-            && id != InterfaceID.Bankmain.UNIVERSE));
+            && id != ToplevelPreEoc.GAMEFRAME && id != ToplevelPreEoc.VIEWPORT));
         verifyNoInteractions(mask.widget, side.widget);
-        verify(scene.widget).revalidate();
+        verify(scene.widget, never()).revalidate();
         when(client.getTopLevelInterfaceId()).thenReturn(InterfaceID.TOPLEVEL_OSRS_STRETCH);
         Frame fixed = layout.update();
         assertEquals(Mode.CLASSIC, fixed.mode);
-        assertFalse(fixed.outsideHud);
-        assertFalse(fixed.panels.clearViewPanel);
-        assertEquals(1, scene.wm);
+        assertEquals(1, game.wm);
         assertEquals(512, classic.world.width);
         assertEquals(334, classic.world.height);
         fitted(fixed, classic.game);
         assertEquals(765, fixed.width);
         assertEquals(503, fixed.height);
-        assertEquals(preview.x + 6, fixed.x);
-        assertEquals(preview.y + 12, fixed.y);
         assertNotEquals(61, mask.sprite);
         assertNotEquals(62, side.sprite);
         style = OuterFrameConfig.FrameStyle.NATIVE;
         layout.invalidate();
         Frame nativeFrame = layout.update();
         assertEquals(Mode.NATIVE_CLASSIC, nativeFrame.mode);
-        assertFalse(layout.fixedStyle());
         assertEquals(61, mask.sprite);
         assertEquals(62, side.sprite);
         assertEquals(1, classic.world.wm);

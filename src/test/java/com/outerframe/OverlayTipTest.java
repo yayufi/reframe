@@ -25,7 +25,6 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.input.MouseManager;
-import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.ui.overlay.OverlayManager;
 import org.junit.After;
 import org.junit.Before;
@@ -64,7 +63,6 @@ public class OverlayTipTest
     {
         plugin = new OuterFramePlugin();
         Guice.createInjector(b -> {
-            b.bind(PluginManager.class).toProvider(() -> mock(PluginManager.class));
             b.bind(ConfigManager.class).toProvider(() -> configs);
             b.bind(Client.class).toProvider(() -> client);
             b.bind(ClientThread.class).toProvider(() -> mock(ClientThread.class));
@@ -152,23 +150,6 @@ public class OverlayTipTest
         bus.post(new ProfileChanged());
         ticks(3);
         assertEquals(Set.of("main", "afk"), seen);
-        verify(node, times(2)).setRuneLiteFormatMessage(anyString());
-    }
-
-    @Test public void updateNoticeAppearsOncePerStartAndKeepsTheTip() throws Exception
-    {
-        LayoutTest.Scene scene = new LayoutTest.Scene();
-        when(scene.client.getRevision()).thenReturn(251);
-        when(scene.control.widget.getOnLoadListener()).thenReturn(new Object[]{901});
-        ClassicLayout paused = scene.layout;
-        assertNull(paused.update());
-        java.lang.reflect.Field field = OuterFramePlugin.class.getDeclaredField("layout");
-        field.setAccessible(true);
-        field.set(plugin, paused);
-        ticks(5);
-        verify(client, times(1)).addChatMessage(eq(ChatMessageType.CONSOLE), eq(""),
-            contains("A game update changed the interface"), isNull(), eq(false));
-        assertTrue(seen.contains("main"));
         verify(node, times(2)).setRuneLiteFormatMessage(anyString());
     }
 

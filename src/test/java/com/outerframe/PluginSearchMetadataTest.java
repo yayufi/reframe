@@ -27,7 +27,7 @@ public class PluginSearchMetadataTest
         assertEquals(installed.name(), hub.getProperty("displayName"));
         assertEquals("reframe", installed.internalName());
         assertEquals("outerframe", OuterFrameConfig.GROUP);
-        assertEquals("Adds space for overlays outside the game frame.", hub.getProperty("description"));
+        assertEquals("Extra space for overlays in Classic and Modern.", hub.getProperty("description"));
         assertEquals(hub.getProperty("description"), installed.description());
         Set<String> tags = Set.of(installed.tags());
         assertEquals(tags, Set.of(hub.getProperty("tags").split(",")));
@@ -35,7 +35,7 @@ public class PluginSearchMetadataTest
         {
             assertTrue(tag, tag.matches("[a-z0-9]+"));
         }
-        for (String term : List.of("fixed mode", "classic", "ui", "hud", "viewport", "view center", "hybrid"))
+        for (String term : List.of("fixed mode", "classic", "modern", "ui", "hud", "viewport", "view center"))
         {
             // Client searches split multi-word queries, so the tags cover each word.
             assertTrue(term, tags.containsAll(Arrays.asList(term.split(" "))));

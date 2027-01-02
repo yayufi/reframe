@@ -5,47 +5,21 @@ import net.runelite.api.Constants;
 /** Immutable, in the game's logical canvas coordinates, including after UI scaling. */
 final class Frame
 {
-    static final int CHAT = 165 + SceneClip.EDGE;
+    // A 765 x 503 canvas can be a small resizable window or a Classic frame.
+    // The dimensions cannot identify the mode.
+    enum Mode { CLASSIC, MODERN, NATIVE_CLASSIC }
 
-    int sceneHeight(boolean tall)
+    final int canvasWidth, canvasHeight, x, y, width, height, sceneWidth, sceneHeight;
+    final Mode mode;
+
+    Frame(int cw, int ch, int x, int y, int width, int height, Mode mode)
     {
-        if (outsideHud) return tall ? height : height - CHAT;
-        return tall ? FixedPanels.LARGE_HEIGHT : FixedPanels.SCENE_HEIGHT;
+        this(cw, ch, x, y, width, height, mode, 0, 0);
     }
 
-    // Tall foreground windows must also clear the lower row of inventory tabs.
-    int frontWidth(boolean extend)
+    /** In Clear View and Full View, the 3D view stops short of the frame by a sidebar on the right and a chat area below. */
+    Frame(int cw, int ch, int x, int y, int width, int height, Mode mode, int sidebar, int below)
     {
-        return extend ? Math.min(sceneWidth, width - sideWidth(PinnedMapHost.Mode.CLASSIC)) : sceneWidth;
-    }
-
-    // Leave room for RuneLite's two default Status Bars beside the native inventory.
-    static int sideWidth(PinnedMapHost.Mode mode)
-    {
-        return (mode == PinnedMapHost.Mode.FRAMED_MODERN ? 262 : 249) + SceneClip.EDGE;
-    }
-
-    final boolean outsideHud;
-    final int canvasWidth, canvasHeight, x, y, width, height, sceneWidth;
-    final PinnedMapHost.Mode mode;
-    final PanelLayout panels;
-
-    Frame(int cw, int ch, int x, int y, int width, int height, PinnedMapHost.Mode mode)
-    {
-        this(cw, ch, x, y, width, height, mode, null);
-    }
-
-    Frame(int cw, int ch, int x, int y, int width, int height, PinnedMapHost.Mode mode, PanelLayout panels)
-    {
-        this(cw, ch, x, y, width, height, mode, panels, 0);
-    }
-
-    Frame(int cw, int ch, int x, int y, int width, int height, PinnedMapHost.Mode mode,
-          PanelLayout panels, int sidebar)
-    {
-        outsideHud = sidebar > 0;
-        sceneWidth = width - sidebar;
-        this.panels = panels;
         this.mode = mode;
         this.canvasWidth = cw;
         this.canvasHeight = ch;
@@ -53,6 +27,8 @@ final class Frame
         this.y = y;
         this.width = width;
         this.height = height;
+        sceneWidth = width - sidebar;
+        sceneHeight = height - below;
     }
 
     static Frame fit(int cw, int ch, int dx, int dy)
@@ -65,10 +41,10 @@ final class Frame
         int h = Constants.GAME_FIXED_HEIGHT;
         int x = place(cw - w, dx);
         int y = place(ch - h, dy);
-        return new Frame(cw, ch, x, y, w, h, PinnedMapHost.Mode.CLASSIC);
+        return new Frame(cw, ch, x, y, w, h, Mode.CLASSIC);
     }
 
-    private static int place(int spare, int offset)
+    static int place(int spare, int offset)
     {
         return (int) Math.max(0L, Math.min(spare, spare / 2L + offset));
     }
@@ -76,6 +52,12 @@ final class Frame
     boolean outside(int px, int py)
     {
         return px < x || py < y || px >= x + width || py >= y + height;
+    }
+
+    /** The part of the frame that the margin trim surrounds. */
+    Frame scene()
+    {
+        return new Frame(canvasWidth, canvasHeight, x, y, sceneWidth, sceneHeight, mode);
     }
 
     boolean fillsCanvas()

@@ -15,16 +15,9 @@ final class MarginInput extends MouseAdapter implements MouseWheelListener
 {
     private final Supplier<Frame> current;
     private final BooleanSupplier menuOpen;
-    private final Supplier<TopHud> top;
 
     MarginInput(Supplier<Frame> current, BooleanSupplier menuOpen)
     {
-        this(current, menuOpen, () -> null);
-    }
-
-    MarginInput(Supplier<Frame> current, BooleanSupplier menuOpen, Supplier<TopHud> top)
-    {
-        this.top = top;
         this.current = current;
         this.menuOpen = menuOpen;
     }
@@ -38,14 +31,6 @@ final class MarginInput extends MouseAdapter implements MouseWheelListener
     @Override
     public MouseEvent mousePressed(MouseEvent e)
     {
-        TopHud hud = top.get();
-        Frame frame = current.get();
-        if (hud != null && frame != null && frame.panels != null && frame.panels.top != null
-            && !menuOpen.getAsBoolean() && hud.press(e))
-        {
-            e.consume();
-            return e;
-        }
         // Shift + right-click opens RuneLite's own overlay / infobox menus.
         if (blank(e) && !(e.isShiftDown() && e.getButton() == MouseEvent.BUTTON3))
         {

@@ -1,7 +1,6 @@
 package com.outerframe;
 
 import com.outerframe.OuterFrameConfig.FrameStyle;
-import com.outerframe.PinnedMapHost.Mode;
 import java.awt.Canvas;
 import java.awt.Dimension;
 import net.runelite.api.Client;
@@ -25,7 +24,6 @@ final class ClassicLayout
     private static final int CHECKED_REVISION = 243;
     private static final int INIT_HUD = 901;
     private static final int RESIZE_HUD = 904;
-    private static final int LOADING_TICKS = 10;
 
     private enum Hud
     {
@@ -46,32 +44,19 @@ final class ClassicLayout
     private final Client client;
     private final OuterFrameConfig config;
     private final FixedPanels panels;
-    private OutsideHud outside;
     private Hud hud;
-    private FrameStyle style;
     private RootBounds control, game;
     private Frame target;
     private int viewWidth, viewHeight;
     private boolean dirty = true;
     private boolean fault;
     private boolean resizeFailed;
-    private int reported;
-    private int missingSince = -1;
+    // Fixed-style works in Classic only. In Modern the game keeps its usual layout.
+    private boolean fixed;
+    private boolean clear;
+    private ClearView clearView;
     private boolean largeBank;
-    private boolean statusBars = true;
     private boolean allowMinimization;
-    private int barWidth = 20;
-
-    int barWidth()
-    {
-        return statusBars ? barWidth : 0;
-    }
-
-    void barWidth(Integer width)
-    {
-        barWidth = width == null || width < 3 || width > 40 ? 20 : width;
-        dirty = true;
-    }
 
     ClassicLayout(Client client, OuterFrameConfig config)
     {
@@ -87,35 +72,32 @@ final class ClassicLayout
         resizeFailed = false;
     }
 
-    /**
-     * A layout check failed, or the interface never finished loading, on a game version
-     * newer than the one this release was checked with.
-     */
-    boolean pausedByUpdate()
-    {
-        return (fault || missingSince >= 0 && client.getTickCount() - missingSince >= LOADING_TICKS)
-            && client.getRevision() > CHECKED_REVISION;
-    }
-
-    // Keep looking for the interface, but remember when the wait began.
-    private Frame missing()
-    {
-        if (missingSince < 0) missingSince = client.getTickCount();
-        return null;
-    }
-
-    void statusBars(boolean enabled)
-    {
-        statusBars = enabled;
-        dirty = true;
-    }
-
     private Hud currentHud()
     {
         if (!client.isResized()) return null;
         int id = client.getTopLevelInterfaceId();
         if (id == InterfaceID.TOPLEVEL_OSRS_STRETCH) return Hud.CLASSIC;
         return id == InterfaceID.TOPLEVEL_PRE_EOC ? Hud.MODERN : null;
+    }
+
+    // Keep layout changes and initial placement in BeforeRender. Between paints,
+    // only repair bounds on the same live interface, after scripts have finished.
+    Frame repairAfterTick()
+    {
+        if (game == null || target == null || dirty || fault || client.getGameState() != GameState.LOGGED_IN
+            || hud != currentHud() || client.getCanvasWidth() != target.canvasWidth
+            || client.getCanvasHeight() != target.canvasHeight
+            || game.widget != client.getWidget(hud.game) || control.widget != client.getWidget(hud.control)
+            || clearView != null && clearView.viewport != client.getWidget(hud.viewport))
+        {
+            return target;
+        }
+        if (!game.matches(target) || !control.matches(target) || fixed && panels.needsRepair()
+            || clearView != null && clearView.needsRepair(client))
+        {
+            return update();
+        }
+        return target;
     }
 
     Frame update()
@@ -141,7 +123,6 @@ final class ClassicLayout
             // Discard the previous dimensions even if its roots never finished loading.
             release();
             hud = current;
-            missingSince = -1;
             invalidate();
         }
         if (fault || hud == null || client.getGameState() != GameState.LOGGED_IN)
@@ -153,8 +134,7 @@ final class ClassicLayout
             return null;
         }
 
-        // Never guess about older interfaces. A newer one runs if it passes the checks below,
-        // so a weekly game update doesn't take the layout away until the next release.
+        // Never guess about older interfaces. A newer one runs if it passes the checks below.
         int revision = client.getRevision();
         if (revision < CHECKED_REVISION)
         {
@@ -163,27 +143,16 @@ final class ClassicLayout
             release();
             return null;
         }
-        if (revision > CHECKED_REVISION && revision != reported)
-        {
-            reported = revision;
-            LOG.info("Reframe was checked with OSRS revision {}. Running on {}.", CHECKED_REVISION, revision);
-        }
 
         Widget root = client.getWidget(hud.game);
         Widget ctl = client.getWidget(hud.control);
         if (game != null && (game.widget != root || control.widget != ctl
-            || outside != null && outside.viewport != client.getWidget(hud.viewport)))
+            || clearView != null && clearView.viewport != client.getWidget(hud.viewport)))
         {
             release();
         }
-        if (root == null || ctl == null)
+        if (root == null || ctl == null || root.isHidden() || ctl.isHidden())
         {
-            release();
-            return missing();
-        }
-        if (root.isHidden() || ctl.isHidden())
-        {
-            missingSince = -1;
             release();
             return null;
         }
@@ -196,37 +165,23 @@ final class ClassicLayout
         if (dirty || target == null || cw != target.canvasWidth || ch != target.canvasHeight
             || vw != viewWidth || vh != viewHeight)
         {
-            Dimension size = new Dimension(cw, ch), view = new Dimension(vw, vh);
-            FrameStyle next = config.frameStyle();
+            boolean next = hud == Hud.CLASSIC && config.frameStyle() == FrameStyle.FIXED_STYLE;
+            boolean nextClear = config.frameStyle() == FrameStyle.CLEAR_VIEW
+                || config.frameStyle() == FrameStyle.FULL_VIEW;
             // Restore the old style's widgets before reusing even identical root bounds.
-            if (game != null && style != next) release();
-            style = next;
-            Mode mode = hud == Hud.MODERN ? Mode.FRAMED_MODERN : Mode.CLASSIC;
-            if (fixedStyle())
-            {
-                target = PanelLayout.fitFixed(size, view, config, mode, barWidth());
-            }
-            else if (style == FrameStyle.CLEAR_VIEW)
-            {
-                target = PanelLayout.fitOutside(size, view, config, hud == Hud.CLASSIC ? Mode.NATIVE_CLASSIC : mode);
-            }
-            else
-            {
-                target = hud == Hud.MODERN ? PanelLayout.fitModern(size, view, config)
-                    : PanelLayout.fitResizable(size, view, config, Mode.NATIVE_CLASSIC, false);
-            }
+            if (game != null && (fixed != next || clear != nextClear)) release();
+            fixed = next;
+            clear = nextClear;
+            target = fixed ? Frame.fit(cw, ch, config.dx(), config.dy())
+                : FrameFit.fit(new Dimension(cw, ch), new Dimension(vw, vh), config, hud == Hud.MODERN);
             viewWidth = vw;
             viewHeight = vh;
-            if (fixedStyle())
-            {
-                largeBank = config.largeBank();
-                allowMinimization = fixedClassic() && config.allowChatMinimization();
-            }
+            largeBank = config.largeBank();
+            allowMinimization = config.allowChatMinimization();
             dirty = false;
         }
         if (target == null)
         {
-            missingSince = -1; // The window is too small, so nothing is waiting to load.
             release();
             return null;
         }
@@ -236,9 +191,8 @@ final class ClassicLayout
             Object[] init = ctl.getOnLoadListener();
             if (vp == null || init == null)
             {
-                return missing(); // The interface may still be loading.
+                return null; // The interface may still be loading.
             }
-            missingSince = -1;
             if (vp.getParentId() != hud.game || init.length != 3
                 || !Integer.valueOf(INIT_HUD).equals(init[0]) || !Integer.valueOf(hud.layout).equals(init[2]))
             {
@@ -248,10 +202,7 @@ final class ClassicLayout
             }
             control = new RootBounds(ctl);
             game = new RootBounds(root);
-            if (target.outsideHud)
-            {
-                outside = new OutsideHud(vp, hud == Hud.MODERN, fixedStyle() ? new BankLayout(client, true) : null);
-            }
+            if (clear) clearView = new ClearView(vp, hud == Hud.MODERN);
         }
         // Clientscripts set some HUD trackers to absolute sizes. Re-run the game's own
         // resize handler after changing both roots, never from a script callback.
@@ -260,7 +211,7 @@ final class ClassicLayout
             LOG.debug("Reframe: canvas {}x{}, game {}x{} at ({}, {})", cw, ch,
                 target.width, target.height, target.x, target.y);
             // The resize script measures the native viewport when it arranges the controls.
-            if (outside != null) outside.release(client, true);
+            if (clearView != null) clearView.release(client, true);
             game.apply(target);
             control.apply(target);
             resizeHud();
@@ -269,46 +220,24 @@ final class ClassicLayout
                 throw new IllegalStateException("Another layout or the client overrode the game bounds");
             }
         }
-        if (outside != null) outside.apply(client, target, largeBank);
-        else if (fixedClassic()) panels.apply(largeBank, allowMinimization);
+        if (fixed) panels.apply(largeBank, allowMinimization);
+        if (clearView != null) clearView.apply(client, target);
         return target;
-    }
-
-    boolean fixedStyle()
-    {
-        return style == FrameStyle.FIXED_STYLE;
-    }
-
-    private boolean fixedClassic()
-    {
-        return hud == Hud.CLASSIC && fixedStyle();
-    }
-
-    private BankLayout bank()
-    {
-        return fixedClassic() ? panels.bank : outside == null ? null : outside.bank;
     }
 
     boolean chatTab(boolean reselected)
     {
-        BankLayout bank = bank();
-        return bank != null && bank.chatTab(reselected);
+        return fixed && panels.chatTab(reselected);
     }
 
     boolean expanded()
     {
-        BankLayout bank = bank();
-        return bank != null && bank.expanded();
-    }
-
-    boolean chatMinimized()
-    {
-        return outside != null ? outside.minimized : panels.minimized;
+        return fixed && panels.expanded();
     }
 
     boolean tallScene()
     {
-        return outside != null ? outside.tall : fixedClassic() && panels.tallScene();
+        return fixed && panels.tallScene();
     }
 
     private void resizeHud()
@@ -329,8 +258,8 @@ final class ClassicLayout
         }
         RootBounds prevGame = game;
         RootBounds prevControl = control;
-        OutsideHud prevOutside = outside;
-        outside = null;
+        ClearView prevView = clearView;
+        clearView = null;
         game = null;
         control = null;
         try
@@ -342,12 +271,8 @@ final class ClassicLayout
             {
                 try
                 {
-                    if (prevOutside != null)
-                    {
-                        if (prevOutside.bank != null) prevOutside.bank.release(frameLive);
-                        prevOutside.release(client, frameLive);
-                    }
-                    else if (fixedClassic()) panels.release(frameLive);
+                    if (fixed) panels.release(frameLive);
+                    if (prevView != null) prevView.release(client, frameLive);
                 }
                 finally
                 {
